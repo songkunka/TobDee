@@ -1,0 +1,61 @@
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isSupabaseConfigured } from '@/lib/env';
+import type { AppRole } from '@/features/auth/schemas';
+
+export const BACK_OFFICE_ROLES: AppRole[] = ['admin', 'reviewer', 'finance_operator'];
+
+export interface AuthenticatedContext {
+  userId: string;
+  email: string | null;
+  displayName: string;
+  status: string;
+  roles: AppRole[];
+  isDemoAccount: boolean;
+}
+
+export async function getAuthenticatedContext(): Promise<AuthenticatedContext | null> {
+  if (!isSupabaseConfigured()) {
+    return null;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return null;
+  }
+
+  const [{ data: profile }, { data: roleRows }] = await Promise.all([
+    supabase
+      .from('users')
+      .select('display_name, status, is_demo_account')
+      .eq('id', user.id)
+      .maybeSingle(),
+    supabase.from('user_roles').select('role').eq('user_id', user.id),
+  ]);
+
+  const roles = (roleRows ?? []).map((row) => row.role as AppRole);
+  const fallbackName =
+    typeof user.user_metadata?.display_name === 'string' && user.user_metadata.display_name.trim()
+      ? user.user_metadata.display_name.trim()
+      : 'ผู้ใช้งาน';
+
+  return {
+    userId: user.id,
+    email: user.email ?? null,
+    displayName: profile?.display_name ?? fallbackName,
+    status: profile?.status ?? 'active',
+    roles,
+    isDemoAccount: Boolean(profile?.is_demo_account),
+  };
+}
+
+export function hasRole(roles: AppRole[], target: AppRole): boolean {
+  return roles.includes(target);
+}
+
+export function hasAnyBackOfficeRole(roles: AppRole[]): boolean {
+  return roles.some((role) => BACK_OFFICE_ROLES.includes(role));
+}

@@ -1,0 +1,331 @@
+@import "tailwindcss";
+
+:root {
+  /* TobDee Brand CI Tokens (used in workspaces & brand accents) */
+  --ci-orange: #f37321;
+  --ci-orange-accessible: #bd4509;
+  --ci-orange-hover: #a83d08;
+  --ci-navy: #00247d;
+  --ci-ink: #132e65;
+  --ci-cream: #fdf7f0;
+  --ci-surface: #ffffff;
+  --ci-line: #ebdfd2;
+  --ci-muted: #626779;
+  --ci-peach-tint: #ffead8;
+  --ci-blue-tint: #e7edf9;
+
+  /* Fastwork-inspired Monochrome Minimal Tokens (Landing & Auth) */
+  --fw-canvas: #f7f7f7;
+  --fw-surface: #ffffff;
+  --fw-ink: #111827;
+  --fw-muted: #6b7280;
+  --fw-border: #e5e7eb;
+
+  /* Semantic Status Colors */
+  --status-success-bg: #e7f6ec;
+  --status-success-text: #146c3a;
+  --status-warning-bg: #fff4db;
+  --status-warning-text: #8a5600;
+  --status-error-bg: #fdecec;
+  --status-error-text: #b42318;
+
+  /* TobDee Profile & Onboarding Design Tokens */
+  --tb-background: #f7f7f7;
+  --tb-surface: #ffffff;
+  --tb-surface-subtle: #f1f1f1;
+  --tb-text-primary: #171717;
+  --tb-text-secondary: #737373;
+  --tb-border: #e7e7e7;
+  --tb-control-selected: #171717;
+  --tb-control-selected-text: #ffffff;
+  --tb-brand-accent: #176b60;
+  --tb-success: #16834a;
+  --tb-warning: #a96a13;
+  --tb-danger: #c43d3d;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--ci-cream);
+    color: var(--ci-ink);
+    font-family: var(--font-noto-sans-thai), "Noto Sans Thai", system-ui, -apple-system, BlinkMacSystemFont, "Tahoma", sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    margin: 0;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid var(--ci-orange);
+    outline-offset: 2px;
+  }
+}
+
+.font-accent {
+  font-family: var(--font-accent), cursive;
+}
+
+/* Existing Workspace / Brand CI Button & Card Styles */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: var(--ci-orange-accessible);
+  color: #ffffff;
+  border: 1px solid var(--ci-orange-accessible);
+  border-radius: 9px;
+  font-weight: 650;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: background-color 150ms ease, filter 150ms ease;
+}
+
+.btn-primary:hover {
+  background-color: var(--ci-orange-hover);
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: #ffffff;
+  color: var(--ci-navy);
+  border: 1px solid #e4c5af;
+  border-radius: 9px;
+  font-weight: 650;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.btn-outline:hover {
+  background-color: #fffaf4;
+  border-color: var(--ci-orange-accessible);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: transparent;
+  color: var(--ci-orange-accessible);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-weight: 650;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.btn-ghost:hover {
+  background-color: var(--ci-peach-tint);
+}
+
+/* Fastwork-inspired Pill Buttons & Minimalist Cards */
+.btn-pill-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: var(--fw-ink);
+  color: #ffffff;
+  border: 1px solid var(--fw-ink);
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 46px;
+  padding: 10px 24px;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.btn-pill-dark:hover {
+  background-color: #1f2937;
+}
+
+.btn-pill-dark:active {
+  transform: scale(0.98);
+}
+
+.btn-pill-dark:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-pill-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: #ffffff;
+  color: var(--fw-ink);
+  border: 1px solid var(--fw-border);
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 46px;
+  padding: 10px 24px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+.btn-pill-outline:hover {
+  background-color: #f9fafb;
+  border-color: #d1d5db;
+}
+
+.btn-pill-outline:active {
+  transform: scale(0.98);
+}
+
+.fw-card {
+  background-color: var(--fw-surface);
+  border: 1px solid var(--fw-border);
+  border-radius: 20px;
+}
+
+.fw-input {
+  background-color: #f3f4f6;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  padding: 11px 18px;
+  width: 100%;
+  color: var(--fw-ink);
+  min-height: 46px;
+  font-size: 14px;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.fw-input:focus {
+  background-color: #ffffff;
+  border-color: var(--fw-ink);
+}
+
+.ci-card {
+  background-color: var(--ci-surface);
+  border: 1px solid var(--ci-line);
+  border-radius: 15px;
+}
+
+.ci-input {
+  background-color: #ffffff;
+  border: 1px solid #e5d4c5;
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: 100%;
+  color: var(--ci-ink);
+  min-height: 44px;
+}
+
+.ci-notice {
+  background-color: #fff2e5;
+  border: 1px solid #f3dcc6;
+  border-radius: 9px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #75513a;
+}
+
+/* Workspace responsive shell matching TobDee CI breakpoints (>900px, <=900px, <=600px) */
+.td-workspace {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  min-height: calc(100vh - 72px);
+}
+
+.td-sidebar {
+  background: #ffffff;
+  border-right: 1px solid var(--ci-line);
+  padding: 22px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.td-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  color: var(--ci-muted);
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.td-nav-item:hover {
+  background: var(--ci-peach-tint);
+  color: var(--ci-orange-accessible);
+}
+
+.td-nav-item.active {
+  background: var(--ci-peach-tint);
+  color: var(--ci-orange-accessible);
+  box-shadow: inset 3px 0 var(--ci-orange);
+}
+
+@media (max-width: 900px) {
+  .td-workspace {
+    grid-template-columns: 196px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .td-workspace {
+    display: block;
+  }
+
+  .td-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--ci-line);
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .td-sidebar nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    scrollbar-width: none;
+  }
+
+  .td-sidebar nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .td-nav-item {
+    white-space: nowrap;
+    font-size: 13px;
+    padding: 8px 12px;
+    flex: 0 0 auto;
+  }
+
+  .td-nav-item.active {
+    box-shadow: inset 0 -2px 0 var(--ci-orange);
+  }
+
+  .td-sidebar-bottom {
+    display: none;
+  }
+}
