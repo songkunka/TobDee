@@ -378,7 +378,7 @@ create policy "admin_only_reads_ledger_accounts"
       owner_type = 'project'
       and exists (
         select 1 from public.research_projects rp
-        where rp.id::text = owner_id and rp.owner_id = auth.uid()
+        where rp.id::text = ledger_accounts.owner_id and rp.owner_id = auth.uid()
       )
     )
   );
