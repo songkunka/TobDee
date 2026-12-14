@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { ArrowRightIcon, TobDeeWordmark } from './Icons';
 
 interface AppBandProps {
-  onGetStarted: () => void;
+  onGetStarted?: () => void;
 }
 
-export const AppBand: React.FC<AppBandProps> = ({ onGetStarted }) => {
+export const AppBand: React.FC<AppBandProps> = () => {
   return (
     <section
       className="tb-reveal bg-[#E6EFEB] px-5 py-20 text-[#1D2B26] sm:px-10 sm:py-24"
@@ -24,15 +24,14 @@ export const AppBand: React.FC<AppBandProps> = ({ onGetStarted }) => {
         </p>
 
         <div className="mt-7 flex justify-center">
-          <button
-            type="button"
-            onClick={onGetStarted}
+          <Link
+            href="/login"
             style={{ color: '#FFFFFF' }}
             className="inline-flex items-center gap-2 rounded-full bg-[#147A63] px-8 py-3.5 text-base font-semibold shadow-md transition hover:bg-[#106551]"
           >
             <span>เริ่มเลย</span>
             <ArrowRightIcon size={18} />
-          </button>
+          </Link>
         </div>
 
         <footer className="mt-10 flex flex-wrap items-center justify-center gap-5 border-t border-[#E6EFEB] pt-6 text-xs text-[#4B6359]">

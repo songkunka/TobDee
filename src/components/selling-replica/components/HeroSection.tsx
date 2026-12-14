@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   TOBDEE_HERO_COPY,
   TOBDEE_ORBIT_CARDS,
@@ -7,7 +8,7 @@ import {
 import { DoubleChevronDownIcon } from './Icons';
 
 interface HeroSectionProps {
-  onGetStarted: () => void;
+  onGetStarted?: () => void;
 }
 
 function SurveyMiniCard({
@@ -45,7 +46,7 @@ function SurveyMiniCard({
   );
 }
 
-export const HeroSection: React.FC<HeroSectionProps> = ({ onGetStarted }) => {
+export const HeroSection: React.FC<HeroSectionProps> = () => {
   const [accentIdx, setAccentIdx] = useState(0);
 
   useEffect(() => {
@@ -109,13 +110,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onGetStarted }) => {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <div className="tb-comet-wrap">
               <span className="tb-comet-glow" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={onGetStarted}
+              <Link
+                href="/login"
                 className="tb-comet-btn"
               >
                 {TOBDEE_HERO_COPY.ctaPrimary}
-              </button>
+              </Link>
             </div>
             <button
               type="button"

@@ -1,12 +1,12 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { ProfileShell, type NavItem } from '@/components/profile-ui/ProfileShell';
 import {
   getAuthenticatedContext,
-  hasAnyBackOfficeRole,
   hasRole,
 } from '@/features/auth/service';
 import { getIdentityProviderStatus } from '@/features/identity/adapter';
+import WorkspaceLoading from './loading';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,7 @@ const RESPONDENT_NAV: readonly NavItem[] = [
   { key: 'privacy', label: 'ความเป็นส่วนตัว & PDPA', href: '/respondent/privacy' },
 ];
 
-export default async function RespondentLayout({ children }: { children: ReactNode }) {
+async function RespondentRoleGuard({ children }: { children: ReactNode }) {
   const ctx = await getAuthenticatedContext();
   if (!ctx) {
     redirect('/login?next=/respondent/home');
@@ -29,6 +29,10 @@ export default async function RespondentLayout({ children }: { children: ReactNo
     redirect('/choose-role');
   }
 
+  return <>{children}</>;
+}
+
+export default function RespondentLayout({ children }: { children: ReactNode }) {
   const kycConfig = getIdentityProviderStatus();
   const isDemoMode = kycConfig.provider !== 'thaid';
 
@@ -36,11 +40,11 @@ export default async function RespondentLayout({ children }: { children: ReactNo
     <ProfileShell
       roleLabel="ผู้ตอบแบบสอบถาม (ส่วนตัว)"
       navItems={RESPONDENT_NAV}
-      displayName={ctx.displayName}
       isDemoMode={isDemoMode}
-      isBackOffice={hasAnyBackOfficeRole(ctx.roles)}
     >
-      {children}
+      <Suspense fallback={<WorkspaceLoading />}>
+        <RespondentRoleGuard>{children}</RespondentRoleGuard>
+      </Suspense>
     </ProfileShell>
   );
 }

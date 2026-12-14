@@ -3,81 +3,82 @@ import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
+import { getAuthenticatedContext } from '@/features/auth/service';
 import { getIdentityProviderStatus } from '@/features/identity/adapter';
 import { calculateRespondentCompletion } from '@/modules/profiles/completion';
 
 export const dynamic = 'force-dynamic';
 
 export default async function RespondentHomePage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect('/login?next=/respondent/home');
+  const ctx = await getAuthenticatedContext();
+  if (!ctx) redirect('/login?next=/respondent/home');
 
-  const [{ data: userRow }, { data: rp }, { data: identity }] = await Promise.all([
-    supabase.from('users').select('display_name').eq('id', user.id).maybeSingle(),
+  const supabase = await createSupabaseServerClient();
+  const adminClient = createSupabaseAdminClient();
+
+  const [{ data: rp }, { data: identity }, openRes, accountRes] = await Promise.all([
     supabase
       .from('respondent_profiles')
       .select(
         'pseudonym_id, display_alias, onboarding_completed_at, birth_year, age_confirmed_18_plus, gender, region, province, education_level, occupations, income_range, interests, is_18_plus_declared',
       )
-      .eq('user_id', user.id)
+      .eq('user_id', ctx.userId)
       .maybeSingle(),
     supabase
       .from('identity_verifications')
       .select('status, provider, verified_at')
-      .eq('user_id', user.id)
+      .eq('user_id', ctx.userId)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    adminClient
+      ? adminClient
+          .from('research_projects')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'PUBLISHED')
+      : Promise.resolve({ count: 0 }),
+    adminClient
+      ? adminClient
+          .from('ledger_accounts')
+          .select('id')
+          .eq('account_type', 'respondent_available')
+          .eq('owner_type', 'user')
+          .eq('owner_id', ctx.userId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
 
   let completedCount = 0;
   let availableSatang = 0;
-  let publishedSurveyCount = 0;
+  const publishedSurveyCount = openRes.count ?? 0;
+  const account = accountRes.data;
 
-  const adminClient = createSupabaseAdminClient();
   if (adminClient) {
-    const [{ count: openCount }, { data: account }] = await Promise.all([
-      adminClient
-        .from('research_projects')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'PUBLISHED'),
-      adminClient
-        .from('ledger_accounts')
-        .select('id')
-        .eq('account_type', 'respondent_available')
-        .eq('owner_type', 'user')
-        .eq('owner_id', user.id)
-        .maybeSingle(),
+    const [completedRes, entriesRes] = await Promise.all([
+      rp?.pseudonym_id
+        ? adminClient
+            .from('survey_responses')
+            .select('id', { count: 'exact', head: true })
+            .eq('pseudonym_id', rp.pseudonym_id)
+        : Promise.resolve({ count: 0 }),
+      account
+        ? adminClient
+            .from('ledger_entries')
+            .select('direction, amount_satang')
+            .eq('account_id', account.id)
+        : Promise.resolve({ data: null }),
     ]);
 
-    publishedSurveyCount = openCount ?? 0;
-
-    if (rp?.pseudonym_id) {
-      const { count } = await adminClient
-        .from('survey_responses')
-        .select('id', { count: 'exact', head: true })
-        .eq('pseudonym_id', rp.pseudonym_id);
-      completedCount = count ?? 0;
-    }
-
-    if (account) {
-      const { data: entries } = await adminClient
-        .from('ledger_entries')
-        .select('direction, amount_satang')
-        .eq('account_id', account.id);
-      for (const entry of entries ?? []) {
-        const amt = Number(entry.amount_satang ?? 0);
-        availableSatang += entry.direction === 'CREDIT' ? amt : -amt;
-      }
+    completedCount = completedRes.count ?? 0;
+    for (const entry of entriesRes.data ?? []) {
+      const amt = Number(entry.amount_satang ?? 0);
+      availableSatang += entry.direction === 'CREDIT' ? amt : -amt;
     }
   }
 
   const completion = calculateRespondentCompletion(rp ?? {});
   const displayName =
-    rp?.display_alias?.trim() || userRow?.display_name?.trim() || 'ผู้ตอบแบบสอบถาม';
+    rp?.display_alias?.trim() || ctx.displayName || 'ผู้ตอบแบบสอบถาม';
   const initials = displayName.slice(0, 2).toUpperCase();
   const kycConfig = getIdentityProviderStatus();
   const isAgeConfirmed = Boolean(rp?.age_confirmed_18_plus || rp?.is_18_plus_declared);

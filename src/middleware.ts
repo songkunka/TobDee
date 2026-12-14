@@ -13,7 +13,6 @@ const AUTH_GUEST_PREFIXES = ['/login', '/register'];
 const ADMIN_ROLES = ['admin', 'reviewer', 'finance_operator'];
 
 export async function middleware(request: NextRequest) {
-  const { response, user, supabase, configured } = await updateSession(request);
   const pathname = request.nextUrl.pathname;
   const isLanding = pathname === '/';
   const isProtected = PROTECTED_PREFIXES.some((prefix) =>
@@ -22,6 +21,13 @@ export async function middleware(request: NextRequest) {
   const isAuthGuestPage = AUTH_GUEST_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix),
   );
+
+  // Skip Supabase session lookup for routes that do not need middleware auth routing
+  if (!isLanding && !isProtected && !isAuthGuestPage) {
+    return NextResponse.next();
+  }
+
+  const { response, user, supabase, configured } = await updateSession(request);
 
   // Logged-in users must never return to Landing (/), /login, or /register.
   if ((isLanding || isAuthGuestPage) && configured && user) {

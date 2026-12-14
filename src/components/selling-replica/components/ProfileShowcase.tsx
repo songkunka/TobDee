@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { TOBDEE_SHOWCASE } from '../data/tobdeeLanding';
 import { ArrowRightIcon, TobDeeWordmark } from './Icons';
 
 interface ProfileShowcaseProps {
-  onGetStarted: () => void;
+  onGetStarted?: () => void;
 }
 
-export const ProfileShowcase: React.FC<ProfileShowcaseProps> = ({
-  onGetStarted,
-}) => {
+export const ProfileShowcase: React.FC<ProfileShowcaseProps> = () => {
   const [activeTab, setActiveTab] = useState<'respondent' | 'researcher'>(
     'respondent',
   );
@@ -82,15 +81,14 @@ export const ProfileShowcase: React.FC<ProfileShowcaseProps> = ({
             </ul>
 
             <div className="pt-2">
-              <button
-                type="button"
-                onClick={onGetStarted}
+              <Link
+                href="/login"
                 style={{ color: '#FFFFFF' }}
                 className="inline-flex items-center gap-2 rounded-full bg-[#147A63] px-6 py-3 text-sm font-semibold transition hover:bg-[#106551]"
               >
                 <span>เริ่มเลย</span>
                 <ArrowRightIcon size={16} />
-              </button>
+              </Link>
             </div>
           </div>
 

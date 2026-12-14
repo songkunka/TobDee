@@ -187,45 +187,41 @@ export function RoleOnboardingSelector({
 
           <div className="flex flex-col gap-3">
             {selectedRoles.includes("respondent") && (
-              <button
-                type="button"
-                onClick={() => router.replace("/onboarding/respondent")}
-                className="w-full rounded-xl bg-[var(--tb-control-selected)] px-6 py-2.5 text-sm font-medium text-[var(--tb-control-selected-text)]"
+              <Link
+                href="/onboarding/respondent"
+                className="block w-full rounded-xl bg-[var(--tb-control-selected)] px-6 py-2.5 text-center text-sm font-medium text-[var(--tb-control-selected-text)]"
               >
                 เริ่มตั้งค่าโปรไฟล์ผู้ตอบแบบสอบถาม
-              </button>
+              </Link>
             )}
             {selectedRoles.includes("researcher") && (
-              <button
-                type="button"
-                onClick={() => router.replace("/onboarding/researcher")}
-                className={`w-full rounded-xl px-6 py-2.5 text-sm font-medium ${
+              <Link
+                href="/onboarding/researcher"
+                className={`block w-full rounded-xl px-6 py-2.5 text-center text-sm font-medium ${
                   selectedRoles.includes("respondent")
                     ? "border border-[var(--tb-border)] bg-[var(--tb-surface)] text-[var(--tb-text-primary)] hover:bg-[var(--tb-surface-subtle)]"
                     : "bg-[var(--tb-control-selected)] text-[var(--tb-control-selected-text)]"
                 }`}
               >
                 เริ่มตั้งค่าโปรไฟล์ผู้วิจัย
-              </button>
+              </Link>
             )}
             {selectedRoles.includes("respondent") && (
-              <button
-                type="button"
-                onClick={() => router.replace("/respondent/home")}
+              <Link
+                href="/respondent/home"
                 className="text-xs font-medium text-[var(--tb-text-secondary)] hover:text-[var(--tb-text-primary)]"
               >
                 ข้ามไปหน้าแรกผู้ตอบ →
-              </button>
+              </Link>
             )}
             {!selectedRoles.includes("respondent") &&
               selectedRoles.includes("researcher") && (
-                <button
-                  type="button"
-                  onClick={() => router.replace("/researcher/home")}
+                <Link
+                  href="/researcher/home"
                   className="text-xs font-medium text-[var(--tb-text-secondary)] hover:text-[var(--tb-text-primary)]"
                 >
                   ข้ามไปหน้าแรกผู้วิจัย →
-                </button>
+                </Link>
               )}
           </div>
         </div>

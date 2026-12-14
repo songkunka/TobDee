@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import './styles/tobdee-landing.css';
 import { AppBand } from './components/AppBand';
 import { CommissionSection } from './components/CommissionSection';
@@ -12,7 +11,6 @@ import { ProfileShowcase } from './components/ProfileShowcase';
 import { TopNav } from './components/TopNav';
 
 export function SellingLanding() {
-  const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,21 +34,17 @@ export function SellingLanding() {
     return () => obs.disconnect();
   }, []);
 
-  const handleGetStarted = () => {
-    router.push('/login');
-  };
-
   return (
     <div id="top" ref={rootRef} className="tb-landing-root">
-      <TopNav onGetStarted={handleGetStarted} />
+      <TopNav />
 
       <main>
-        <HeroSection onGetStarted={handleGetStarted} />
-        <ProfileShowcase onGetStarted={handleGetStarted} />
+        <HeroSection />
+        <ProfileShowcase />
         <PainSection />
-        <CommissionSection onGetStarted={handleGetStarted} />
+        <CommissionSection />
         <PlatformSection />
-        <AppBand onGetStarted={handleGetStarted} />
+        <AppBand />
       </main>
     </div>
   );

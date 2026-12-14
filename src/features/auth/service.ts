@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
@@ -19,49 +20,52 @@ export interface AuthenticatedContext {
   isDemoAccount: boolean;
 }
 
-export async function getAuthenticatedContext(): Promise<AuthenticatedContext | null> {
-  if (!isSupabaseConfigured()) {
-    return null;
-  }
+export const getAuthenticatedContext = cache(
+  async (): Promise<AuthenticatedContext | null> => {
+    if (!isSupabaseConfigured()) {
+      return null;
+    }
 
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-  if (!user) {
-    return null;
-  }
+    if (!user) {
+      return null;
+    }
 
-  const [{ data: profile }, { data: roleRows }] = await Promise.all([
-    supabase
-      .from('users')
-      .select('display_name, status, is_demo_account')
-      .eq('id', user.id)
-      .maybeSingle(),
-    supabase.from('user_roles').select('role').eq('user_id', user.id),
-  ]);
+    const [{ data: profile }, { data: roleRows }] = await Promise.all([
+      supabase
+        .from('users')
+        .select('display_name, status, is_demo_account')
+        .eq('id', user.id)
+        .maybeSingle(),
+      supabase.from('user_roles').select('role').eq('user_id', user.id),
+    ]);
 
-  const roles = (roleRows ?? []).map((row) => row.role as AppRole);
-  const fallbackName =
-    typeof user.user_metadata?.display_name === 'string' &&
-    user.user_metadata.display_name.trim()
-      ? user.user_metadata.display_name.trim()
-      : 'ผู้ใช้งาน';
+    const roles = (roleRows ?? []).map((row) => row.role as AppRole);
+    const fallbackName =
+      typeof user.user_metadata?.display_name === 'string' &&
+      user.user_metadata.display_name.trim()
+        ? user.user_metadata.display_name.trim()
+        : 'ผู้ใช้งาน';
 
-  return {
-    userId: user.id,
-    email: user.email ?? null,
-    displayName: profile?.display_name ?? fallbackName,
-    status: profile?.status ?? 'active',
-    roles,
-    isDemoAccount: Boolean(profile?.is_demo_account),
-  };
-}
+    return {
+      userId: user.id,
+      email: user.email ?? null,
+      displayName: profile?.display_name ?? fallbackName,
+      status: profile?.status ?? 'active',
+      roles,
+      isDemoAccount: Boolean(profile?.is_demo_account),
+    };
+  },
+);
 
 export async function resolvePostAuthRoute(
   userId: string,
   preferredNext?: string | null,
+  knownRoles?: AppRole[],
 ): Promise<string> {
   if (!isSupabaseConfigured()) {
     return '/login?reason=supabase_not_configured';
@@ -71,9 +75,11 @@ export async function resolvePostAuthRoute(
   const cookieStore = await cookies();
   const activeRoleCookie = cookieStore.get(ACTIVE_ROLE_COOKIE)?.value ?? null;
 
-  const [{ data: roleRows }, { data: respondentRow }, { data: researcherRow }] =
+  const [roleRowsResult, { data: respondentRow }, { data: researcherRow }] =
     await Promise.all([
-      supabase.from('user_roles').select('role').eq('user_id', userId),
+      knownRoles
+        ? Promise.resolve({ data: null })
+        : supabase.from('user_roles').select('role').eq('user_id', userId),
       supabase
         .from('respondent_profiles')
         .select('onboarding_completed_at')
@@ -86,7 +92,8 @@ export async function resolvePostAuthRoute(
         .maybeSingle(),
     ]);
 
-  const roles = (roleRows ?? []).map((row) => row.role as AppRole);
+  const roles =
+    knownRoles ?? (roleRowsResult.data ?? []).map((row) => row.role as AppRole);
 
   return decidePostAuthRoute({
     roles,

@@ -1,14 +1,13 @@
 import React from 'react';
+import Link from 'next/link';
 import { TOBDEE_COMPARISON } from '../data/tobdeeLanding';
 import { ArrowRightIcon } from './Icons';
 
 interface CommissionSectionProps {
-  onGetStarted: () => void;
+  onGetStarted?: () => void;
 }
 
-export const CommissionSection: React.FC<CommissionSectionProps> = ({
-  onGetStarted,
-}) => {
+export const CommissionSection: React.FC<CommissionSectionProps> = () => {
   return (
     <section
       className="tb-reveal bg-[#FAFCFB] px-5 py-16 sm:px-10 sm:py-24"
@@ -64,15 +63,14 @@ export const CommissionSection: React.FC<CommissionSectionProps> = ({
             </ul>
 
             <div className="mt-6">
-              <button
-                type="button"
-                onClick={onGetStarted}
+              <Link
+                href="/login"
                 style={{ color: '#FFFFFF' }}
                 className="inline-flex items-center gap-2 rounded-full bg-[#147A63] px-6 py-2.5 text-sm font-semibold transition hover:bg-[#106551]"
               >
                 <span>เริ่มเลย</span>
                 <ArrowRightIcon size={15} />
-              </button>
+              </Link>
             </div>
           </div>
         </div>

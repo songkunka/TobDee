@@ -68,33 +68,29 @@ export async function registerAction(
   }
 
   const now = new Date().toISOString();
-  const { error: upsertError } = await supabase.from('users').upsert({
-    id: data.user.id,
-    display_name: parsed.data.displayName,
-    accepted_terms_version: 'v1.0',
-    accepted_terms_at: now,
-    acknowledged_privacy_version: 'v1.0',
-    acknowledged_privacy_at: now,
-    marketing_opt_in: parsed.data.marketingOptIn,
-  });
-
-  if (upsertError) {
-    // User row creation may wait for confirmed session if email confirmation is enabled
-    // and RLS requires an active session. Ensure metadata is preserved.
-  }
-
-  await recordAuditEvent({
-    actorId: data.user.id,
-    action: 'auth.register',
-    resourceType: 'user',
-    resourceId: data.user.id,
-    outcome: 'success',
-    metadata: {
-      terms_version: 'v1.0',
-      privacy_version: 'v1.0',
-      email_confirmed: Boolean(data.session),
-    },
-  });
+  await Promise.all([
+    supabase.from('users').upsert({
+      id: data.user.id,
+      display_name: parsed.data.displayName,
+      accepted_terms_version: 'v1.0',
+      accepted_terms_at: now,
+      acknowledged_privacy_version: 'v1.0',
+      acknowledged_privacy_at: now,
+      marketing_opt_in: parsed.data.marketingOptIn,
+    }),
+    recordAuditEvent({
+      actorId: data.user.id,
+      action: 'auth.register',
+      resourceType: 'user',
+      resourceId: data.user.id,
+      outcome: 'success',
+      metadata: {
+        terms_version: 'v1.0',
+        privacy_version: 'v1.0',
+        email_confirmed: Boolean(data.session),
+      },
+    }),
+  ]);
 
   if (!data.session) {
     return {
@@ -149,11 +145,23 @@ export async function loginAction(
       ? data.user.user_metadata.display_name.trim()
       : 'ผู้ใช้งาน';
 
-  const { data: existingUser } = await supabase
-    .from('users')
-    .select('id')
-    .eq('id', data.user.id)
-    .maybeSingle();
+  const safeNext = sanitizeNextPath(parsed.data.nextPath);
+
+  const [{ data: existingUser }, destination] = await Promise.all([
+    supabase
+      .from('users')
+      .select('id')
+      .eq('id', data.user.id)
+      .maybeSingle(),
+    resolvePostAuthRoute(data.user.id, safeNext),
+    recordAuditEvent({
+      actorId: data.user.id,
+      action: 'auth.login',
+      resourceType: 'session',
+      resourceId: data.user.id,
+      outcome: 'success',
+    }),
+  ]);
 
   if (!existingUser) {
     const now = new Date().toISOString();
@@ -167,16 +175,6 @@ export async function loginAction(
     });
   }
 
-  await recordAuditEvent({
-    actorId: data.user.id,
-    action: 'auth.login',
-    resourceType: 'session',
-    resourceId: data.user.id,
-    outcome: 'success',
-  });
-
-  const safeNext = sanitizeNextPath(parsed.data.nextPath);
-  const destination = await resolvePostAuthRoute(data.user.id, safeNext);
   redirect(destination);
 }
 

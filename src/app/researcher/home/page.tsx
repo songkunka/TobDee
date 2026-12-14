@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
+import { getAuthenticatedContext } from '@/features/auth/service';
 import { getProviderSummary } from '@/features/identity/adapter';
 import { calculateResearcherCompletion } from '@/modules/profiles/completion';
 import { RESEARCHER_TYPE_OPTIONS } from '@/modules/profiles/options';
@@ -9,30 +10,28 @@ import { RESEARCHER_TYPE_OPTIONS } from '@/modules/profiles/options';
 export const dynamic = 'force-dynamic';
 
 export default async function ResearcherHomePage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect('/login?next=/researcher/home');
+  const ctx = await getAuthenticatedContext();
+  if (!ctx) redirect('/login?next=/researcher/home');
 
-  const [{ data: userRow }, { data: rp }, { data: projects }] = await Promise.all([
-    supabase.from('users').select('display_name').eq('id', user.id).maybeSingle(),
+  const supabase = await createSupabaseServerClient();
+
+  const [{ data: rp }, { data: projects }] = await Promise.all([
     supabase
       .from('researcher_profiles')
       .select(
         'display_name, researcher_type, institution_name, institution_verification_status, research_categories, bio',
       )
-      .eq('user_id', user.id)
+      .eq('user_id', ctx.userId)
       .maybeSingle(),
     supabase
       .from('research_projects')
       .select('id, status')
-      .eq('owner_id', user.id),
+      .eq('owner_id', ctx.userId),
   ]);
 
   const providers = getProviderSummary();
   const completion = calculateResearcherCompletion(rp ?? {});
-  const displayName = rp?.display_name?.trim() || userRow?.display_name?.trim() || 'ผู้วิจัย';
+  const displayName = rp?.display_name?.trim() || ctx.displayName || 'ผู้วิจัย';
   const typeLabel =
     RESEARCHER_TYPE_OPTIONS.find((item) => item.value === rp?.researcher_type)
       ?.label ?? 'ผู้วิจัย';

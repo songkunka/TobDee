@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { TobDeeWordmark } from './Icons';
 
 interface TopNavProps {
-  onGetStarted: () => void;
+  onGetStarted?: () => void;
 }
 
-export const TopNav: React.FC<TopNavProps> = ({ onGetStarted }) => {
+export const TopNav: React.FC<TopNavProps> = () => {
   const [isOnDark, setIsOnDark] = useState(false);
 
   useEffect(() => {
@@ -53,14 +54,13 @@ export const TopNav: React.FC<TopNavProps> = ({ onGetStarted }) => {
           <TobDeeWordmark inverted={isOnDark} />
         </a>
 
-        <button
-          type="button"
-          onClick={onGetStarted}
+        <Link
+          href="/login"
           style={{ color: '#FFFFFF' }}
           className="rounded-full bg-[#147A63] px-5 py-2 text-sm font-semibold shadow-sm transition hover:bg-[#106551]"
         >
           เริ่มเลย
-        </button>
+        </Link>
       </div>
     </header>
   );

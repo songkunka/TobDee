@@ -15,6 +15,14 @@ export async function updateSession(request: NextRequest) {
     return { response, user: null, supabase: null, configured: false };
   }
 
+  const hasSupabaseCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith('sb-'));
+
+  if (!hasSupabaseCookie) {
+    return { response, user: null, supabase: null, configured: true };
+  }
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
