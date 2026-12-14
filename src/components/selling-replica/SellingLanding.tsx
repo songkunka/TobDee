@@ -1,75 +1,57 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import './styles/tokens.css';
-import './styles/selling.css';
+import './styles/tobdee-landing.css';
 import { AppBand } from './components/AppBand';
-import { AppTopBar } from './components/AppTopBar';
 import { CommissionSection } from './components/CommissionSection';
-import { FutureSection } from './components/FutureSection';
 import { HeroSection } from './components/HeroSection';
-import { AppQrModal } from './components/Modals';
 import { PainSection } from './components/PainSection';
 import { PlatformSection } from './components/PlatformSection';
+import { ProfileShowcase } from './components/ProfileShowcase';
 import { TopNav } from './components/TopNav';
-import { COPY, LocaleCode } from './data/i18n';
 
 export function SellingLanding() {
   const router = useRouter();
-  const [locale, setLocale] = useState<LocaleCode>('th');
-  const [topBarVisible, setTopBarVisible] = useState(true);
-  const [appModalOpen, setAppModalOpen] = useState(false);
-
-  const copy = COPY[locale];
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
+    const root = rootRef.current;
+    if (!root) return;
+
+    const targets = root.querySelectorAll('.tb-reveal');
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            obs.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12 },
+    );
+
+    targets.forEach((el) => obs.observe(el));
+    return () => obs.disconnect();
+  }, []);
 
   const handleGetStarted = () => {
     router.push('/login');
   };
 
   return (
-    <div id="top" className="selling-replica-root">
-      <div className="app-banner-layer fw-shell">
-        <AppTopBar
-          copy={copy.appBar}
-          visible={topBarVisible}
-          onOpenAppModal={() => setAppModalOpen(true)}
-          onDismiss={() => setTopBarVisible(false)}
-        />
-      </div>
+    <div id="top" ref={rootRef} className="tb-landing-root">
+      <TopNav onGetStarted={handleGetStarted} />
 
-      <div className="start-selling fw-shell">
-        <TopNav
-          locale={locale}
-          copy={copy}
-          onLocaleChange={setLocale}
-          onGetStarted={handleGetStarted}
-        />
-
-        <main className="fw-shell">
-          <HeroSection copy={copy} onGetStarted={handleGetStarted} />
-          <FutureSection
-            locale={locale}
-            copy={copy}
-            onGetStarted={handleGetStarted}
-          />
-          <PainSection copy={copy} />
-          <CommissionSection copy={copy} onGetStarted={handleGetStarted} />
-          <PlatformSection copy={copy} />
-          <AppBand locale={locale} copy={copy} />
-        </main>
-      </div>
-
-      <AppQrModal
-        open={appModalOpen}
-        locale={locale}
-        copy={copy}
-        onClose={() => setAppModalOpen(false)}
-      />
+      <main>
+        <HeroSection onGetStarted={handleGetStarted} />
+        <ProfileShowcase onGetStarted={handleGetStarted} />
+        <PainSection />
+        <CommissionSection onGetStarted={handleGetStarted} />
+        <PlatformSection />
+        <AppBand onGetStarted={handleGetStarted} />
+      </main>
     </div>
   );
 }

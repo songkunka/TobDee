@@ -1,0 +1,121 @@
+/* TobDee Brand CI Theme Overrides (Green / White / Cream) */
+.selling-replica-root {
+  --tb-ci-primary: #147a63;
+  --tb-ci-accent: #20a477;
+  --tb-ci-bg: #e6efeb;
+  --tb-ci-surface: #fafcfb;
+  --tb-ci-ink: #1d2b26;
+  --tb-ci-muted: #4b6359;
+  --tb-ci-border: #d4e3dc;
+
+  --color-accent: var(--tb-ci-primary);
+  --color-on-accent: #ffffff;
+  --color-fastwork: var(--tb-ci-primary);
+  --color-on-fastwork: #ffffff;
+  --color-background-surface: var(--tb-ci-surface);
+  --color-background-body: var(--tb-ci-bg);
+  --color-text-primary: var(--tb-ci-ink);
+  --color-text-secondary: var(--tb-ci-muted);
+  --color-border: var(--tb-ci-border);
+  background: var(--tb-ci-surface);
+  color: var(--tb-ci-ink);
+}
+
+/* Hero surface soft mint-cream gradient */
+.selling-replica-root .hero.fw-hero {
+  background: radial-gradient(circle at 50% 30%, #ffffff 0%, #fafcfb 48%, #e6efeb 100%);
+}
+
+/* Primary Comet CTA in Emerald */
+.selling-replica-root .hero-cta.fw-hero button {
+  background: var(--tb-ci-primary);
+  color: #ffffff;
+  box-shadow: 0 12px 28px rgba(20, 122, 99, 0.24);
+}
+.selling-replica-root .hero-cta-face.fw-hero {
+  background: var(--tb-ci-primary);
+}
+.selling-replica-root .hero-cta-glow.fw-hero {
+  background: conic-gradient(from 0deg, transparent 0 250deg, #a5e3d6 310deg, #20a477 350deg, transparent 360deg);
+}
+
+.selling-replica-root .hero-cta-secondary.fw-hero {
+  border-color: var(--tb-ci-border);
+  background: #ffffff;
+  color: var(--tb-ci-ink);
+}
+.selling-replica-root .hero-cta-secondary.fw-hero:hover {
+  border-color: var(--tb-ci-primary);
+  background: #f2f8f5;
+}
+
+/* Top Nav pill styling */
+.selling-replica-root .start-selling-top-nav.is-hero-pill .start-selling-top-nav-btn.is-earn {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+.selling-replica-root .start-selling-top-nav-btn.is-earn {
+  background: var(--tb-ci-primary);
+  color: #ffffff;
+}
+.selling-replica-root .start-selling-top-nav-btn.is-earn:hover {
+  background: #106551;
+}
+.selling-replica-root .start-selling-morph-cta.fw-nav {
+  background: var(--tb-ci-accent);
+  color: #ffffff;
+}
+
+/* Orbit Survey Cards */
+.tb-survey-orbit-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid #d4e3dc;
+  box-shadow: 0 14px 34px rgba(29, 43, 38, 0.08);
+  text-align: left;
+  color: var(--tb-ci-ink);
+}
+
+.tb-survey-orbit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  border-radius: 999px;
+  background: #e6efeb;
+  color: #147a63;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+}
+
+.tb-survey-orbit-reward {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #147a63;
+}
+
+/* Showcase & Dark Sections */
+.selling-replica-root .start-selling-future-card {
+  background: #ffffff;
+}
+.selling-replica-root .pain.fw-pain {
+  background: var(--tb-ci-ink);
+}
+.selling-replica-root .start-selling-platform.fw-platform,
+.selling-replica-root .start-selling-platform-card.fw-platform {
+  background: var(--tb-ci-ink);
+}
+.selling-replica-root .commission-card.fw-commission {
+  background: var(--tb-ci-surface);
+}

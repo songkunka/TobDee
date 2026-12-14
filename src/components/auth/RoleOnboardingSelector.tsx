@@ -1,119 +1,235 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { selectRoleFormAction } from '@/features/auth/actions';
-import type { SelfServiceRole } from '@/features/auth/schemas';
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { OnboardingShell } from "@/components/profile-ui/OnboardingShell";
+import { apiRequest } from "@/lib/api/client";
+import { logoutAction } from "@/features/auth/actions";
+
+type RoleStep = "r3" | "r4";
+type SelectedRole = "respondent" | "researcher";
 
 interface RoleOnboardingSelectorProps {
   existingRoles: string[];
+  isBackOffice?: boolean;
+  isSwitchMode?: boolean;
 }
 
-const ROLE_OPTIONS: {
-  id: SelfServiceRole;
-  pillLabel: string;
-  description: string;
-  bullets: string[];
-}[] = [
-  {
-    id: 'respondent',
-    pillLabel: 'ผู้ตอบแบบสอบถาม',
-    description: 'จัดการโปรไฟล์สำหรับจับคู่กลุ่มตัวอย่าง ตรวจสอบสถานะ e-KYC และยอด Ledger จริง',
-    bullets: [
-      'บันทึกโปรไฟล์ลงฐานข้อมูล PostgreSQL อย่างปลอดภัย',
-      'ตรวจสอบสถานะการยืนยันตัวตน (Not Configured / Sandbox / ThaID)',
-      'ดูยอดคงเหลือและรายการแบบสอบถามตามจริง',
-    ],
-  },
-  {
-    id: 'researcher',
-    pillLabel: 'นักวิจัย / ผู้สร้างแบบสอบถาม',
-    description: 'พื้นที่จัดการโครงการวิจัย เตรียมตรวจคำถามและหลักฐานจริยธรรมก่อนเผยแพร่',
-    bullets: [
-      'จัดการภาพรวมโครงการวิจัยและสถานะ Adapter จริง',
-      'เตรียมพร้อมสำหรับ Survey Builder และ AI Research Guardian',
-      'สลับกลับมาเป็นผู้ตอบได้ทุกเมื่อด้วยบัญชีเดียว',
-    ],
-  },
-];
+export function RoleOnboardingSelector({
+  existingRoles,
+  isBackOffice = false,
+  isSwitchMode = false,
+}: RoleOnboardingSelectorProps) {
+  const router = useRouter();
 
-export function RoleOnboardingSelector({ existingRoles }: RoleOnboardingSelectorProps) {
-  const defaultRole: SelfServiceRole = existingRoles.includes('researcher') &&
-    !existingRoles.includes('respondent')
-    ? 'researcher'
-    : 'respondent';
+  const initialRoles = existingRoles.filter(
+    (role): role is SelectedRole =>
+      role === "respondent" || role === "researcher",
+  );
 
-  const [selectedRole, setSelectedRole] = useState<SelfServiceRole>(defaultRole);
-  const currentOption = ROLE_OPTIONS.find((r) => r.id === selectedRole) ?? ROLE_OPTIONS[0];
+  const [step, setStep] = useState<RoleStep>("r3");
+  const [selectedRoles, setSelectedRoles] = useState<SelectedRole[]>(
+    initialRoles.length > 0 ? initialRoles : ["respondent"],
+  );
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const toggleRole = (role: SelectedRole) => {
+    setSelectedRoles((prev) =>
+      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role],
+    );
+  };
+
+  const handleRoleSubmit = async () => {
+    if (selectedRoles.length === 0) {
+      setError("กรุณาเลือกบทบาทอย่างน้อย 1 อย่าง");
+      return;
+    }
+
+    setError(null);
+    setSaving(true);
+
+    const res = await apiRequest<{ roles: SelectedRole[] }>("/api/v1/me/roles", {
+      method: "POST",
+      body: JSON.stringify({ roles: selectedRoles }),
+    });
+
+    setSaving(false);
+
+    if (!res.ok) {
+      setError("ไม่สามารถบันทึกบทบาทได้ กรุณาลองใหม่อีกครั้ง");
+      return;
+    }
+
+    if (
+      isSwitchMode &&
+      selectedRoles.length === 1 &&
+      existingRoles.includes(selectedRoles[0])
+    ) {
+      router.replace(
+        selectedRoles[0] === "researcher"
+          ? "/researcher/home"
+          : "/respondent/home",
+      );
+      return;
+    }
+
+    setStep("r4");
+  };
+
+  const stepIndex = step === "r3" ? 2 : 3;
 
   return (
-    <form action={selectRoleFormAction} className="mt-8 w-full max-w-[560px]">
-      <input type="hidden" name="role" value={selectedRole} />
+    <OnboardingShell
+      currentStep={stepIndex}
+      totalSteps={3}
+      onBack={step === "r4" ? () => setStep("r3") : undefined}
+      rightAction={
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--tb-text-secondary)] transition hover:bg-[var(--tb-surface-subtle)] hover:text-[var(--tb-text-primary)]"
+          >
+            ออกจากระบบ
+          </button>
+        </form>
+      }
+    >
+      {step === "r3" && (
+        <div className="w-full max-w-lg space-y-6 text-center">
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold">คุณต้องการใช้งานตอบดีแบบใด?</h1>
+            <p className="text-sm text-[var(--tb-text-secondary)]">
+              เลือกได้มากกว่า 1 บทบาทในบัญชีเดียว ไม่ต้องสมัครซ้ำ
+            </p>
+          </div>
 
-      <p className="text-center text-lg font-semibold text-[#111827]">
-        คุณต้องการใช้งานตอบดีแบบไหน?
-      </p>
-
-      {/* Fastwork-style Pill Chip Selector */}
-      <div
-        role="radiogroup"
-        aria-label="เลือกบทบาทการใช้งาน"
-        className="mt-5 flex flex-wrap items-center justify-center gap-3"
-      >
-        {ROLE_OPTIONS.map((option) => {
-          const isSelected = option.id === selectedRole;
-          const alreadyActive = existingRoles.includes(option.id);
-          return (
+          <div className="grid gap-3 text-left sm:grid-cols-2">
             <button
-              key={option.id}
               type="button"
-              role="radio"
-              aria-checked={isSelected}
-              onClick={() => setSelectedRole(option.id)}
-              className={`inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-semibold transition ${
-                isSelected
-                  ? 'border-[#111827] bg-[#111827] text-white shadow-sm'
-                  : 'border-[#e5e7eb] bg-white text-[#374151] hover:border-[#9ca3af]'
+              aria-pressed={selectedRoles.includes("respondent")}
+              onClick={() => toggleRole("respondent")}
+              className={`rounded-2xl border p-5 transition ${
+                selectedRoles.includes("respondent")
+                  ? "border-[var(--tb-control-selected)] bg-[var(--tb-control-selected)] text-[var(--tb-control-selected-text)]"
+                  : "border-[var(--tb-border)] bg-[var(--tb-surface)] hover:border-[var(--tb-text-secondary)]"
               }`}
             >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  isSelected ? 'bg-[#f37321]' : 'bg-[#d1d5db]'
+              <p className="text-base font-semibold">ตอบแบบสอบถาม</p>
+              <p
+                className={`mt-1 text-xs ${
+                  selectedRoles.includes("respondent")
+                    ? "text-white/80"
+                    : "text-[var(--tb-text-secondary)]"
                 }`}
-                aria-hidden="true"
-              />
-              <span>{option.pillLabel}</span>
-              {alreadyActive && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    isSelected ? 'bg-white/15 text-white' : 'bg-[#f3f4f6] text-[#6b7280]'
-                  }`}
-                >
-                  เปิดใช้แล้ว
-                </span>
-              )}
+              >
+                เลือกงานที่ตรงโปรไฟล์และรับ Reward ตามเงื่อนไข
+              </p>
             </button>
-          );
-        })}
-      </div>
 
-      {/* Selected Role Details */}
-      <div className="mt-6 rounded-[20px] border border-[#e5e7eb] bg-white p-6 text-left shadow-xs">
-        <p className="text-sm font-semibold text-[#111827]">{currentOption.description}</p>
-        <ul className="mt-3 space-y-1.5 text-xs text-[#4b5563]">
-          {currentOption.bullets.map((item) => (
-            <li key={item} className="flex items-start gap-2">
-              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#f37321]" aria-hidden="true" />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+            <button
+              type="button"
+              aria-pressed={selectedRoles.includes("researcher")}
+              onClick={() => toggleRole("researcher")}
+              className={`rounded-2xl border p-5 transition ${
+                selectedRoles.includes("researcher")
+                  ? "border-[var(--tb-control-selected)] bg-[var(--tb-control-selected)] text-[var(--tb-control-selected-text)]"
+                  : "border-[var(--tb-border)] bg-[var(--tb-surface)] hover:border-[var(--tb-text-secondary)]"
+              }`}
+            >
+              <p className="text-base font-semibold">สร้างแบบสอบถามและเก็บข้อมูล</p>
+              <p
+                className={`mt-1 text-xs ${
+                  selectedRoles.includes("researcher")
+                    ? "text-white/80"
+                    : "text-[var(--tb-text-secondary)]"
+                }`}
+              >
+                สำหรับนักศึกษา นักวิจัย อาจารย์ และ SME
+              </p>
+            </button>
+          </div>
 
-      <div className="mt-7 flex justify-center">
-        <button type="submit" className="btn-pill-dark min-w-[220px]">
-          เข้าสู่พื้นที่{currentOption.pillLabel} →
-        </button>
-      </div>
-    </form>
+          {error && <p className="text-xs text-[var(--tb-danger)]">{error}</p>}
+
+          <button
+            type="button"
+            disabled={saving || selectedRoles.length === 0}
+            onClick={handleRoleSubmit}
+            className="w-full max-w-xs rounded-xl bg-[var(--tb-control-selected)] px-6 py-2.5 text-sm font-medium text-[var(--tb-control-selected-text)] disabled:opacity-40"
+          >
+            {saving ? "กำลังบันทึก..." : "ดำเนินการต่อ"}
+          </button>
+
+          {isBackOffice && (
+            <div className="pt-2">
+              <Link
+                href="/admin"
+                className="text-xs font-medium text-[var(--tb-text-secondary)] underline hover:text-[var(--tb-text-primary)]"
+              >
+                เข้าสู่พื้นที่ผู้ดูแลระบบ (Back Office) →
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+
+      {step === "r4" && (
+        <div className="w-full max-w-md space-y-6 text-center">
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold">ยินดีต้อนรับสู่ตอบดี</h1>
+            <p className="text-sm text-[var(--tb-text-secondary)]">
+              ข้อมูลโปรไฟล์จะช่วยให้คุณจับคู่กับแบบสอบถามที่เหมาะสมมากขึ้น
+              คุณสามารถข้ามข้อที่ไม่บังคับและแก้ไขได้ภายหลัง
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            {selectedRoles.includes("respondent") && (
+              <button
+                type="button"
+                onClick={() => router.replace("/onboarding/respondent")}
+                className="w-full rounded-xl bg-[var(--tb-control-selected)] px-6 py-2.5 text-sm font-medium text-[var(--tb-control-selected-text)]"
+              >
+                เริ่มตั้งค่าโปรไฟล์ผู้ตอบแบบสอบถาม
+              </button>
+            )}
+            {selectedRoles.includes("researcher") && (
+              <button
+                type="button"
+                onClick={() => router.replace("/onboarding/researcher")}
+                className={`w-full rounded-xl px-6 py-2.5 text-sm font-medium ${
+                  selectedRoles.includes("respondent")
+                    ? "border border-[var(--tb-border)] bg-[var(--tb-surface)] text-[var(--tb-text-primary)] hover:bg-[var(--tb-surface-subtle)]"
+                    : "bg-[var(--tb-control-selected)] text-[var(--tb-control-selected-text)]"
+                }`}
+              >
+                เริ่มตั้งค่าโปรไฟล์ผู้วิจัย
+              </button>
+            )}
+            {selectedRoles.includes("respondent") && (
+              <button
+                type="button"
+                onClick={() => router.replace("/respondent/home")}
+                className="text-xs font-medium text-[var(--tb-text-secondary)] hover:text-[var(--tb-text-primary)]"
+              >
+                ข้ามไปหน้าแรกผู้ตอบ →
+              </button>
+            )}
+            {!selectedRoles.includes("respondent") &&
+              selectedRoles.includes("researcher") && (
+                <button
+                  type="button"
+                  onClick={() => router.replace("/researcher/home")}
+                  className="text-xs font-medium text-[var(--tb-text-secondary)] hover:text-[var(--tb-text-primary)]"
+                >
+                  ข้ามไปหน้าแรกผู้วิจัย →
+                </button>
+              )}
+          </div>
+        </div>
+      )}
+    </OnboardingShell>
   );
 }

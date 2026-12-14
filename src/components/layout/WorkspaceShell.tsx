@@ -38,13 +38,16 @@ export function WorkspaceShell({
     <div className="min-h-screen bg-[var(--ci-cream)]">
       <EnvStatusBanner />
       <header className="flex h-[72px] items-center justify-between gap-4 border-b border-[var(--ci-line)] bg-white px-4 sm:px-7">
-        <Link href="/" className="inline-flex shrink-0 items-center">
+        <Link
+          href={navItems[0]?.href ?? '/admin'}
+          className="inline-flex shrink-0 items-center"
+        >
           <BrandLogo variant="lockup" className="h-[40px] w-auto object-contain sm:h-[48px]" />
         </Link>
 
         <div className="flex items-center gap-3 sm:gap-4">
           <Link
-            href="/choose-role"
+            href="/choose-role?switch=1"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ci-muted)] hover:text-[var(--ci-orange-accessible)] sm:text-sm"
           >
             สลับบทบาท

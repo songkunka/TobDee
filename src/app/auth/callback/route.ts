@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
 import { sanitizeNextPath } from '@/features/auth/schemas';
+import { resolvePostAuthRoute } from '@/features/auth/service';
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const nextPath = sanitizeNextPath(searchParams.get('next') ?? undefined);
+  const nextParam = searchParams.get('next');
+  const safeNext = nextParam ? sanitizeNextPath(nextParam) : undefined;
 
   if (!isSupabaseConfigured()) {
     return NextResponse.redirect(`${origin}/login?reason=supabase_not_configured`);
@@ -44,7 +46,8 @@ export async function GET(request: Request) {
         });
       }
 
-      return NextResponse.redirect(`${origin}${nextPath}`);
+      const destination = await resolvePostAuthRoute(data.user.id, safeNext);
+      return NextResponse.redirect(`${origin}${destination}`);
     }
   }
 

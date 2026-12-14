@@ -2,9 +2,12 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
 import { recordAuditEvent } from '@/lib/audit';
+import { ACTIVE_ROLE_COOKIE } from '@/lib/routing';
+import { resolvePostAuthRoute } from '@/features/auth/service';
 import {
   loginSchema,
   registerSchema,
@@ -173,7 +176,8 @@ export async function loginAction(
   });
 
   const safeNext = sanitizeNextPath(parsed.data.nextPath);
-  redirect(safeNext);
+  const destination = await resolvePostAuthRoute(data.user.id, safeNext);
+  redirect(destination);
 }
 
 export async function selectRoleAction(roleInput: SelfServiceRole) {
@@ -196,15 +200,29 @@ export async function selectRoleAction(roleInput: SelfServiceRole) {
   }
 
   const role = parsed.data;
+  const cookieStore = await cookies();
+  cookieStore.set(ACTIVE_ROLE_COOKIE, role, {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+  });
 
   await supabase
     .from('user_roles')
     .upsert({ user_id: user.id, role }, { onConflict: 'user_id,role' });
 
   if (role === 'respondent') {
-    await supabase
+    const { data: rp } = await supabase
       .from('respondent_profiles')
-      .upsert({ user_id: user.id }, { onConflict: 'user_id' });
+      .select('onboarding_completed_at')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (!rp) {
+      await supabase
+        .from('respondent_profiles')
+        .upsert({ user_id: user.id }, { onConflict: 'user_id' });
+    }
 
     await recordAuditEvent({
       actorId: user.id,
@@ -216,8 +234,14 @@ export async function selectRoleAction(roleInput: SelfServiceRole) {
     });
 
     revalidatePath('/respondent');
-    redirect('/respondent');
+    redirect(rp?.onboarding_completed_at ? '/respondent/home' : '/onboarding/respondent');
   }
+
+  const { data: resProfile } = await supabase
+    .from('researcher_profiles')
+    .select('id')
+    .eq('user_id', user.id)
+    .maybeSingle();
 
   await recordAuditEvent({
     actorId: user.id,
@@ -229,7 +253,7 @@ export async function selectRoleAction(roleInput: SelfServiceRole) {
   });
 
   revalidatePath('/researcher');
-  redirect('/researcher');
+  redirect(resProfile?.id ? '/researcher/home' : '/onboarding/researcher');
 }
 
 export async function selectRoleFormAction(formData: FormData) {
@@ -238,6 +262,9 @@ export async function selectRoleFormAction(formData: FormData) {
 }
 
 export async function logoutAction() {
+  const cookieStore = await cookies();
+  cookieStore.delete(ACTIVE_ROLE_COOKIE);
+
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     const {

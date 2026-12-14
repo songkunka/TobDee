@@ -1,5 +1,7 @@
-import { apiError, apiSuccess } from "@/lib/api/response";
+import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
+import { ACTIVE_ROLE_COOKIE } from "@/lib/routing";
 import {
   assertSelfAssignableRoles,
   selfAssignRolesSchema,
@@ -64,5 +66,15 @@ export async function POST(request: Request) {
     after: { roles: parsed.data.roles },
   });
 
-  return apiSuccess({ roles: parsed.data.roles }, 200);
+  const primaryRole = parsed.data.roles[0] ?? "respondent";
+  const response = NextResponse.json(
+    { ok: true, data: { roles: parsed.data.roles } },
+    { status: 200 },
+  );
+  response.cookies.set(ACTIVE_ROLE_COOKIE, primaryRole, {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+  });
+  return response;
 }

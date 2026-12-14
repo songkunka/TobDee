@@ -2,11 +2,22 @@ import Link from 'next/link';
 import { PublicNav } from '@/components/layout/PublicNav';
 import { PublicFooter } from '@/components/layout/PublicFooter';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { getAuthenticatedContext, resolvePostAuthRoute } from '@/features/auth/service';
 
-export default function TermsPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function TermsPage() {
+  const ctx = await getAuthenticatedContext();
+  const appHome = ctx ? await resolvePostAuthRoute(ctx.userId) : null;
+
   return (
     <div className="min-h-screen bg-[var(--ci-cream)]">
-      <PublicNav mode="auth" secondaryHref="/" secondaryLabel="กลับหน้าแรก" />
+      <PublicNav
+        mode="auth"
+        logoHref={appHome ?? '/'}
+        secondaryHref={appHome ?? '/'}
+        secondaryLabel={appHome ? 'กลับเข้าสู่แอป' : 'กลับหน้าแรก'}
+      />
 
       <main className="mx-auto max-w-[820px] px-5 py-10">
         <article className="ci-card space-y-6 p-6 sm:p-10">
@@ -44,9 +55,15 @@ export default function TermsPage() {
           </section>
 
           <div className="flex flex-wrap gap-3 border-t border-[var(--ci-line)] pt-5">
-            <Link href="/register" className="btn-primary">
-              ไปหน้าสมัครสมาชิก
-            </Link>
+            {appHome ? (
+              <Link href={appHome} className="btn-primary">
+                กลับเข้าสู่แอป
+              </Link>
+            ) : (
+              <Link href="/login" className="btn-primary">
+                ไปหน้าเข้าสู่ระบบ / สมัครสมาชิก
+              </Link>
+            )}
             <Link href="/privacy" className="btn-outline">
               อ่านประกาศความเป็นส่วนตัว
             </Link>
@@ -54,7 +71,7 @@ export default function TermsPage() {
         </article>
       </main>
 
-      <PublicFooter />
+      {!appHome && <PublicFooter />}
     </div>
   );
 }

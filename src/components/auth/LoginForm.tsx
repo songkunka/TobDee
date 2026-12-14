@@ -23,19 +23,18 @@ export function LoginForm({
   configReason,
   initialMode = 'login',
 }: LoginFormProps) {
-  const [step, setStep] = useState<'options' | 'email'>(
-    initialMode === 'register' ? 'email' : 'options',
+  const [step, setStep] = useState<'options' | 'enter-email' | 'credentials'>(
+    initialMode === 'register' ? 'enter-email' : 'options',
   );
   const [authMode, setAuthMode] = useState<'login' | 'register'>(initialMode);
+  const [showVersionHint, setShowVersionHint] = useState(false);
 
-  // Login fields
+  // Email wizard state
   const [emailValue, setEmailValue] = useState('');
   const [passwordValue, setPasswordValue] = useState('');
 
-  // Register fields
+  // Register extra fields
   const [regName, setRegName] = useState('');
-  const [regEmail, setRegEmail] = useState('');
-  const [regPassword, setRegPassword] = useState('');
   const [acceptTerms, setAcceptTerms] = useState(true);
   const [acknowledgePrivacy, setAcknowledgePrivacy] = useState(true);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
@@ -91,18 +90,39 @@ export function LoginForm({
   ) {
     return (
       <div>
-        <h1 className="text-[22px] font-bold tracking-tight text-[#111315]">
-          Welcome to fastwork
-        </h1>
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-[#6b7280]">
-          <span>Suggestions for the old fastwork version</span>
-          <span
-            title="เข้าสู่ระบบหรือสมัครสมาชิกด้วยบัญชีของคุณ"
-            className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[#d1d5db] text-[10px]"
-          >
-            i
-          </span>
-        </p>
+        <header>
+          <h1 className="text-[22px] font-bold tracking-tight text-[#111315]">
+            Welcome to fastwork
+          </h1>
+          <div className="relative mt-1">
+            <button
+              type="button"
+              onClick={() => setShowVersionHint((prev) => !prev)}
+              aria-expanded={showVersionHint}
+              className="inline-flex items-center gap-1.5 text-xs text-[#6b7280] transition hover:text-[#374151]"
+            >
+              <span>Suggestions for the old fastwork version</span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 17V11" strokeLinecap="round" />
+                <path d="M12 8H12.0001" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            {showVersionHint && (
+              <div className="mt-2 rounded-xl border border-[#e5e7eb] bg-[#f9fafb] px-3 py-2 text-[11px] leading-relaxed text-[#4b5563]">
+                เลือกวิธีเข้าสู่ระบบด้านล่างเพื่อเข้าใช้งานบัญชีของคุณหรือเริ่มต้นสร้างบัญชีใหม่
+              </div>
+            )}
+          </div>
+        </header>
 
         {socialNotice && (
           <div className="mt-4 rounded-xl bg-[#f3f4f6] px-3.5 py-2.5 text-xs text-[#374151]">
@@ -117,7 +137,9 @@ export function LoginForm({
             onClick={handleGoogleOAuth}
             className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-[#efefef] px-4 text-[13px] font-medium text-[#111315] transition hover:bg-[#e5e5e5] disabled:opacity-60"
           >
-            <span className="text-base font-bold">G</span>
+            <svg width="16" height="16" viewBox="0 0 488 512" fill="currentColor" aria-hidden="true">
+              <path d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z" />
+            </svg>
             <span>
               {oauthPending ? 'กำลังเชื่อมต่อไป Google...' : 'ลงชื่อเข้าใช้ด้วย Google'}
             </span>
@@ -132,7 +154,9 @@ export function LoginForm({
             }
             className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-[#efefef] px-4 text-[13px] font-medium text-[#111315] transition hover:bg-[#e5e5e5]"
           >
-            <span className="text-base font-bold">f</span>
+            <svg width="15" height="15" viewBox="0 0 320 512" fill="currentColor" aria-hidden="true">
+              <path d="M80 299.3l0 212.7 116 0 0-212.7 86.5 0 18-97.8-104.5 0 0-34.6c0-51.7 20.3-71.5 72.7-71.5 16.3 0 29.4 .4 37 1.2l0-88.7C291.4 4 256.4 0 236.2 0 129.3 0 80 50.5 80 159.4l0 42.1-66 0 0 97.8 66 0z" />
+            </svg>
             <span>ลงชื่อเข้าใช้ด้วย Facebook</span>
           </button>
 
@@ -145,8 +169,8 @@ export function LoginForm({
             }
             className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-[#efefef] px-4 text-[13px] font-medium text-[#111315] transition hover:bg-[#e5e5e5]"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43Zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45Z" />
+            <svg width="16" height="16" viewBox="0 0 384 512" fill="currentColor" aria-hidden="true">
+              <path d="M319.1 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7-55.8 .9-115.1 44.5-115.1 133.2 0 26.2 4.8 53.3 14.4 81.2 12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zM262.5 104.5c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z" />
             </svg>
             <span>ลงชื่อเข้าใช้ด้วย Apple</span>
           </button>
@@ -155,49 +179,26 @@ export function LoginForm({
             type="button"
             onClick={() => {
               setSocialNotice(null);
-              setAuthMode('login');
-              setStep('email');
+              setStep('enter-email');
             }}
             className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-[#efefef] px-4 text-[13px] font-medium text-[#111315] transition hover:bg-[#e5e5e5]"
           >
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              aria-hidden="true"
-            >
-              <rect x="3" y="5" width="18" height="14" rx="2.5" />
-              <path d="m4 7 8 6 8-6" />
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M2 12C2 8.22876 2 6.34315 3.17157 5.17157C4.34315 4 6.22876 4 10 4H14C17.7712 4 19.6569 4 20.8284 5.17157C22 6.34315 22 8.22876 22 12C22 15.7712 22 17.6569 20.8284 18.8284C19.6569 20 17.7712 20 14 20H10C6.22876 20 4.34315 20 3.17157 18.8284C2 17.6569 2 15.7712 2 12Z" />
+              <path d="M6 8L8.1589 9.79908C9.99553 11.3296 10.9139 12.0949 12 12.0949C13.0861 12.0949 14.0045 11.3296 15.8411 9.79908L18 8" strokeLinecap="round" />
             </svg>
             <span>ลงชื่อเข้าใช้ด้วยอีเมล</span>
           </button>
         </div>
 
-        <p className="mt-4 text-center text-xs text-[#6b7280]">
-          ยังไม่มีบัญชี?{' '}
-          <button
-            type="button"
-            onClick={() => {
-              setSocialNotice(null);
-              setAuthMode('register');
-              setStep('email');
-            }}
-            className="font-semibold text-[#111315] underline"
-          >
-            สมัครสมาชิกด้วยอีเมล →
-          </button>
-        </p>
-
-        <p className="mt-4 text-center text-[11px] leading-relaxed text-[#6b7280]">
+        <p className="mt-5 text-center text-[11px] leading-relaxed text-[#6b7280]">
           เมื่อไปต่อ ถือว่าคุณยอมรับ{' '}
-          <Link href="/terms" className="font-medium text-[#111315] underline">
+          <Link href="/terms" className="font-semibold text-[#111315] underline">
             ข้อกำหนดการใช้บริการ
-          </Link>{' '}
+          </Link>
+          <br />
           และ{' '}
-          <Link href="/privacy" className="font-medium text-[#111315] underline">
+          <Link href="/privacy" className="font-semibold text-[#111315] underline">
             นโยบายความเป็นส่วนตัว
           </Link>{' '}
           ของ fastwork
@@ -206,11 +207,68 @@ export function LoginForm({
     );
   }
 
+  if (
+    step === 'enter-email' &&
+    !activeError &&
+    !registerState?.success &&
+    configReason !== 'supabase_not_configured'
+  ) {
+    const canContinueEmail = emailValue.trim().includes('@');
+
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!canContinueEmail) return;
+          setStep('credentials');
+        }}
+        className="space-y-4"
+      >
+        <h1 className="text-[22px] font-bold tracking-tight text-[#111315]">ใส่อีเมล</h1>
+
+        <label className="block text-xs font-medium text-[#374151]">
+          <span className="mb-1.5 block">อีเมล</span>
+          <input
+            type="email"
+            required
+            autoComplete="email"
+            value={emailValue}
+            onChange={(e) => setEmailValue(e.target.value)}
+            placeholder="you@mail.com"
+            className="h-11 w-full rounded-xl border border-[#d1d5db] bg-white px-3.5 text-sm text-[#111315] outline-none focus:border-[#111315]"
+          />
+        </label>
+
+        <div className="space-y-2.5 pt-1">
+          <button
+            type="submit"
+            disabled={!canContinueEmail}
+            className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-white transition ${
+              canContinueEmail
+                ? 'bg-[#111315] hover:bg-[#23272e]'
+                : 'cursor-not-allowed bg-[#9ca3af]'
+            }`}
+          >
+            ไปต่อ
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStep('options')}
+            className="flex h-11 w-full items-center justify-center rounded-full bg-[#efefef] text-sm font-semibold text-[#111315] transition hover:bg-[#e5e5e5]"
+          >
+            ย้อนกลับ
+          </button>
+        </div>
+      </form>
+    );
+  }
+
   const canSubmitLogin = emailValue.trim().length > 0 && passwordValue.length > 0;
   const canSubmitRegister =
     regName.trim().length >= 2 &&
-    regEmail.trim().includes('@') &&
-    regPassword.length >= 8 &&
+    emailValue.trim().includes('@') &&
+    passwordValue.length >= 8 &&
     acceptTerms &&
     acknowledgePrivacy;
 
@@ -310,7 +368,7 @@ export function LoginForm({
 
             <button
               type="button"
-              onClick={() => setStep('options')}
+              onClick={() => setStep('enter-email')}
               className="flex h-11 w-full items-center justify-center rounded-full bg-[#efefef] text-sm font-semibold text-[#111315] transition hover:bg-[#e5e5e5]"
             >
               ย้อนกลับ
@@ -320,7 +378,7 @@ export function LoginForm({
       ) : (
         <form action={registerFormAction} className="space-y-3.5">
           <h1 className="text-[22px] font-bold tracking-tight text-[#111315]">
-            สร้างบัญชีตอบดี
+            สร้างบัญชีใหม่
           </h1>
 
           {registerState?.error && (
@@ -363,8 +421,8 @@ export function LoginForm({
               name="email"
               required
               autoComplete="email"
-              value={regEmail}
-              onChange={(e) => setRegEmail(e.target.value)}
+              value={emailValue}
+              onChange={(e) => setEmailValue(e.target.value)}
               placeholder="you@mail.com"
               className="h-11 w-full rounded-xl border border-[#d1d5db] bg-white px-3.5 text-sm text-[#111315] outline-none focus:border-[#111315]"
             />
@@ -378,8 +436,8 @@ export function LoginForm({
               required
               minLength={8}
               autoComplete="new-password"
-              value={regPassword}
-              onChange={(e) => setRegPassword(e.target.value)}
+              value={passwordValue}
+              onChange={(e) => setPasswordValue(e.target.value)}
               placeholder="••••••••"
               className="h-11 w-full rounded-xl border border-[#d1d5db] bg-white px-3.5 text-sm text-[#111315] outline-none focus:border-[#111315]"
             />
@@ -445,7 +503,7 @@ export function LoginForm({
 
             <button
               type="button"
-              onClick={() => setStep('options')}
+              onClick={() => setStep('enter-email')}
               className="flex h-11 w-full items-center justify-center rounded-full bg-[#efefef] text-sm font-semibold text-[#111315] transition hover:bg-[#e5e5e5]"
             >
               ย้อนกลับ

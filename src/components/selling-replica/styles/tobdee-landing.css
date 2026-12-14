@@ -1,0 +1,207 @@
+/* TobDee Clean Landing Stylesheet (Normal Document Flow + Brand CI Palette) */
+.tb-landing-root {
+  --tb-ci-primary: #147a63;
+  --tb-ci-primary-hover: #106551;
+  --tb-ci-accent: #20a477;
+  --tb-ci-mint-light: #e6efeb;
+  --tb-ci-mint-glow: #a5e3d6;
+  --tb-ci-surface: #fafcfb;
+  --tb-ci-white: #ffffff;
+  --tb-ci-ink: #1d2b26;
+  --tb-ci-muted: #4b6359;
+  --tb-ci-border: #d4e3dc;
+
+  font-family: var(--font-noto-sans-thai), "Google Sans", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+  background-color: var(--tb-ci-surface);
+  color: var(--tb-ci-ink);
+  overflow-x: clip;
+  min-height: 100vh;
+}
+
+/* Floating Glassmorphic Pill Header */
+.tb-topnav-wrap {
+  position: fixed;
+  top: 14px;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding-inline: 16px;
+  pointer-events: none;
+}
+
+.tb-topnav-pill {
+  pointer-events: auto;
+  margin-inline: auto;
+  max-width: 1120px;
+  height: 58px;
+  padding: 0 10px 0 18px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(212, 227, 220, 0.9);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 8px 28px rgba(29, 43, 38, 0.08);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.tb-topnav-pill.is-on-dark {
+  background: rgba(29, 43, 38, 0.86);
+  border-color: rgba(165, 227, 214, 0.22);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+/* Hero Section */
+.tb-hero {
+  position: relative;
+  min-height: 100svh;
+  padding: 108px 20px 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #fafcfb 52%, #e6efeb 100%);
+  overflow: hidden;
+}
+
+/* Gentle Floating Keyframes for Orbit Cards */
+@keyframes tb-float-a {
+  0%, 100% { transform: translateY(0px) rotate(var(--card-rot, 0deg)); }
+  50% { transform: translateY(-9px) rotate(var(--card-rot, 0deg)); }
+}
+
+@keyframes tb-float-b {
+  0%, 100% { transform: translateY(0px) rotate(var(--card-rot, 0deg)); }
+  50% { transform: translateY(8px) rotate(var(--card-rot, 0deg)); }
+}
+
+.tb-orbit-card {
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid var(--tb-ci-border);
+  box-shadow: 0 14px 36px rgba(29, 43, 38, 0.08);
+  padding: 16px;
+  text-align: left;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease;
+}
+
+.tb-orbit-card.is-floating-a {
+  animation: tb-float-a 6.5s ease-in-out infinite;
+}
+
+.tb-orbit-card.is-floating-b {
+  animation: tb-float-b 7.2s ease-in-out infinite;
+}
+
+.tb-orbit-card:hover {
+  animation-play-state: paused;
+  transform: translateY(-4px) scale(1.02) rotate(0deg);
+  box-shadow: 0 20px 44px rgba(20, 122, 99, 0.14);
+}
+
+/* Animated Comet Border Primary Button */
+@keyframes tb-comet-spin {
+  to { transform: rotate(360deg); }
+}
+
+.tb-comet-wrap {
+  position: relative;
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--tb-ci-primary);
+  box-shadow: 0 12px 28px rgba(20, 122, 99, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tb-comet-wrap:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 34px rgba(20, 122, 99, 0.32);
+}
+
+.tb-comet-glow {
+  position: absolute;
+  inset: -120%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 260deg,
+    #a5e3d6 315deg,
+    #20a477 345deg,
+    transparent 360deg
+  );
+  animation: tb-comet-spin 4.2s linear infinite;
+  pointer-events: none;
+}
+
+.tb-comet-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 9999px;
+  background: var(--tb-ci-primary);
+  color: #ffffff;
+  font-weight: 600;
+  padding: 13px 32px;
+  font-size: 16px;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.tb-comet-btn:hover {
+  background: var(--tb-ci-primary-hover);
+}
+
+/* Scroll Reveal */
+.tb-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tb-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Draggable Sticky Note */
+.tb-sticky-note {
+  position: relative;
+  border-radius: 6px;
+  padding: 22px 20px;
+  min-height: 185px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #1d2b26;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition: box-shadow 0.2s ease;
+}
+
+.tb-sticky-note.is-dragging {
+  cursor: grabbing;
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.38);
+  z-index: 20;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-orbit-card.is-floating-a,
+  .tb-orbit-card.is-floating-b,
+  .tb-comet-glow {
+    animation: none;
+  }
+  .tb-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

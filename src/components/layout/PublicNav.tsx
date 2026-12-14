@@ -3,12 +3,14 @@ import { BrandLogo } from '@/components/brand/BrandLogo';
 
 interface PublicNavProps {
   mode?: 'landing' | 'auth';
+  logoHref?: string;
   secondaryHref?: string;
   secondaryLabel?: string;
 }
 
 export function PublicNav({
   mode = 'landing',
+  logoHref = '/',
   secondaryHref = '/',
   secondaryLabel = 'กลับหน้าแรก',
 }: PublicNavProps) {
@@ -64,7 +66,7 @@ export function PublicNav({
   return (
     <header className="border-b border-[#e5e7eb] bg-white">
       <div className="mx-auto flex min-h-[72px] max-w-[1160px] items-center justify-between gap-4 px-5 py-3">
-        <Link href="/" className="inline-flex shrink-0 items-center">
+        <Link href={logoHref} className="inline-flex shrink-0 items-center">
           <BrandLogo variant="lockup" className="h-[40px] w-auto object-contain sm:h-[46px]" />
         </Link>
 

@@ -78,7 +78,7 @@ export default function ResearcherOnboardingPage() {
         res.error.code === "ERR_UNAUTHENTICATED"
       ) {
         setPreviewMode(true);
-        if (goToProfile) router.push("/profile/researcher");
+        if (goToProfile) router.replace("/researcher/home");
         else setStep((s) => Math.min(3, s + 1));
         return;
       }
@@ -87,7 +87,7 @@ export default function ResearcherOnboardingPage() {
     }
 
     if (goToProfile) {
-      router.push("/profile/researcher");
+      router.replace("/researcher/home");
     } else {
       setStep((s) => Math.min(3, s + 1));
     }
@@ -97,9 +97,10 @@ export default function ResearcherOnboardingPage() {
     <OnboardingShell
       currentStep={step + 1}
       totalSteps={4}
-      onBack={() => (step === 0 ? router.push("/register") : setStep(step - 1))}
+      onBack={() => (step === 0 ? router.push("/choose-role?switch=1") : setStep(step - 1))}
       onSaveExit={() => handleSave(true)}
       saving={saving}
+      exitHref="/researcher/home"
     >
       <div className="w-full space-y-8 text-center">
         {previewMode && (
@@ -226,7 +227,7 @@ export default function ResearcherOnboardingPage() {
             {saving
               ? "กำลังบันทึก..."
               : step === 3
-                ? "บันทึกและไปที่โปรไฟล์ผู้วิจัย"
+                ? "บันทึกและเข้าหน้าแรกผู้วิจัย →"
                 : "ดำเนินการต่อ"}
           </button>
           {step === 3 && (
@@ -235,11 +236,11 @@ export default function ResearcherOnboardingPage() {
               disabled={saving}
               onClick={async () => {
                 await handleSave(false);
-                router.push("/researcher");
+                router.replace("/researcher/profile");
               }}
               className="w-full max-w-xs rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface)] px-6 py-2.5 text-sm font-medium text-[var(--tb-text-primary)] hover:bg-[var(--tb-surface-subtle)] disabled:opacity-40"
             >
-              ไปยังหน้า Home ผู้วิจัย →
+              ดูโปรไฟล์ผู้วิจัย
             </button>
           )}
         </div>

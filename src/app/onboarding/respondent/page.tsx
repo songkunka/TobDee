@@ -79,15 +79,54 @@ export default function RespondentOnboardingPage() {
   const step: StepKey = STEPS[stepIndex] ?? "age";
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(DRAFT_STORAGE_KEYS.respondent);
-      if (saved) {
-        const parsed = JSON.parse(saved) as Partial<DraftProfile>;
-        setDraft((prev) => ({ ...prev, ...parsed }));
+    let cancelled = false;
+    async function loadExisting() {
+      try {
+        const saved = window.localStorage.getItem(DRAFT_STORAGE_KEYS.respondent);
+        if (saved && !cancelled) {
+          const parsed = JSON.parse(saved) as Partial<DraftProfile>;
+          setDraft((prev) => ({ ...prev, ...parsed }));
+        }
+      } catch {
+        // Ignore storage errors
       }
-    } catch {
-      // Ignore storage errors
+
+      const res = await apiRequest<{ profile: Record<string, unknown> | null }>(
+        "/api/v1/respondent/profile",
+      );
+      if (cancelled || !res.ok || !res.data.profile) return;
+      const p = res.data.profile;
+      setDraft((prev) => ({
+        ...prev,
+        display_alias:
+          typeof p.display_alias === "string" ? p.display_alias : prev.display_alias,
+        birth_year:
+          typeof p.birth_year === "number" ? String(p.birth_year) : prev.birth_year,
+        age_confirmed_18_plus:
+          typeof p.age_confirmed_18_plus === "boolean"
+            ? p.age_confirmed_18_plus
+            : prev.age_confirmed_18_plus,
+        gender: typeof p.gender === "string" ? p.gender : prev.gender,
+        region: typeof p.region === "string" ? p.region : prev.region,
+        province: typeof p.province === "string" ? p.province : prev.province,
+        education_level:
+          typeof p.education_level === "string"
+            ? p.education_level
+            : prev.education_level,
+        occupations: Array.isArray(p.occupations)
+          ? (p.occupations as string[])
+          : prev.occupations,
+        income_range:
+          typeof p.income_range === "string" ? p.income_range : prev.income_range,
+        interests: Array.isArray(p.interests)
+          ? (p.interests as string[])
+          : prev.interests,
+      }));
     }
+    loadExisting();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const persistDraft = async (
@@ -176,7 +215,7 @@ export default function RespondentOnboardingPage() {
   const handleBack = () => {
     setError(null);
     if (stepIndex === 0) {
-      router.push("/register");
+      router.push("/choose-role?switch=1");
       return;
     }
     setStepIndex((i) => Math.max(0, i - 1));
@@ -184,7 +223,7 @@ export default function RespondentOnboardingPage() {
 
   const handleSaveExit = async () => {
     await persistDraft(step, false);
-    router.push("/profile/respondent");
+    router.replace("/respondent/home");
   };
 
   const completion = calculateRespondentCompletion({
@@ -206,7 +245,7 @@ export default function RespondentOnboardingPage() {
       onBack={step === "complete" ? undefined : handleBack}
       onSaveExit={step === "complete" ? undefined : handleSaveExit}
       saving={saving}
-      exitHref="/profile/respondent"
+      exitHref="/respondent/home"
     >
       <div className="w-full space-y-8 text-center">
         {previewMode && (
@@ -514,17 +553,17 @@ export default function RespondentOnboardingPage() {
             <div className="flex flex-col gap-3">
               <button
                 type="button"
-                onClick={() => router.push("/respondent")}
+                onClick={() => router.replace("/respondent/home")}
                 className="w-full rounded-xl bg-[var(--tb-control-selected)] px-6 py-2.5 text-sm font-medium text-[var(--tb-control-selected-text)]"
               >
-                เข้าสู่หน้า Home ผู้ตอบแบบสอบถาม →
+                เข้าสู่หน้าแรกผู้ตอบแบบสอบถาม →
               </button>
               <button
                 type="button"
-                onClick={() => router.push("/profile/respondent")}
+                onClick={() => router.replace("/respondent/profile")}
                 className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface)] px-6 py-2.5 text-sm font-medium text-[var(--tb-text-primary)] hover:bg-[var(--tb-surface-subtle)]"
               >
-                ดูหน้าโปรไฟล์ผู้ตอบแบบสอบถาม
+                ดูโปรไฟล์ผู้ตอบแบบสอบถาม
               </button>
             </div>
           </div>

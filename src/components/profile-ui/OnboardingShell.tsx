@@ -10,6 +10,7 @@ interface OnboardingShellProps {
   onSaveExit?: () => void;
   saving?: boolean;
   exitHref?: string;
+  rightAction?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -19,7 +20,8 @@ export function OnboardingShell({
   onBack,
   onSaveExit,
   saving = false,
-  exitHref = "/",
+  exitHref = "/choose-role",
+  rightAction,
   children,
 }: OnboardingShellProps) {
   const safeTotal = Math.max(1, totalSteps);
@@ -64,15 +66,14 @@ export function OnboardingShell({
             )}
           </div>
 
-          <Link
-            href="/"
-            className="text-base font-bold tracking-tight text-[var(--tb-text-primary)]"
-          >
+          <span className="text-base font-bold tracking-tight text-[var(--tb-text-primary)]">
             ตอบดี <span className="font-medium text-[var(--tb-brand-accent)]">TobDee</span>
-          </Link>
+          </span>
 
           <div className="flex min-w-[100px] items-center justify-end gap-2">
-            {onSaveExit ? (
+            {rightAction ? (
+              rightAction
+            ) : onSaveExit ? (
               <button
                 type="button"
                 onClick={onSaveExit}

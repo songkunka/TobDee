@@ -1,150 +1,49 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { assetUrl, UNDERLINE_PATHS, UNDERLINE_VIEWBOX } from '../data/assets';
-import { LocaleCode, SellingCopy } from '../data/i18n';
-import { AppQrSvg } from './Icons';
+import React from 'react';
+import Link from 'next/link';
+import { ArrowRightIcon, TobDeeWordmark } from './Icons';
 
 interface AppBandProps {
-  locale: LocaleCode;
-  copy: SellingCopy;
+  onGetStarted: () => void;
 }
 
-export const AppBand: React.FC<AppBandProps> = ({ locale, copy }) => {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [seen, setSeen] = useState(false);
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) setSeen(true);
-      },
-      { threshold: 0.2 }
-    );
-    obs.observe(el);
-
-    let raf = 0;
-    const updateShrink = () => {
-      raf = 0;
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const startY = vh * 0.9;
-      const endY = vh * 0.2;
-      const shrink =
-        rect.top >= startY ? 1 : rect.top <= endY ? 0 : (rect.top - endY) / (startY - endY);
-      el.style.setProperty('--band-shrink', String(shrink));
-    };
-
-    const onScroll = () => {
-      if (!raf) raf = window.requestAnimationFrame(updateShrink);
-    };
-    updateShrink();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-
-    return () => {
-      obs.disconnect();
-      if (raf) window.cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, []);
-
+export const AppBand: React.FC<AppBandProps> = ({ onGetStarted }) => {
   return (
     <section
-      ref={sectionRef}
-      className={`start-selling-app-band fw-band ${seen ? 'seen' : ''}`}
-      aria-labelledby="app-band-heading"
-      data-start-selling-scene="active"
-      style={{ '--band-shrink': 0 } as React.CSSProperties}
+      className="tb-reveal bg-[#E6EFEB] px-5 py-20 text-[#1D2B26] sm:px-10 sm:py-24"
+      aria-label="เริ่มต้นใช้งาน TobDee"
     >
-      <div className="panel fw-band">
-        <h2 id="app-band-heading" className="fw-band">
-          <span className="muted fw-band">{copy.app.bandTitle.muted}</span>
-          <span className="accent fw-band">
-            {copy.app.bandTitle.lead}{' '}
-            <span className="emph fw-band">
-              {copy.app.bandTitle.accent}
-              <svg
-                className="underline fw-band"
-                viewBox={UNDERLINE_VIEWBOX}
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path d={UNDERLINE_PATHS[0]} pathLength={1} className="fw-band" />
-              </svg>
-            </span>
-          </span>
+      <div className="mx-auto max-w-4xl rounded-[28px] border border-[#D4E3DC] bg-white px-6 py-12 text-center shadow-sm sm:px-12 sm:py-16">
+        <div className="flex justify-center">
+          <TobDeeWordmark />
+        </div>
+        <h2 className="mt-6 text-2xl font-bold tracking-tight text-[#1D2B26] sm:text-4xl">
+          ทุกคำตอบมีมูลค่า ทุกงานวิจัยมีมาตรฐาน
         </h2>
+        <p className="mx-auto mt-3 max-w-xl text-sm text-[#4B6359]">
+          สมัครสมาชิกหรือเข้าสู่ระบบครั้งเดียว เลือกเป็นได้ทั้งผู้ตอบแบบสอบถามและผู้สร้างแบบสอบถาม
+        </p>
 
-        <article className="ticket fw-band">
-          <div className="main fw-band">
-            <div className="head fw-band">
-              <span
-                className="app-icon fw-app-icon"
-                aria-hidden="true"
-                style={{ '--app-icon-default': '104px' } as React.CSSProperties}
-              >
-                <img
-                  src={assetUrl('/selling/app/app-icon.webp')}
-                  alt=""
-                  width={104}
-                  height={104}
-                  draggable={false}
-                  className="fw-app-icon"
-                />
-              </span>
-              <div className="title fw-band">
-                <p className="name fw-band">fastwork.com</p>
-                <p className="subtitle fw-band">Portfolio &amp; Jobs</p>
-              </div>
-            </div>
+        <div className="mt-7 flex justify-center">
+          <button
+            type="button"
+            onClick={onGetStarted}
+            style={{ color: '#FFFFFF' }}
+            className="inline-flex items-center gap-2 rounded-full bg-[#147A63] px-8 py-3.5 text-base font-semibold shadow-md transition hover:bg-[#106551]"
+          >
+            <span>เริ่มเลย</span>
+            <ArrowRightIcon size={18} />
+          </button>
+        </div>
 
-            <dl className="facts fw-band">
-              {copy.app.facts.map((fact) => (
-                <div key={fact.label} className="fact fw-band">
-                  <dt className="fw-band">{fact.label}</dt>
-                  <dd className="fw-band">{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          <div className="stub fw-band">
-            <div className="code fw-band">
-              <AppQrSvg variant="band" label={copy.app.qrLabel} className="app-qr qr fw-qr" />
-              <span className="scan fw-band">{copy.app.scan}</span>
-            </div>
-
-            <div className="stores fw-band">
-              <a
-                className="badge fw-band"
-                href="https://apps.apple.com/th/app/fastwork-com-portfolio-jobs/id6803826504"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <img
-                  src={assetUrl(`/selling/app/${locale}/app-store.svg`)}
-                  alt={copy.app.badges['app-store']}
-                  className="fw-band"
-                />
-              </a>
-              <a
-                className="badge fw-band"
-                href="https://play.google.com/store/apps/details?id=com.fastwork.pro&pcampaignid=web_share"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <img
-                  src={assetUrl(`/selling/app/${locale}/google-play.svg`)}
-                  alt={copy.app.badges['google-play']}
-                  className="fw-band"
-                />
-              </a>
-            </div>
-          </div>
-        </article>
+        <footer className="mt-10 flex flex-wrap items-center justify-center gap-5 border-t border-[#E6EFEB] pt-6 text-xs text-[#4B6359]">
+          <span>© 2026 TobDee (ตอบดี)</span>
+          <Link href="/terms" className="underline hover:text-[#1D2B26]">
+            ข้อกำหนดการใช้บริการ
+          </Link>
+          <Link href="/privacy" className="underline hover:text-[#1D2B26]">
+            ประกาศความเป็นส่วนตัว (PDPA)
+          </Link>
+        </footer>
       </div>
     </section>
   );

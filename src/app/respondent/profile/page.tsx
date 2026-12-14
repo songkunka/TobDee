@@ -1,118 +1,112 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { getIdentityProviderStatus } from '@/features/identity/adapter';
-import { RespondentProfileForm } from '@/components/profile/RespondentProfileForm';
-import { StatusBadge } from '@/components/ui/StatusBadge';
+import { StatusBadge } from '@/components/profile-ui/StatusBadge';
+import { calculateRespondentCompletion } from '@/modules/profiles/completion';
+import {
+  EDUCATION_OPTIONS,
+  GENDER_OPTIONS,
+  INCOME_RANGE_OPTIONS,
+  INTEREST_OPTIONS,
+  OCCUPATION_OPTIONS,
+  PROVINCE_OPTIONS,
+  REGION_OPTIONS,
+} from '@/modules/profiles/options';
 
 export const dynamic = 'force-dynamic';
+
+function labelOf(
+  options: readonly { value: string; label: string }[],
+  value: string | null | undefined,
+) {
+  if (!value) return 'ยังไม่ระบุ';
+  return options.find((o) => o.value === value)?.label ?? value;
+}
 
 export default async function RespondentProfilePage() {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
+  if (!user) redirect('/login?next=/respondent/profile');
 
-  const [{ data: userRow }, { data: rp }, { data: identity }, { data: attributes }] =
-    await Promise.all([
-      supabase.from('users').select('display_name').eq('id', user.id).maybeSingle(),
-      supabase.from('respondent_profiles').select('*').eq('user_id', user.id).maybeSingle(),
-      supabase
-        .from('identity_verifications')
-        .select('provider, environment, status, verified_at, expires_at')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from('profile_attributes')
-        .select('attribute_key, source, verification_status, updated_at')
-        .eq('user_id', user.id),
-    ]);
+  const [{ data: userRow }, { data: rp }] = await Promise.all([
+    supabase.from('users').select('display_name').eq('id', user.id).maybeSingle(),
+    supabase
+      .from('respondent_profiles')
+      .select(
+        'display_alias, birth_year, age_confirmed_18_plus, gender, region, province, education_level, occupations, income_range, interests, is_18_plus_declared',
+      )
+      .eq('user_id', user.id)
+      .maybeSingle(),
+  ]);
 
-  const kycConfig = getIdentityProviderStatus();
-  const shortUserId = `TD-${user.id.slice(0, 8).toUpperCase()}`;
+  const completion = calculateRespondentCompletion(rp ?? {});
+  const alias = rp?.display_alias?.trim() || userRow?.display_name?.trim() || 'ผู้ตอบแบบสอบถาม';
+
+  const rows = [
+    { label: 'นามแฝง (แสดงแทนตัวตน)', value: alias },
+    {
+      label: 'เกณฑ์อายุ 18+',
+      value:
+        rp?.age_confirmed_18_plus || rp?.is_18_plus_declared
+          ? `ยืนยันแล้ว (Self-declared${rp?.birth_year ? ` · ค.ศ. ${rp.birth_year}` : ''})`
+          : 'ยังไม่ระบุ',
+    },
+    { label: 'เพศ', value: labelOf(GENDER_OPTIONS, rp?.gender) },
+    {
+      label: 'ภูมิภาค / จังหวัด',
+      value: `${labelOf(REGION_OPTIONS, rp?.region)} · ${labelOf(PROVINCE_OPTIONS, rp?.province)}`,
+    },
+    { label: 'ระดับการศึกษา', value: labelOf(EDUCATION_OPTIONS, rp?.education_level) },
+    {
+      label: 'อาชีพ / สถานะ',
+      value:
+        rp?.occupations && rp.occupations.length > 0
+          ? rp.occupations.map((o: string) => labelOf(OCCUPATION_OPTIONS, o)).join(', ')
+          : 'ยังไม่ระบุ',
+    },
+    { label: 'ช่วงรายได้ต่อเดือน', value: labelOf(INCOME_RANGE_OPTIONS, rp?.income_range) },
+    {
+      label: 'ความสนใจ',
+      value:
+        rp?.interests && rp.interests.length > 0
+          ? rp.interests.map((i: string) => labelOf(INTEREST_OPTIONS, i)).join(', ')
+          : 'ยังไม่ระบุ',
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-extrabold tracking-widest text-[var(--ci-orange-accessible)]">
-          RESPONDENT PROFILE
-        </p>
-        <h1 className="mt-1 text-2xl font-bold text-[var(--ci-ink)] sm:text-3xl">
-          โปรไฟล์และการยืนยันตัวตน
-        </h1>
-        <p className="mt-1 text-sm text-[var(--ci-muted)]">
-          ข้อมูลนี้ใช้สำหรับจับคู่กลุ่มตัวอย่างแบบไม่เปิดเผยชื่อจริงให้ผู้วิจัย
-        </p>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-bold">โปรไฟล์และการจับคู่ (Self-reported)</h1>
+            <StatusBadge
+              label={`${completion.percent}%`}
+              tone={completion.percent >= 80 ? 'success' : 'neutral'}
+            />
+          </div>
+          <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
+            ข้อมูลใช้สำหรับจับคู่กลุ่มตัวอย่างเท่านั้น ผู้วิจัยไม่เห็นชื่อจริง อีเมล หรือเบอร์โทรของคุณ
+          </p>
+        </div>
+
+        <Link
+          href="/onboarding/respondent"
+          className="rounded-xl bg-[var(--tb-control-selected)] px-4 py-2 text-xs font-medium text-[var(--tb-control-selected-text)] hover:opacity-90"
+        >
+          แก้ไขข้อมูลโปรไฟล์ →
+        </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <section className="ci-card p-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-[var(--ci-ink)]">ข้อมูลผู้ตอบ (Self-reported)</h2>
-            <StatusBadge tone="peach">{shortUserId}</StatusBadge>
+      <div className="divide-y divide-[var(--tb-border)] rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)]">
+        {rows.map((item) => (
+          <div key={item.label} className="px-5 py-4">
+            <p className="text-xs text-[var(--tb-text-secondary)]">{item.label}</p>
+            <p className="mt-1 text-sm font-medium">{item.value}</p>
           </div>
-
-          <RespondentProfileForm
-            initialValues={{
-              displayName: userRow?.display_name ?? '',
-              ageBand: rp?.age_band ?? '',
-              gender: rp?.gender ?? 'ไม่ระบุ',
-              province: rp?.province ?? '',
-              occupation: rp?.occupation ?? '',
-              education: rp?.education ?? 'ไม่ระบุ',
-              incomeBand: rp?.income_band ?? 'ไม่ระบุ',
-              is18PlusDeclared: Boolean(rp?.is_18_plus_declared),
-            }}
-          />
-        </section>
-
-        <div className="space-y-6">
-          <section className="ci-card p-6">
-            <StatusBadge tone={identity?.status === 'verified' ? 'success' : 'warning'}>
-              {identity?.status ?? 'unverified'}
-            </StatusBadge>
-            <h2 className="mt-3 text-lg font-bold text-[var(--ci-ink)]">สถานะการยืนยันตัวตน (e-KYC)</h2>
-            <p className="mt-1 text-sm font-semibold text-[var(--ci-ink)]">{kycConfig.labelTh}</p>
-            <p className="mt-1.5 text-xs leading-relaxed text-[var(--ci-muted)]">
-              {kycConfig.descriptionTh}
-            </p>
-
-            <div className="ci-notice mt-4 text-xs">
-              ระบบเก็บเฉพาะสถานะและเลขอ้างอิงจากผู้ให้บริการที่ได้รับอนุญาต
-              และไม่รับหรือเก็บเลขบัตรประชาชนดิบผ่านแบบฟอร์มทั่วไป
-            </div>
-          </section>
-
-          <section className="ci-card p-6">
-            <h2 className="text-base font-bold text-[var(--ci-ink)]">แหล่งที่มาของข้อมูลคุณสมบัติ</h2>
-            <p className="mt-1 text-xs text-[var(--ci-muted)]">
-              แยกสถานะระหว่างข้อมูลที่ผู้ใช้กรอกเอง (self_reported) กับข้อมูลจากผู้ให้บริการยืนยันตัวตน
-            </p>
-            {attributes && attributes.length > 0 ? (
-              <ul className="mt-3 space-y-2 text-xs">
-                {attributes.map((attr) => (
-                  <li
-                    key={attr.attribute_key}
-                    className="flex items-center justify-between rounded-lg border border-[var(--ci-line)] px-3 py-2"
-                  >
-                    <span className="font-semibold text-[var(--ci-ink)]">
-                      {attr.attribute_key}
-                    </span>
-                    <span className="text-[var(--ci-muted)]">
-                      {attr.source} · {attr.verification_status}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-xs text-[var(--ci-muted)]">
-                ยังไม่มีบันทึกคุณสมบัติ — บันทึกโปรไฟล์ด้านซ้ายเพื่อเริ่มต้น
-              </p>
-            )}
-          </section>
-        </div>
+        ))}
       </div>
     </div>
   );
