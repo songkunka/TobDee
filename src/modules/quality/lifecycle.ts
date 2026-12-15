@@ -55,9 +55,9 @@ export function canTransitionResponseStatus(input: {
 }): { allowed: boolean; reason?: string } {
   const now = input.now ?? new Date();
 
-  // Hard invariant: Researcher can NEVER reject responses or release rewards directly.
+  // Hard invariant: Standard users / creators can NEVER reject responses or release rewards directly.
   if (
-    input.actorRole === "researcher" &&
+    input.actorRole === "user" &&
     (input.to === "REJECTED_APPEALABLE" ||
       input.to === "REJECTED_FINAL" ||
       input.to === "APPROVED")
@@ -94,7 +94,7 @@ export function canTransitionResponseStatus(input: {
   }
 
   if (input.from === "REJECTED_APPEALABLE" && input.to === "APPEAL_OPEN") {
-    if (input.actorRole !== "respondent") {
+    if (input.actorRole !== "user") {
       return { allowed: false, reason: "respondent_role_required" };
     }
     if (!input.appealDeadlineAt) {

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   registerSchema,
   sanitizeNextPath,
-  selfServiceRoleSchema,
 } from '@/features/auth/schemas';
 import { respondentProfileSchema } from '@/features/profile/schemas';
+import { createProjectSchema } from '@/modules/surveys/schemas';
 
-describe('Auth & Role Schemas', () => {
+describe('Auth & Routing Schemas', () => {
   it('requires separate terms and privacy acceptance on registration', () => {
     const missingPrivacy = registerSchema.safeParse({
       displayName: 'สมชาย',
@@ -27,18 +27,10 @@ describe('Auth & Role Schemas', () => {
     expect(valid.success).toBe(true);
   });
 
-  it('rejects privileged back-office roles in self-service role selection', () => {
-    expect(selfServiceRoleSchema.safeParse('respondent').success).toBe(true);
-    expect(selfServiceRoleSchema.safeParse('researcher').success).toBe(true);
-    expect(selfServiceRoleSchema.safeParse('admin').success).toBe(false);
-    expect(selfServiceRoleSchema.safeParse('reviewer').success).toBe(false);
-    expect(selfServiceRoleSchema.safeParse('finance_operator').success).toBe(false);
-  });
-
-  it('sanitizes open redirect nextPath values', () => {
-    expect(sanitizeNextPath('/respondent')).toBe('/respondent');
-    expect(sanitizeNextPath('https://evil.example')).toBe('/choose-role');
-    expect(sanitizeNextPath('//evil.example')).toBe('/choose-role');
+  it('sanitizes open redirect nextPath values to /dashboard', () => {
+    expect(sanitizeNextPath('/surveys')).toBe('/surveys');
+    expect(sanitizeNextPath('https://evil.example')).toBe('/dashboard');
+    expect(sanitizeNextPath('//evil.example')).toBe('/dashboard');
   });
 });
 
@@ -63,5 +55,19 @@ describe('Respondent Profile Schema', () => {
       is18PlusDeclared: true,
     });
     expect(valid.success).toBe(true);
+  });
+});
+
+describe('Project Schema (Per-Project Research Metadata)', () => {
+  it('accepts optional per-project researcher_type, institution_name, and advisor_name', () => {
+    const res = createProjectSchema.safeParse({
+      title: 'แบบสอบถามพฤติกรรมผู้บริโภค',
+      objective: 'เพื่อศึกษาพฤติกรรมการเลือกซื้อสินค้าออนไลน์',
+      category: 'consumer_behavior',
+      researcher_type: 'student',
+      institution_name: 'มหาวิทยาลัยขอนแก่น',
+      advisor_name: 'ผศ.ดร.สมชาย ใจดี',
+    });
+    expect(res.success).toBe(true);
   });
 });

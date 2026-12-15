@@ -124,7 +124,7 @@ export async function POST(request: Request) {
 
   await recordAuditLog({
     actorId: user.id,
-    actorRole: "respondent",
+    actorRole: "user",
     action: "erasure_request.create",
     entityType: "erasure_requests",
     entityId: created.id,

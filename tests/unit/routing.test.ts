@@ -1,104 +1,53 @@
 import { describe, expect, it } from 'vitest';
 import { decidePostAuthRoute } from '@/lib/routing';
 
-describe('decidePostAuthRoute', () => {
-  it('routes first-time user without roles to /choose-role', () => {
-    expect(
-      decidePostAuthRoute({
-        roles: [],
-        respondentOnboarded: false,
-        researcherOnboarded: false,
-      }),
-    ).toBe('/choose-role');
+describe('decidePostAuthRoute (Unified Account)', () => {
+  it('routes any standard user directly to /dashboard', () => {
+    expect(decidePostAuthRoute({ roles: [] })).toBe('/dashboard');
+    expect(decidePostAuthRoute({ roles: ['user'] })).toBe('/dashboard');
   });
 
-  it('routes back-office only user to /admin', () => {
-    expect(
-      decidePostAuthRoute({
-        roles: ['admin'],
-        respondentOnboarded: false,
-        researcherOnboarded: false,
-      }),
-    ).toBe('/admin');
-  });
-
-  it('routes respondent who has not finished onboarding to /onboarding/respondent', () => {
-    expect(
-      decidePostAuthRoute({
-        roles: ['respondent'],
-        respondentOnboarded: false,
-        researcherOnboarded: false,
-      }),
-    ).toBe('/onboarding/respondent');
-  });
-
-  it('routes returning onboarded respondent directly to /respondent/home', () => {
-    expect(
-      decidePostAuthRoute({
-        roles: ['respondent'],
-        respondentOnboarded: true,
-        researcherOnboarded: false,
-      }),
-    ).toBe('/respondent/home');
-  });
-
-  it('respects active role cookie when user holds both roles', () => {
-    expect(
-      decidePostAuthRoute({
-        roles: ['respondent', 'researcher'],
-        activeRoleCookie: 'researcher',
-        respondentOnboarded: true,
-        researcherOnboarded: true,
-      }),
-    ).toBe('/researcher/home');
-
-    expect(
-      decidePostAuthRoute({
-        roles: ['respondent', 'researcher'],
-        activeRoleCookie: 'researcher',
-        respondentOnboarded: true,
-        researcherOnboarded: false,
-      }),
-    ).toBe('/onboarding/researcher');
+  it('routes back-office user to /admin by default', () => {
+    expect(decidePostAuthRoute({ roles: ['admin'] })).toBe('/admin');
+    expect(decidePostAuthRoute({ roles: ['reviewer'] })).toBe('/admin');
   });
 
   it('ignores auth-entry preferredNext paths such as /login or /choose-role', () => {
     expect(
       decidePostAuthRoute({
-        roles: ['respondent'],
-        respondentOnboarded: true,
-        researcherOnboarded: false,
+        roles: ['user'],
         preferredNext: '/login',
       }),
-    ).toBe('/respondent/home');
+    ).toBe('/dashboard');
 
     expect(
       decidePostAuthRoute({
-        roles: ['respondent'],
-        respondentOnboarded: true,
-        researcherOnboarded: false,
+        roles: ['user'],
         preferredNext: '/choose-role',
       }),
-    ).toBe('/respondent/home');
+    ).toBe('/dashboard');
   });
 
-  it('respects authorized preferredNext workspace deep links', () => {
+  it('respects authorized preferredNext deep links and blocks /admin for non-back-office users', () => {
     expect(
       decidePostAuthRoute({
-        roles: ['respondent'],
-        respondentOnboarded: true,
-        researcherOnboarded: false,
-        preferredNext: '/respondent/kyc',
+        roles: ['user'],
+        preferredNext: '/my-surveys/create',
       }),
-    ).toBe('/respondent/kyc');
+    ).toBe('/my-surveys/create');
 
     expect(
       decidePostAuthRoute({
-        roles: ['respondent'],
-        respondentOnboarded: true,
-        researcherOnboarded: false,
-        preferredNext: '/researcher/projects',
+        roles: ['user'],
+        preferredNext: '/admin',
       }),
-    ).toBe('/respondent/home');
+    ).toBe('/dashboard');
+
+    expect(
+      decidePostAuthRoute({
+        roles: ['admin'],
+        preferredNext: '/admin',
+      }),
+    ).toBe('/admin');
   });
 });

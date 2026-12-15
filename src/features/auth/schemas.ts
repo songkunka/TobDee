@@ -1,14 +1,15 @@
 import { z } from 'zod';
 
-export const SELF_SERVICE_ROLES = ['respondent', 'researcher'] as const;
-export type SelfServiceRole = (typeof SELF_SERVICE_ROLES)[number];
-
-export const ALL_ROLES = [
-  'respondent',
-  'researcher',
+export const BACK_OFFICE_ROLES = [
   'admin',
   'reviewer',
   'finance_operator',
+  'ethics_reviewer',
+] as const;
+
+export const ALL_ROLES = [
+  'user',
+  ...BACK_OFFICE_ROLES,
 ] as const;
 export type AppRole = (typeof ALL_ROLES)[number];
 
@@ -32,17 +33,13 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({
   email: z.string().trim().email('รูปแบบอีเมลไม่ถูกต้อง'),
   password: z.string().min(1, 'กรุณากรอกรหัสผ่าน'),
-  nextPath: z.string().optional().default('/choose-role'),
-});
-
-export const selfServiceRoleSchema = z.enum(SELF_SERVICE_ROLES, {
-  errorMap: () => ({ message: 'สามารถเลือกได้เฉพาะบทบาทผู้ตอบหรือผู้วิจัยเท่านั้น' }),
+  nextPath: z.string().optional().default('/dashboard'),
 });
 
 export function sanitizeNextPath(nextPath: string | undefined): string {
-  if (!nextPath) return '/choose-role';
+  if (!nextPath) return '/dashboard';
   if (nextPath.startsWith('/') && !nextPath.startsWith('//')) {
     return nextPath;
   }
-  return '/choose-role';
+  return '/dashboard';
 }

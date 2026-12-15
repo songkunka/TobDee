@@ -1,10 +1,8 @@
 import { cache } from 'react';
-import { cookies } from 'next/headers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
 import type { AppRole } from '@/features/auth/schemas';
 import {
-  ACTIVE_ROLE_COOKIE,
   BACK_OFFICE_ROLES,
   decidePostAuthRoute,
 } from '@/lib/routing';
@@ -18,6 +16,7 @@ export interface AuthenticatedContext {
   status: string;
   roles: AppRole[];
   isDemoAccount: boolean;
+  hasSeenCreatorOnboarding: boolean;
 }
 
 export const getAuthenticatedContext = cache(
@@ -38,7 +37,7 @@ export const getAuthenticatedContext = cache(
     const [{ data: profile }, { data: roleRows }] = await Promise.all([
       supabase
         .from('users')
-        .select('display_name, status, is_demo_account')
+        .select('display_name, status, is_demo_account, has_seen_creator_onboarding')
         .eq('id', user.id)
         .maybeSingle(),
       supabase.from('user_roles').select('role').eq('user_id', user.id),
@@ -58,6 +57,7 @@ export const getAuthenticatedContext = cache(
       status: profile?.status ?? 'active',
       roles,
       isDemoAccount: Boolean(profile?.is_demo_account),
+      hasSeenCreatorOnboarding: Boolean(profile?.has_seen_creator_onboarding),
     };
   },
 );
@@ -72,34 +72,15 @@ export async function resolvePostAuthRoute(
   }
 
   const supabase = await createSupabaseServerClient();
-  const cookieStore = await cookies();
-  const activeRoleCookie = cookieStore.get(ACTIVE_ROLE_COOKIE)?.value ?? null;
-
-  const [roleRowsResult, { data: respondentRow }, { data: researcherRow }] =
-    await Promise.all([
-      knownRoles
-        ? Promise.resolve({ data: null })
-        : supabase.from('user_roles').select('role').eq('user_id', userId),
-      supabase
-        .from('respondent_profiles')
-        .select('onboarding_completed_at')
-        .eq('user_id', userId)
-        .maybeSingle(),
-      supabase
-        .from('researcher_profiles')
-        .select('id')
-        .eq('user_id', userId)
-        .maybeSingle(),
-    ]);
+  const roleRowsResult = knownRoles
+    ? { data: null }
+    : await supabase.from('user_roles').select('role').eq('user_id', userId);
 
   const roles =
     knownRoles ?? (roleRowsResult.data ?? []).map((row) => row.role as AppRole);
 
   return decidePostAuthRoute({
     roles,
-    activeRoleCookie,
-    respondentOnboarded: Boolean(respondentRow?.onboarding_completed_at),
-    researcherOnboarded: Boolean(researcherRow?.id),
     preferredNext,
   });
 }

@@ -2,7 +2,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 
 const PROTECTED_PREFIXES = [
-  '/choose-role',
+  '/dashboard',
+  '/surveys',
+  '/wallet',
+  '/history',
+  '/my-surveys',
+  '/kyc',
+  '/privacy-settings',
   '/onboarding',
   '/profile',
   '/respondent',
@@ -10,7 +16,7 @@ const PROTECTED_PREFIXES = [
   '/admin',
 ];
 const AUTH_GUEST_PREFIXES = ['/login', '/register'];
-const ADMIN_ROLES = ['admin', 'reviewer', 'finance_operator'];
+const ADMIN_ROLES = ['admin', 'reviewer', 'finance_operator', 'ethics_reviewer'];
 
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -22,21 +28,25 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith(prefix),
   );
 
-  // Skip Supabase session lookup for routes that do not need middleware auth routing
   if (!isLanding && !isProtected && !isAuthGuestPage) {
     return NextResponse.next();
   }
 
   const { response, user, supabase, configured } = await updateSession(request);
 
+  if (pathname.startsWith('/choose-role')) {
+    const target = user ? '/dashboard' : '/login';
+    return NextResponse.redirect(new URL(target, request.url));
+  }
+
   // Logged-in users must never return to Landing (/), /login, or /register.
   if ((isLanding || isAuthGuestPage) && configured && user) {
     const nextParam = request.nextUrl.searchParams.get('next');
-    const targetUrl = new URL('/choose-role', request.url);
-    if (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')) {
-      targetUrl.searchParams.set('next', nextParam);
-    }
-    const redirectResponse = NextResponse.redirect(targetUrl);
+    const safeTarget =
+      nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') && !nextParam.startsWith('/choose-role')
+        ? nextParam
+        : '/dashboard';
+    const redirectResponse = NextResponse.redirect(new URL(safeTarget, request.url));
     redirectResponse.headers.set('Cache-Control', 'no-store, must-revalidate');
     return redirectResponse;
   }
@@ -58,11 +68,11 @@ export async function middleware(request: NextRequest) {
 
     const allowed = roles?.some((r) => ADMIN_ROLES.includes(r.role));
     if (!allowed) {
-      return NextResponse.redirect(new URL('/choose-role', request.url));
+      return NextResponse.redirect(new URL('/dashboard', request.url));
     }
   }
 
-  if (isLanding || isAuthGuestPage || pathname.startsWith('/choose-role')) {
+  if (isLanding || isAuthGuestPage) {
     response.headers.set('Cache-Control', 'no-store, must-revalidate');
   }
 

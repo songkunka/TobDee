@@ -9,7 +9,10 @@ import { logoutAction } from "@/features/auth/actions";
 export interface NavItem {
   key: string;
   label: string;
+  mobileLabel?: string;
   href?: string;
+  variant?: "default" | "cta";
+  mobilePrimary?: boolean;
 }
 
 interface ProfileShellProps {
@@ -20,7 +23,7 @@ interface ProfileShellProps {
   displayName?: string;
   isDemoMode?: boolean;
   isBackOffice?: boolean;
-  switchHref?: string;
+  mobileCta?: { label: string; href: string };
   children: React.ReactNode;
 }
 
@@ -32,17 +35,21 @@ export function ProfileShell({
   displayName,
   isDemoMode = false,
   isBackOffice = false,
-  switchHref = "/choose-role?switch=1",
+  mobileCta,
   children,
 }: ProfileShellProps) {
   const pathname = usePathname();
-  const homeHref = navItems[0]?.href ?? "/choose-role?switch=1";
+  const homeHref = navItems[0]?.href ?? "/dashboard";
 
   const isItemActive = (item: NavItem) => {
     if (activeKey) return item.key === activeKey;
     if (!item.href) return false;
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
   };
+
+  const mobileNavItems = navItems.some((i) => i.mobilePrimary)
+    ? navItems.filter((i) => i.mobilePrimary)
+    : navItems.slice(0, 5);
 
   return (
     <div className="min-h-screen bg-[var(--tb-background)] text-[var(--tb-text-primary)]">
@@ -51,14 +58,16 @@ export function ProfileShell({
         <Link href={homeHref} className="text-base font-bold tracking-tight">
           ตอบดี <span className="font-medium text-[var(--tb-brand-accent)]">TobDee</span>
         </Link>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          {mobileCta && (
+            <Link
+              href={mobileCta.href}
+              className="rounded-lg border border-[var(--tb-brand-accent)] px-2.5 py-1 text-xs font-medium text-[var(--tb-brand-accent)] transition hover:bg-[var(--tb-surface-subtle)]"
+            >
+              {mobileCta.label}
+            </Link>
+          )}
           {isDemoMode && <StatusBadge label="Sandbox" tone="warning" />}
-          <Link
-            href={switchHref}
-            className="text-xs font-medium text-[var(--tb-text-secondary)] hover:text-[var(--tb-text-primary)]"
-          >
-            สลับบทบาท
-          </Link>
           <form action={logoutAction}>
             <button
               type="submit"
@@ -72,7 +81,7 @@ export function ProfileShell({
 
       <div className="mx-auto flex max-w-6xl">
         {/* Desktop left vertical navigation rail */}
-        <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col justify-between border-r border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 md:flex">
+        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col justify-between border-r border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 md:flex">
           <div className="space-y-6">
             <div>
               <Link href={homeHref} className="text-lg font-bold tracking-tight">
@@ -89,11 +98,19 @@ export function ProfileShell({
             <nav className="space-y-1" aria-label="เมนูพื้นที่ใช้งาน">
               {navItems.map((item) => {
                 const isActive = isItemActive(item);
-                const cls = `flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium transition ${
-                  isActive
-                    ? "bg-[var(--tb-control-selected)] text-[var(--tb-control-selected-text)]"
-                    : "text-[var(--tb-text-secondary)] hover:bg-[var(--tb-surface-subtle)] hover:text-[var(--tb-text-primary)]"
-                }`;
+                const isCta = item.variant === "cta";
+                const cls = isCta
+                  ? `mt-3 flex w-full items-center justify-center rounded-xl border px-3 py-2 text-center text-sm font-semibold transition ${
+                      isActive
+                        ? "border-[var(--tb-brand-accent)] bg-[var(--tb-brand-accent)] text-white"
+                        : "border-[var(--tb-brand-accent)] text-[var(--tb-brand-accent)] hover:bg-[var(--tb-surface-subtle)]"
+                    }`
+                  : `flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium transition ${
+                      isActive
+                        ? "bg-[var(--tb-control-selected)] text-[var(--tb-control-selected-text)]"
+                        : "text-[var(--tb-text-secondary)] hover:bg-[var(--tb-surface-subtle)] hover:text-[var(--tb-text-primary)]"
+                    }`;
+
                 if (item.href) {
                   return (
                     <Link key={item.key} href={item.href} className={cls}>
@@ -117,12 +134,6 @@ export function ProfileShell({
 
           <div className="space-y-2.5 border-t border-[var(--tb-border)] pt-4">
             {isDemoMode && <StatusBadge label="Sandbox / Mock" tone="warning" />}
-            <Link
-              href={switchHref}
-              className="block text-xs font-medium text-[var(--tb-text-secondary)] transition hover:text-[var(--tb-text-primary)]"
-            >
-              สลับบทบาท
-            </Link>
             {isBackOffice && (
               <Link
                 href="/admin"
@@ -148,22 +159,23 @@ export function ProfileShell({
         </main>
       </div>
 
-      {/* Mobile bottom tab bar */}
+      {/* Mobile bottom tab bar — prioritized 5 primary items */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-20 flex gap-1 overflow-x-auto border-t border-[var(--tb-border)] bg-[var(--tb-surface)] px-2 py-1.5 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 gap-1 border-t border-[var(--tb-border)] bg-[var(--tb-surface)] px-1.5 py-1.5 md:hidden"
         aria-label="เมนูพื้นที่ใช้งานมือถือ"
       >
-        {navItems.map((item) => {
+        {mobileNavItems.map((item) => {
           const isActive = isItemActive(item);
-          const cls = `shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
+          const cls = `flex items-center justify-center rounded-lg px-1.5 py-2 text-center text-[11px] font-medium leading-tight ${
             isActive
               ? "bg-[var(--tb-control-selected)] text-[var(--tb-control-selected-text)]"
               : "text-[var(--tb-text-secondary)]"
           }`;
+          const text = item.mobileLabel ?? item.label;
           if (item.href) {
             return (
               <Link key={item.key} href={item.href} className={cls}>
-                {item.label}
+                {text}
               </Link>
             );
           }
@@ -174,7 +186,7 @@ export function ProfileShell({
               onClick={() => onSelectTab?.(item.key)}
               className={cls}
             >
-              {item.label}
+              {text}
             </button>
           );
         })}

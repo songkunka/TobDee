@@ -1,12 +1,25 @@
 import { z } from "zod";
 import { ALLOWED_RESEARCH_CATEGORIES } from "@/modules/profiles/schemas";
 
+export const ALLOWED_PROJECT_RESEARCHER_TYPES = [
+  "individual",
+  "student",
+  "lecturer",
+  "academic_researcher",
+  "business",
+  "marketing_team",
+  "other",
+] as const;
+
 export const createProjectSchema = z
   .object({
     title: z.string().trim().min(3).max(200),
     description: z.string().trim().max(2000).default(""),
     objective: z.string().trim().min(5).max(2000),
     category: z.enum(ALLOWED_RESEARCH_CATEGORIES),
+    researcher_type: z.enum(ALLOWED_PROJECT_RESEARCHER_TYPES).default("individual"),
+    institution_name: z.string().trim().max(200).nullable().optional(),
+    advisor_name: z.string().trim().max(200).nullable().optional(),
     allow_multiple_responses: z.boolean().default(false),
     max_responses_per_respondent: z.number().int().min(1).max(20).default(1),
     response_cooldown_hours: z.number().int().min(0).max(8760).nullable().optional(),
@@ -28,6 +41,9 @@ export const updateProjectSchema = z
     description: z.string().trim().max(2000).optional(),
     objective: z.string().trim().min(5).max(2000).optional(),
     category: z.enum(ALLOWED_RESEARCH_CATEGORIES).optional(),
+    researcher_type: z.enum(ALLOWED_PROJECT_RESEARCHER_TYPES).optional(),
+    institution_name: z.string().trim().max(200).nullable().optional(),
+    advisor_name: z.string().trim().max(200).nullable().optional(),
   })
   .strict();
 

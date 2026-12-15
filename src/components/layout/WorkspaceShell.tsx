@@ -47,10 +47,10 @@ export function WorkspaceShell({
 
         <div className="flex items-center gap-3 sm:gap-4">
           <Link
-            href="/choose-role?switch=1"
+            href="/dashboard"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ci-muted)] hover:text-[var(--ci-orange-accessible)] sm:text-sm"
           >
-            สลับบทบาท
+            หน้าหลักผู้ใช้
             <span aria-hidden="true">→</span>
           </Link>
           <span

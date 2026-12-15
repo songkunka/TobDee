@@ -1,19 +1,14 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
 import { recordAuditEvent } from '@/lib/audit';
-import { ACTIVE_ROLE_COOKIE } from '@/lib/routing';
 import { resolvePostAuthRoute } from '@/features/auth/service';
 import {
   loginSchema,
   registerSchema,
   sanitizeNextPath,
-  selfServiceRoleSchema,
-  type SelfServiceRole,
 } from '@/features/auth/schemas';
 
 export interface AuthActionState {
@@ -52,7 +47,7 @@ export async function registerAction(
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${siteUrl}/choose-role`,
+      emailRedirectTo: `${siteUrl}/dashboard`,
       data: { display_name: parsed.data.displayName },
     },
   });
@@ -77,7 +72,12 @@ export async function registerAction(
       acknowledged_privacy_version: 'v1.0',
       acknowledged_privacy_at: now,
       marketing_opt_in: parsed.data.marketingOptIn,
+      has_seen_creator_onboarding: false,
     }),
+    supabase.from('respondent_profiles').upsert(
+      { user_id: data.user.id },
+      { onConflict: 'user_id' },
+    ),
     recordAuditEvent({
       actorId: data.user.id,
       action: 'auth.register',
@@ -98,7 +98,7 @@ export async function registerAction(
     };
   }
 
-  redirect('/choose-role');
+  redirect('/dashboard');
 }
 
 export async function loginAction(
@@ -115,7 +115,7 @@ export async function loginAction(
   const parsed = loginSchema.safeParse({
     email: formData.get('email'),
     password: formData.get('password'),
-    nextPath: String(formData.get('next') ?? '/choose-role'),
+    nextPath: String(formData.get('next') ?? '/dashboard'),
   });
 
   if (!parsed.success) {
@@ -138,7 +138,6 @@ export async function loginAction(
     return { error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง หรือยังไม่ได้ยืนยันอีเมล' };
   }
 
-  // Ensure public.users row exists after email confirmation flow
   const displayName =
     typeof data.user.user_metadata?.display_name === 'string' &&
     data.user.user_metadata.display_name.trim().length >= 2
@@ -165,104 +164,27 @@ export async function loginAction(
 
   if (!existingUser) {
     const now = new Date().toISOString();
-    await supabase.from('users').insert({
-      id: data.user.id,
-      display_name: displayName,
-      accepted_terms_version: 'v1.0',
-      accepted_terms_at: now,
-      acknowledged_privacy_version: 'v1.0',
-      acknowledged_privacy_at: now,
-    });
+    await Promise.all([
+      supabase.from('users').insert({
+        id: data.user.id,
+        display_name: displayName,
+        accepted_terms_version: 'v1.0',
+        accepted_terms_at: now,
+        acknowledged_privacy_version: 'v1.0',
+        acknowledged_privacy_at: now,
+        has_seen_creator_onboarding: false,
+      }),
+      supabase.from('respondent_profiles').upsert(
+        { user_id: data.user.id },
+        { onConflict: 'user_id' },
+      ),
+    ]);
   }
 
   redirect(destination);
 }
 
-export async function selectRoleAction(roleInput: SelfServiceRole) {
-  const parsed = selfServiceRoleSchema.safeParse(roleInput);
-  if (!parsed.success) {
-    redirect('/choose-role');
-  }
-
-  if (!isSupabaseConfigured()) {
-    redirect('/login?reason=supabase_not_configured');
-  }
-
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/login');
-  }
-
-  const role = parsed.data;
-  const cookieStore = await cookies();
-  cookieStore.set(ACTIVE_ROLE_COOKIE, role, {
-    path: '/',
-    httpOnly: true,
-    sameSite: 'lax',
-  });
-
-  await supabase
-    .from('user_roles')
-    .upsert({ user_id: user.id, role }, { onConflict: 'user_id,role' });
-
-  if (role === 'respondent') {
-    const { data: rp } = await supabase
-      .from('respondent_profiles')
-      .select('onboarding_completed_at')
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    if (!rp) {
-      await supabase
-        .from('respondent_profiles')
-        .upsert({ user_id: user.id }, { onConflict: 'user_id' });
-    }
-
-    await recordAuditEvent({
-      actorId: user.id,
-      action: 'role.select',
-      resourceType: 'user_roles',
-      resourceId: user.id,
-      outcome: 'success',
-      metadata: { role: 'respondent' },
-    });
-
-    revalidatePath('/respondent');
-    redirect(rp?.onboarding_completed_at ? '/respondent/home' : '/onboarding/respondent');
-  }
-
-  const { data: resProfile } = await supabase
-    .from('researcher_profiles')
-    .select('id')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  await recordAuditEvent({
-    actorId: user.id,
-    action: 'role.select',
-    resourceType: 'user_roles',
-    resourceId: user.id,
-    outcome: 'success',
-    metadata: { role: 'researcher' },
-  });
-
-  revalidatePath('/researcher');
-  redirect(resProfile?.id ? '/researcher/home' : '/onboarding/researcher');
-}
-
-export async function selectRoleFormAction(formData: FormData) {
-  const role = String(formData.get('role') ?? '') as SelfServiceRole;
-  await selectRoleAction(role);
-}
-
 export async function logoutAction() {
-  const cookieStore = await cookies();
-  cookieStore.delete(ACTIVE_ROLE_COOKIE);
-
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     const {
