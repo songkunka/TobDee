@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getAuthenticatedContext } from '@/features/auth/service';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
 import { calculateRespondentCompletion } from '@/modules/profiles/completion';
 import {
@@ -24,25 +25,24 @@ function labelOf(
 }
 
 export default async function UnifiedProfilePage() {
+  const ctx = await getAuthenticatedContext();
+  if (!ctx) redirect('/login?next=/profile');
+
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect('/login?next=/profile');
 
   const [{ data: userRow }, { data: rp }, { data: identity }] = await Promise.all([
-    supabase.from('users').select('display_name').eq('id', user.id).maybeSingle(),
+    supabase.from('users').select('display_name').eq('id', ctx.userId).maybeSingle(),
     supabase
       .from('respondent_profiles')
       .select(
         'display_alias, birth_year, age_confirmed_18_plus, gender, region, province, education_level, occupations, income_range, interests, is_18_plus_declared',
       )
-      .eq('user_id', user.id)
+      .eq('user_id', ctx.userId)
       .maybeSingle(),
     supabase
       .from('identity_verifications')
       .select('status, provider, verified_at')
-      .eq('user_id', user.id)
+      .eq('user_id', ctx.userId)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
@@ -54,7 +54,7 @@ export default async function UnifiedProfilePage() {
 
   const rows = [
     { label: 'ชื่อแสดงผล / นามแฝง', value: alias },
-    { label: 'อีเมลบัญชี', value: user.email ?? '-' },
+    { label: 'อีเมลบัญชี', value: ctx.email ?? '-' },
     {
       label: 'ยืนยันตัวตน & เกณฑ์อายุ 18+',
       value: isKycVerified

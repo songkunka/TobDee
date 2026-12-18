@@ -28,31 +28,32 @@ export async function GET() {
     .eq("owner_id", user.id)
     .maybeSingle();
 
+  const [entriesRes, withdrawalsRes] = await Promise.all([
+    account
+      ? adminClient
+          .from("ledger_entries")
+          .select("direction, amount_satang")
+          .eq("account_id", account.id)
+      : Promise.resolve({ data: null }),
+    supabase
+      .from("withdrawal_requests")
+      .select("id, amount_satang, fee_satang, status, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
+
   let availableSatang = 0;
-  if (account) {
-    const { data: entries } = await adminClient
-      .from("ledger_entries")
-      .select("direction, amount_satang")
-      .eq("account_id", account.id);
-
-    for (const entry of entries ?? []) {
-      const amt = Number(entry.amount_satang ?? 0);
-      availableSatang += entry.direction === "CREDIT" ? amt : -amt;
-    }
+  for (const entry of entriesRes.data ?? []) {
+    const amt = Number(entry.amount_satang ?? 0);
+    availableSatang += entry.direction === "CREDIT" ? amt : -amt;
   }
-
-  const { data: withdrawals } = await supabase
-    .from("withdrawal_requests")
-    .select("id, amount_satang, fee_satang, status, created_at")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(20);
 
   return apiSuccess(
     {
       currency: "THB",
       availableSatang,
-      withdrawals: withdrawals ?? [],
+      withdrawals: withdrawalsRes.data ?? [],
       note: "sandbox_balance_not_real_money",
     },
     200,

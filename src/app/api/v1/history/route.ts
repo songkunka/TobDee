@@ -33,7 +33,7 @@ export async function GET() {
   const { data: responses, error } = await adminClient
     .from("survey_responses")
     .select(
-      "id, survey_id, status, started_at, submitted_at, rejected_notified_at, appeal_deadline_at, reward_satang_snapshot, surveys(id, research_projects(id, title, category)), quality_flags(reason_code, note, created_at), appeals(id, status, statement, created_at)",
+      "id, survey_id, status, started_at, submitted_at, rejected_notified_at, appeal_deadline_at, survey_versions(reward_satang_snapshot), surveys(id, research_projects(id, title, category)), quality_flags(reason_code, metadata_json, created_at), appeals(id, status, statement, created_at)",
     )
     .eq("pseudonym_id", profile.pseudonym_id)
     .order("started_at", { ascending: false })
@@ -43,5 +43,35 @@ export async function GET() {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
-  return apiSuccess({ history: responses ?? [] });
+  const history = (responses ?? []).map((row) => {
+    const versionRel = Array.isArray(row.survey_versions)
+      ? row.survey_versions[0]
+      : row.survey_versions;
+    const flags = Array.isArray(row.quality_flags)
+      ? row.quality_flags.map((flag) => ({
+          reason_code: flag.reason_code,
+          note: null as string | null,
+          created_at: flag.created_at,
+        }))
+      : [];
+
+    return {
+      id: row.id,
+      survey_id: row.survey_id,
+      status: row.status,
+      started_at: row.started_at,
+      submitted_at: row.submitted_at,
+      rejected_notified_at: row.rejected_notified_at,
+      appeal_deadline_at: row.appeal_deadline_at,
+      reward_satang_snapshot:
+        typeof versionRel?.reward_satang_snapshot === "number"
+          ? versionRel.reward_satang_snapshot
+          : null,
+      surveys: row.surveys ?? null,
+      quality_flags: flags,
+      appeals: row.appeals ?? [],
+    };
+  });
+
+  return apiSuccess({ history });
 }

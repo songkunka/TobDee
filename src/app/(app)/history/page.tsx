@@ -1,198 +1,93 @@
-"use client";
+import { redirect } from 'next/navigation';
+import { getAuthenticatedContext } from '@/features/auth/service';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseAdminClient } from '@/lib/supabase/v1';
+import { HistoryClient, type HistoryItem } from '@/components/history/HistoryClient';
 
-import React, { useEffect, useState } from "react";
-import { StatusBadge } from "@/components/profile-ui/StatusBadge";
-import { apiRequest } from "@/lib/api/client";
+export const dynamic = 'force-dynamic';
 
-interface HistoryItem {
-  id: string;
-  survey_id: string;
-  status: string;
-  started_at: string;
-  submitted_at: string | null;
-  rejected_notified_at: string | null;
-  appeal_deadline_at: string | null;
-  reward_satang_snapshot: number | null;
-  surveys?: {
-    id: string;
-    research_projects?: {
-      id: string;
-      title: string;
-      category: string;
-    } | null;
-  } | null;
-  quality_flags?: Array<{
-    reason_code: string;
-    note: string | null;
-    created_at: string;
-  }>;
-  appeals?: Array<{
-    id: string;
-    status: string;
-    statement: string;
-    created_at: string;
-  }>;
-}
+export default async function ResponseHistoryPage() {
+  const ctx = await getAuthenticatedContext();
+  if (!ctx) redirect('/login?next=/history');
 
-export default function ResponseHistoryPage() {
-  const [loading, setLoading] = useState(true);
-  const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [appealTargetId, setAppealTargetId] = useState<string | null>(null);
-  const [appealStatement, setAppealStatement] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const supabase = await createSupabaseServerClient();
+  const adminClient = createSupabaseAdminClient();
 
-  async function loadHistory() {
-    setLoading(true);
-    const res = await apiRequest<{ history: HistoryItem[] }>("/api/v1/history");
-    if (res.ok) {
-      setHistory(res.data.history);
-    }
-    setLoading(false);
+  const { data: profile, error: profileError } = await supabase
+    .from('respondent_profiles')
+    .select('pseudonym_id')
+    .eq('user_id', ctx.userId)
+    .maybeSingle();
+
+  if (profileError) {
+    return (
+      <HistoryClient
+        initialHistory={[]}
+        initialError="ไม่สามารถโหลดประวัติการตอบแบบสอบถามได้ กรุณาลองใหม่อีกครั้ง"
+      />
+    );
   }
 
-  useEffect(() => {
-    loadHistory();
-  }, []);
-
-  async function submitAppeal(responseId: string) {
-    if (appealStatement.trim().length < 10) {
-      setFeedback("กรุณาระบุเหตุผลในการอุทธรณ์อย่างน้อย 10 ตัวอักษร");
-      return;
-    }
-    setSubmitting(true);
-    setFeedback(null);
-    const res = await apiRequest(`/api/v1/responses/${responseId}/appeal`, {
-      method: "POST",
-      body: JSON.stringify({ statement: appealStatement.trim() }),
-    });
-    setSubmitting(false);
-    if (res.ok) {
-      setAppealTargetId(null);
-      setAppealStatement("");
-      setFeedback("ส่งคำร้องอุทธรณ์เรียบร้อยแล้ว");
-      await loadHistory();
-    } else {
-      setFeedback("ไม่สามารถส่งคำร้องอุทธรณ์ได้ (อาจเกินระยะเวลาที่กำหนด)");
-    }
+  if (!profile?.pseudonym_id || !adminClient) {
+    return <HistoryClient initialHistory={[]} />;
   }
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold">ประวัติการตอบแบบสอบถาม</h1>
-        <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-          ตรวจสอบสถานะคำตอบ เหตุผลการประเมิน และยื่นอุทธรณ์ภายในระยะเวลาที่กำหนดหลังได้รับแจ้งผล
-        </p>
-      </div>
+  const { data: responses, error } = await adminClient
+    .from('survey_responses')
+    .select(
+      'id, survey_id, status, started_at, submitted_at, rejected_notified_at, appeal_deadline_at, survey_versions(reward_satang_snapshot), surveys(id, research_projects(id, title, category)), quality_flags(reason_code, metadata_json, created_at), appeals(id, status, statement, created_at)',
+    )
+    .eq('pseudonym_id', profile.pseudonym_id)
+    .order('started_at', { ascending: false })
+    .limit(100);
 
-      {feedback && (
-        <div className="rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] px-4 py-3 text-xs">
-          {feedback}
-        </div>
-      )}
+  if (error) {
+    return (
+      <HistoryClient
+        initialHistory={[]}
+        initialError="ไม่สามารถโหลดประวัติการตอบแบบสอบถามได้ กรุณาลองใหม่อีกครั้ง"
+      />
+    );
+  }
 
-      {loading ? (
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 text-xs text-[var(--tb-text-secondary)]">
-          กำลังโหลดประวัติการตอบ...
-        </div>
-      ) : history.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-8 text-center text-xs text-[var(--tb-text-secondary)]">
-          ยังไม่มีประวัติการตอบแบบสอบถาม
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {history.map((item) => {
-            const title = item.surveys?.research_projects?.title ?? "แบบสอบถาม";
-            const reward = ((item.reward_satang_snapshot ?? 0) / 100).toFixed(0);
-            const canAppeal =
-              item.status === "REJECTED_APPEALABLE" &&
-              item.appeal_deadline_at &&
-              Date.parse(item.appeal_deadline_at) > Date.now();
-            const flag = item.quality_flags?.[0];
+  const initialHistory: HistoryItem[] = (responses ?? []).map((row) => {
+    const versionRel = Array.isArray(row.survey_versions)
+      ? row.survey_versions[0]
+      : row.survey_versions;
+    const surveyRel = Array.isArray(row.surveys) ? row.surveys[0] : row.surveys;
+    const rawProjects = surveyRel?.research_projects;
+    const projectRel = Array.isArray(rawProjects) ? rawProjects[0] : rawProjects;
 
-            return (
-              <div
-                key={item.id}
-                className="space-y-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold">{title}</p>
-                    <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-                      เริ่มทำ: {new Date(item.started_at).toLocaleString("th-TH")} · Reward {reward} THB
-                    </p>
-                  </div>
-                  <StatusBadge
-                    label={item.status}
-                    tone={
-                      item.status === "APPROVED"
-                        ? "success"
-                        : item.status.startsWith("REJECTED")
-                          ? "danger"
-                          : "neutral"
-                    }
-                  />
-                </div>
+    const flags = Array.isArray(row.quality_flags)
+      ? row.quality_flags.map((flag) => ({
+          reason_code: flag.reason_code,
+          note: null as string | null,
+          created_at: flag.created_at,
+        }))
+      : [];
 
-                {flag && (
-                  <div className="rounded-xl bg-[var(--tb-surface-subtle)] p-3 text-xs">
-                    <p className="font-medium">เหตุผลที่ถูกตรวจสอบ: {flag.reason_code}</p>
-                    {flag.note && (
-                      <p className="mt-0.5 text-[var(--tb-text-secondary)]">{flag.note}</p>
-                    )}
-                  </div>
-                )}
+    return {
+      id: row.id,
+      survey_id: row.survey_id,
+      status: row.status,
+      started_at: row.started_at,
+      submitted_at: row.submitted_at,
+      rejected_notified_at: row.rejected_notified_at,
+      appeal_deadline_at: row.appeal_deadline_at,
+      reward_satang_snapshot:
+        typeof versionRel?.reward_satang_snapshot === 'number'
+          ? versionRel.reward_satang_snapshot
+          : null,
+      surveys: surveyRel
+        ? {
+            id: surveyRel.id,
+            research_projects: projectRel ?? null,
+          }
+        : null,
+      quality_flags: flags,
+      appeals: row.appeals ?? [],
+    };
+  });
 
-                {canAppeal && (
-                  <div className="space-y-2 border-t border-[var(--tb-border)] pt-3">
-                    <p className="text-xs text-[var(--tb-text-secondary)]">
-                      สามารถยื่นอุทธรณ์ได้ถึง:{" "}
-                      {new Date(item.appeal_deadline_at as string).toLocaleString("th-TH")}
-                    </p>
-                    {appealTargetId === item.id ? (
-                      <div className="space-y-2">
-                        <textarea
-                          rows={3}
-                          value={appealStatement}
-                          onChange={(e) => setAppealStatement(e.target.value)}
-                          placeholder="อธิบายเหตุผลหรือรายละเอียดเพิ่มเติม (อย่างน้อย 10 ตัวอักษร)"
-                          className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] p-3 text-xs"
-                        />
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            disabled={submitting}
-                            onClick={() => submitAppeal(item.id)}
-                            className="rounded-xl bg-[var(--tb-brand-accent)] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
-                          >
-                            {submitting ? "กำลังส่ง..." : "ส่งคำร้องอุทธรณ์"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAppealTargetId(null)}
-                            className="rounded-xl border border-[var(--tb-border)] px-3 py-1.5 text-xs"
-                          >
-                            ยกเลิก
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setAppealTargetId(item.id)}
-                        className="rounded-xl border border-[var(--tb-brand-accent)] px-3 py-1.5 text-xs font-medium text-[var(--tb-brand-accent)]"
-                      >
-                        ยื่นอุทธรณ์ผลการประเมิน
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+  return <HistoryClient initialHistory={initialHistory} />;
 }

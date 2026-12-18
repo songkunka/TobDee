@@ -61,6 +61,7 @@ export default async function DashboardPage() {
 
   let completedCount = 0;
   let availableSatang = 0;
+  let hasHistoryError = false;
   let recentHistory: Array<{
     id: string;
     status: string;
@@ -84,12 +85,12 @@ export default async function DashboardPage() {
         ? adminClient
             .from('survey_responses')
             .select(
-              'id, status, started_at, reward_satang_snapshot, surveys(research_projects(title))',
+              'id, status, started_at, survey_versions(reward_satang_snapshot), surveys(research_projects(title))',
             )
             .eq('pseudonym_id', rp.pseudonym_id)
             .order('started_at', { ascending: false })
             .limit(4)
-        : Promise.resolve({ data: [] }),
+        : Promise.resolve({ data: [], error: null }),
       account
         ? adminClient
             .from('ledger_entries')
@@ -99,7 +100,28 @@ export default async function DashboardPage() {
     ]);
 
     completedCount = completedRes.count ?? 0;
-    recentHistory = (historyRes.data ?? []) as unknown as typeof recentHistory;
+    hasHistoryError = Boolean(historyRes && 'error' in historyRes && historyRes.error);
+    recentHistory = (historyRes.data ?? []).map((row) => {
+      const versionRel = Array.isArray(row.survey_versions)
+        ? row.survey_versions[0]
+        : row.survey_versions;
+      const surveyRel = Array.isArray(row.surveys) ? row.surveys[0] : row.surveys;
+      const rawProjects = surveyRel?.research_projects;
+      const projectRel = Array.isArray(rawProjects) ? rawProjects[0] : rawProjects;
+
+      return {
+        id: row.id,
+        status: row.status,
+        started_at: row.started_at,
+        reward_satang_snapshot:
+          typeof versionRel?.reward_satang_snapshot === 'number'
+            ? versionRel.reward_satang_snapshot
+            : null,
+        surveys: surveyRel
+          ? { research_projects: projectRel ? { title: String(projectRel.title) } : null }
+          : null,
+      };
+    });
     for (const entry of entriesRes.data ?? []) {
       const amt = Number(entry.amount_satang ?? 0);
       availableSatang += entry.direction === 'CREDIT' ? amt : -amt;
@@ -285,7 +307,11 @@ export default async function DashboardPage() {
           </Link>
         </div>
 
-        {recentHistory.length === 0 ? (
+        {hasHistoryError ? (
+          <p className="text-xs text-red-700">
+            ไม่สามารถโหลดประวัติการตอบล่าสุดได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง
+          </p>
+        ) : recentHistory.length === 0 ? (
           <p className="text-xs text-[var(--tb-text-secondary)]">
             ยังไม่มีประวัติการตอบแบบสอบถาม เริ่มทำแบบสอบถามแรกของคุณได้เลย
           </p>

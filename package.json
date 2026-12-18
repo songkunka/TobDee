@@ -4,8 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "dev:safe": "node scripts/next-safety.mjs preflight dev && next dev --turbopack",
     "build": "next build",
+    "build:safe": "node scripts/next-safety.mjs preflight build && next build",
     "start": "next start",
+    "start:safe": "node scripts/next-safety.mjs preflight start && next start",
+    "clean:next": "node scripts/next-safety.mjs clean .next",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

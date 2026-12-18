@@ -50,7 +50,7 @@ export async function GET(
   const { data: responses, error } = await adminClient
     .from("survey_responses")
     .select(
-      "id, pseudonym_id, status, attempt_number, duration_seconds, started_at, submitted_at, quality_flags(id, reason_code, note, created_at), response_answers(question_id, answer_json)",
+      "id, pseudonym_id, status, attempt_number, duration_seconds, started_at, submitted_at, quality_flags(id, reason_code, metadata_json, created_at), response_answers(question_id, answer_json)",
     )
     .eq("survey_id", survey.id)
     .order("started_at", { ascending: false })
@@ -60,5 +60,24 @@ export async function GET(
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
-  return apiSuccess({ responses: responses ?? [] });
+  const normalized = (responses ?? []).map((row) => ({
+    id: row.id,
+    pseudonym_id: row.pseudonym_id,
+    status: row.status,
+    attempt_number: row.attempt_number,
+    duration_seconds: row.duration_seconds,
+    started_at: row.started_at,
+    submitted_at: row.submitted_at,
+    quality_flags: Array.isArray(row.quality_flags)
+      ? row.quality_flags.map((flag) => ({
+          id: flag.id,
+          reason_code: flag.reason_code,
+          note: null as string | null,
+          created_at: flag.created_at,
+        }))
+      : [],
+    response_answers: row.response_answers ?? [],
+  }));
+
+  return apiSuccess({ responses: normalized });
 }

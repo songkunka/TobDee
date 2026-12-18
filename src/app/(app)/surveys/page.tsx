@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
+import { getAuthenticatedContext } from '@/features/auth/service';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
 import { RESEARCH_CATEGORY_OPTIONS } from '@/modules/profiles/options';
 
@@ -37,22 +38,21 @@ function categoryLabel(category: string) {
 }
 
 export default async function UnifiedSurveysPage() {
+  const ctx = await getAuthenticatedContext();
+  if (!ctx) redirect('/login?next=/surveys');
+
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect('/login?next=/surveys');
 
   const [{ data: rp }, { data: identity }] = await Promise.all([
     supabase
       .from('respondent_profiles')
       .select('pseudonym_id')
-      .eq('user_id', user.id)
+      .eq('user_id', ctx.userId)
       .maybeSingle(),
     supabase
       .from('identity_verifications')
       .select('status')
-      .eq('user_id', user.id)
+      .eq('user_id', ctx.userId)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
@@ -127,7 +127,7 @@ export default async function UnifiedSurveysPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {openSurveys.map((p) => {
-            const isOwn = p.owner_id === user.id;
+            const isOwn = p.owner_id === ctx.userId;
             const versions = p.surveys?.survey_versions ?? [];
             const pubVer = versions.find((v) => v.status === 'PUBLISHED') ?? versions[0];
             const rewardThb = ((pubVer?.reward_satang_snapshot ?? 0) / 100).toFixed(0);

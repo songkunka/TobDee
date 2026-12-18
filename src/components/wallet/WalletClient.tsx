@@ -1,0 +1,87 @@
+"use client";
+
+import React, { useState } from "react";
+import { StatusBadge } from "@/components/profile-ui/StatusBadge";
+
+export interface WalletWithdrawalItem {
+  id: string;
+  amount_satang: number;
+  fee_satang: number;
+  status: string;
+  created_at: string;
+}
+
+export interface WalletInitialData {
+  currency: string;
+  availableSatang: number;
+  withdrawals: WalletWithdrawalItem[];
+  note: string;
+}
+
+interface WalletClientProps {
+  initialWallet: WalletInitialData;
+}
+
+export function WalletClient({ initialWallet }: WalletClientProps) {
+  const [wallet] = useState<WalletInitialData>(initialWallet);
+
+  const availableBaht = ((wallet?.availableSatang ?? 0) / 100).toFixed(2);
+  const withdrawals = wallet?.withdrawals ?? [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-bold">กระเป๋าเงิน &amp; รางวัล (Sandbox)</h1>
+          <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
+            ยอด Reward และประวัติการถอนเงินคำนวณจาก Double-Entry Ledger และแยกจากงบประมาณโครงการวิจัยโดยสมบูรณ์
+          </p>
+        </div>
+        <StatusBadge label="Sandbox Mode" tone="warning" />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
+          <p className="text-xs text-[var(--tb-text-secondary)]">ยอดคงเหลือพร้อมถอน</p>
+          <p className="mt-2 text-3xl font-bold">{`${availableBaht} ฿`}</p>
+          <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
+            ไม่ใช่เงินจริง — ยังไม่เชื่อมต่อระบบโอนเงิน PromptPay / ธนาคารจริง
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
+          <p className="text-xs text-[var(--tb-text-secondary)]">สถานะช่องทางรับเงิน</p>
+          <p className="mt-2 text-base font-semibold">ยังไม่เปิดรับโอนจริง (Not Configured)</p>
+          <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
+            เมื่อเชื่อมต่อ Payment Gateway และผ่าน e-KYC แล้ว จึงจะกดถอนเงินจริงได้
+          </p>
+        </div>
+      </div>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold">ประวัติคำขอถอนเงิน ({withdrawals.length})</h2>
+        {withdrawals.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 text-xs text-[var(--tb-text-secondary)]">
+            ยังไม่มีรายการคำขอถอนเงิน
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--tb-border)] rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)]">
+            {withdrawals.map((w) => (
+              <div key={w.id} className="flex items-center justify-between px-5 py-3 text-xs">
+                <div>
+                  <p className="font-medium">
+                    {(w.amount_satang / 100).toFixed(2)} THB (ค่าธรรมเนียม {(w.fee_satang / 100).toFixed(2)} THB)
+                  </p>
+                  <p className="text-[var(--tb-text-secondary)]">
+                    {new Date(w.created_at).toLocaleString("th-TH")}
+                  </p>
+                </div>
+                <StatusBadge label={w.status} tone="neutral" />
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

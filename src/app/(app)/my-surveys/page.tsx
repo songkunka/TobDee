@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getAuthenticatedContext } from '@/features/auth/service';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
 import { RESEARCH_CATEGORY_OPTIONS } from '@/modules/profiles/options';
 
@@ -14,16 +15,15 @@ function categoryLabel(category: string) {
 }
 
 export default async function MySurveysPage() {
+  const ctx = await getAuthenticatedContext();
+  if (!ctx) redirect('/login?next=/my-surveys');
+
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect('/login?next=/my-surveys');
 
   const { data: projects } = await supabase
     .from('research_projects')
     .select('id, title, description, category, researcher_type, institution_name, status, risk_level, created_at')
-    .eq('owner_id', user.id)
+    .eq('owner_id', ctx.userId)
     .order('created_at', { ascending: false });
 
   const list = projects ?? [];
