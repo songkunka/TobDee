@@ -23,20 +23,13 @@ export default async function DashboardPage() {
   const supabase = await createSupabaseServerClient();
   const adminClient = createSupabaseAdminClient();
 
-  const [{ data: rp }, { data: identity }, openRes, accountRes] = await Promise.all([
+  const [{ data: rp }, openRes, accountRes] = await Promise.all([
     supabase
       .from('respondent_profiles')
       .select(
         'pseudonym_id, display_alias, onboarding_completed_at, birth_year, age_confirmed_18_plus, gender, region, province, education_level, occupations, income_range, interests',
       )
       .eq('user_id', ctx.userId)
-      .maybeSingle(),
-    supabase
-      .from('identity_verifications')
-      .select('status, provider, verified_at')
-      .eq('user_id', ctx.userId)
-      .order('created_at', { ascending: false })
-      .limit(1)
       .maybeSingle(),
     adminClient
       ? adminClient
@@ -132,8 +125,6 @@ export default async function DashboardPage() {
   const displayName =
     rp?.display_alias?.trim() || ctx.displayName || 'ผู้ใช้งาน TobDee';
   const initials = displayName.slice(0, 2).toUpperCase();
-  const isKycVerified = identity?.status === 'verified';
-  const needsSetup = completion.percent < 100 || !isKycVerified;
 
   return (
     <div className="space-y-6">
@@ -147,8 +138,7 @@ export default async function DashboardPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold">สวัสดี, {displayName}</h1>
               <StatusBadge
-                label={isKycVerified ? 'ยืนยันตัวตนแล้ว' : 'ยังไม่ยืนยันตัวตน'}
-                tone={isKycVerified ? 'success' : 'warning'}
+                label="e-KYC ยังไม่เปิดบริการ" tone="neutral"
               />
             </div>
             <p className="text-xs text-[var(--tb-text-secondary)]">
@@ -166,39 +156,34 @@ export default async function DashboardPage() {
       </div>
 
       {/* Non-blocking Profile & KYC completion prompt */}
-      {needsSetup && (
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] p-4 sm:flex-row sm:items-center">
-          <div className="space-y-0.5">
-            <p className="text-sm font-semibold">
-              ข้อมูลบัญชีของคุณ
-            </p>
-            <p className="text-xs text-[var(--tb-text-secondary)]">
-              {completion.percent < 100
-                ? `โปรไฟล์การจับคู่ของคุณครบ ${completion.percent}% `
-                : 'โปรไฟล์ครบถ้วนแล้ว '}
-              {!isKycVerified && '· ยังไม่เปิดให้ยืนยันตัวตนจริง'}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {completion.percent < 100 && (
-              <Link
-                href="/onboarding"
-                className="rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--tb-background)]"
-              >
-                เติมโปรไฟล์ ({completion.percent}%)
-              </Link>
-            )}
-            {!isKycVerified && (
-              <Link
-                href="/kyc"
-                className="rounded-xl bg-[var(--tb-brand-accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
-              >
-                ดูสถานะ KYC
-              </Link>
-            )}
-          </div>
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] p-4 sm:flex-row sm:items-center">
+        <div className="space-y-0.5">
+          <p className="text-sm font-semibold">
+            ข้อมูลบัญชีของคุณ
+          </p>
+          <p className="text-xs text-[var(--tb-text-secondary)]">
+            {completion.percent < 100
+              ? `โปรไฟล์การจับคู่ของคุณครบ ${completion.percent}% `
+              : 'โปรไฟล์ครบถ้วนแล้ว '}
+          </p>
         </div>
-      )}
+        <div className="flex flex-wrap gap-2">
+          {completion.percent < 100 && (
+            <Link
+              href="/onboarding"
+              className="rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--tb-background)]"
+            >
+              เติมโปรไฟล์ ({completion.percent}%)
+            </Link>
+          )}
+          <Link
+            href="/kyc?from=/dashboard"
+            className="rounded-xl bg-[var(--tb-brand-accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+          >
+            ดูสถานะ KYC
+          </Link>
+        </div>
+      </div>
 
       {/* 2. Reward Summary */}
       <div className="grid gap-4 sm:grid-cols-3">

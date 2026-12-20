@@ -1,19 +1,9 @@
 import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';
-import { ProfileShell, type NavItem } from '@/components/profile-ui/ProfileShell';
+import { ProfileShell } from '@/components/profile-ui/ProfileShell';
 import { getAuthenticatedContext, hasAnyBackOfficeRole } from '@/features/auth/service';
 
 export const dynamic = 'force-dynamic';
-
-const UNIFIED_NAV: readonly NavItem[] = [
-  { key: 'home', label: 'หน้าแรก', href: '/dashboard' },
-  { key: 'surveys', label: 'แบบสอบถาม', href: '/surveys' },
-  { key: 'profile', label: 'โปรไฟล์', href: '/profile' },
-  { key: 'history', label: 'ประวัติการตอบ', href: '/history' },
-  { key: 'wallet', label: 'รางวัลทดลอง', href: '/wallet' },
-  { key: 'kyc', label: 'การยืนยันตัวตน', href: '/kyc' },
-  { key: 'privacy', label: 'ความเป็นส่วนตัว', href: '/privacy-settings' },
-];
 
 async function UnifiedAppShell({ children }: { children: ReactNode }) {
   const ctx = await getAuthenticatedContext();
@@ -26,7 +16,7 @@ async function UnifiedAppShell({ children }: { children: ReactNode }) {
   return (
     <ProfileShell
       displayName={ctx.displayName}
-      navItems={UNIFIED_NAV}
+      userId={ctx.userId}
       isBackOffice={isBackOffice}
     >
       {children}

@@ -35,11 +35,13 @@ export function CreatorOnboardingGate({
 
   async function handleAcceptOnboarding() {
     setAcknowledging(true);
-    await apiRequest("/api/v1/me", {
+    setError(null);
+    const result = await apiRequest<{ user: { hasSeenCreatorOnboarding: boolean } }>("/api/v1/me", {
       method: "PATCH",
       body: JSON.stringify({ hasSeenCreatorOnboarding: true }),
     });
-    setHasSeenOnboarding(true);
+    if (result.ok && result.data.user.hasSeenCreatorOnboarding) setHasSeenOnboarding(true);
+    else setError("บันทึกขั้นตอนนี้ไม่ได้ กรุณาลองอีกครั้ง");
     setAcknowledging(false);
   }
 
@@ -61,14 +63,13 @@ export function CreatorOnboardingGate({
       }),
     });
 
-    setSubmitting(false);
-
     if (!res.ok) {
+      setSubmitting(false);
       setError("ไม่สามารถสร้างโครงการได้ กรุณาตรวจสอบข้อมูล (หัวข้ออย่างน้อย 3 ตัวอักษร, วัตถุประสงค์อย่างน้อย 5 ตัวอักษร)");
       return;
     }
 
-    router.push(`/my-surveys/${res.data.project.id}`);
+    router.push(`/my-surveys/${res.data.project.id}/edit`);
   }
 
   if (!hasSeenOnboarding) {
@@ -85,10 +86,11 @@ export function CreatorOnboardingGate({
             คุณสามารถใช้บัญชี TobDee เดิมของคุณในการสร้างแบบสอบถามและเก็บข้อมูลได้ โดยไม่จำเป็นต้องสมัครสมาชิกใหม่หรือสลับบัญชี
           </p>
           <ul className="space-y-1.5 rounded-xl bg-[var(--tb-surface-subtle)] p-4 text-xs text-[var(--tb-text-secondary)]">
-            <li>• กำหนดกลุ่มเป้าหมาย จำนวนผู้ตอบ และค่าตอบแทน (Reward) ได้เอง</li>
-            <li>• มีระบบ AI Questionnaire Checker &amp; AI Ethics Screening ช่วยตรวจคุณภาพ</li>
+            <li>• ตั้งชื่อโครงการ ระบุวัตถุประสงค์ และเลือกหมวดหมู่</li>
+            <li>• รางวัลเป็นยอดทดลอง (Sandbox) ไม่มีการจ่ายเงินจริง</li>
             <li>• ข้อมูลโครงการ หน่วยงาน และเอกสารจริยธรรมจะถูกแยกเก็บเป็นรายโครงการ</li>
           </ul>
+          {error && <p role="alert">{error}</p>}
           <button
             type="button"
             disabled={acknowledging}
@@ -108,25 +110,26 @@ export function CreatorOnboardingGate({
       className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6"
     >
       <div>
-        <h1 className="text-xl font-bold">สร้างแบบสอบถาม / โครงการวิจัยใหม่</h1>
+        <h1 className="text-xl font-bold">สร้างโครงการเก็บข้อมูล</h1>
         <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-          ข้อมูลผู้วิจัย หน่วยงาน และเอกสารจริยธรรมจะถูกจัดเก็บเฉพาะสำหรับโครงการนี้
+          ตั้งชื่อ ระบุวัตถุประสงค์ และเลือกหมวดหมู่ จากนั้นไปเขียนคำถามด้วยตัวเอง
         </p>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
           {error}
         </div>
       )}
 
       <div className="space-y-1.5">
-        <label className="block text-xs font-medium">ชื่อแบบสอบถาม / โครงการ *</label>
+        <label htmlFor="project-title" className="block text-sm font-medium">ชื่อแบบสอบถาม / โครงการ *</label>
         <input
           type="text"
           required
           minLength={3}
           maxLength={200}
+          id="project-title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="เช่น พฤติกรรมการซื้อกาแฟของคนทำงานในกรุงเทพฯ"
@@ -135,12 +138,13 @@ export function CreatorOnboardingGate({
       </div>
 
       <div className="space-y-1.5">
-        <label className="block text-xs font-medium">วัตถุประสงค์ของการเก็บข้อมูล *</label>
+        <label htmlFor="project-objective" className="block text-sm font-medium">วัตถุประสงค์ของการเก็บข้อมูล *</label>
         <textarea
           required
           minLength={5}
           maxLength={2000}
           rows={3}
+          id="project-objective"
           value={objective}
           onChange={(e) => setObjective(e.target.value)}
           placeholder="ระบุวัตถุประสงค์และการนำข้อมูลไปใช้"
@@ -149,10 +153,11 @@ export function CreatorOnboardingGate({
       </div>
 
       <div className="space-y-1.5">
-        <label className="block text-xs font-medium">รายละเอียดเพิ่มเติมสำหรับผู้ตอบ</label>
+        <label htmlFor="project-description" className="block text-sm font-medium">รายละเอียดเพิ่มเติมสำหรับผู้ตอบ</label>
         <textarea
           rows={2}
           maxLength={2000}
+          id="project-description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="คำอธิบายสั้นๆ ที่ผู้ตอบจะเห็นก่อนเริ่มทำแบบสอบถาม"
@@ -162,8 +167,9 @@ export function CreatorOnboardingGate({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="block text-xs font-medium">หมวดหมู่ *</label>
+          <label htmlFor="project-category" className="block text-sm font-medium">หมวดหมู่ *</label>
           <select
+            id="project-category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3 py-2 text-sm"
@@ -177,8 +183,9 @@ export function CreatorOnboardingGate({
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-medium">บทบาทในโครงการนี้</label>
+          <label htmlFor="project-researcherType" className="block text-sm font-medium">บทบาทในโครงการนี้</label>
           <select
+            id="project-researcherType"
             value={researcherType}
             onChange={(e) => setResearcherType(e.target.value)}
             className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3 py-2 text-sm"
@@ -195,10 +202,11 @@ export function CreatorOnboardingGate({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="block text-xs font-medium">หน่วยงาน / สถาบัน (ถ้ามี)</label>
+          <label htmlFor="project-institutionName" className="block text-sm font-medium">หน่วยงาน / สถาบัน (ถ้ามี)</label>
           <input
             type="text"
             maxLength={200}
+            id="project-institutionName"
             value={institutionName}
             onChange={(e) => setInstitutionName(e.target.value)}
             placeholder="เช่น คณะพาณิชยศาสตร์ / บริษัท ..."
@@ -207,10 +215,11 @@ export function CreatorOnboardingGate({
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-medium">อาจารย์ที่ปรึกษา / ผู้รับผิดชอบ (ถ้ามี)</label>
+          <label htmlFor="project-advisorName" className="block text-sm font-medium">อาจารย์ที่ปรึกษา / ผู้รับผิดชอบ (ถ้ามี)</label>
           <input
             type="text"
             maxLength={200}
+            id="project-advisorName"
             value={advisorName}
             onChange={(e) => setAdvisorName(e.target.value)}
             placeholder="ชื่ออาจารย์ที่ปรึกษา (สำหรับงานวิจัย/วิทยานิพนธ์)"
@@ -225,7 +234,7 @@ export function CreatorOnboardingGate({
           disabled={submitting}
           className="rounded-xl bg-[var(--tb-brand-accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
         >
-          {submitting ? "กำลังสร้างโครงการ..." : "สร้างโครงการและไปต่อ →"}
+          {submitting ? "กำลังสร้างโครงการ..." : "สร้างโครงการและเขียนคำถาม →"}
         </button>
       </div>
     </form>

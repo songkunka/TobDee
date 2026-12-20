@@ -1,3 +1,4 @@
+import { publicationSandbox } from '@/modules/surveys/sandbox';
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
@@ -8,6 +9,7 @@ import { sanitizeSurveyForAI } from "@/providers/ai/interface";
 
 const aiReviewRequestSchema = z
   .object({
+    versionId: z.string().uuid().optional(),
     reviewType: z.enum(["questionnaire", "ethics"]),
   })
   .strict();
@@ -16,6 +18,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!publicationSandbox()) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const { id: projectId } = await context.params;
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
@@ -84,16 +87,17 @@ export async function POST(
 
   const { data: version } = await supabase
     .from("survey_versions")
-    .select("id")
+    .select("id,status,is_locked,updated_at")
     .eq("survey_id", survey.id)
     .order("version_number", { ascending: false })
     .limit(1)
     .maybeSingle();
 
-  if (!version) {
+  if (!version || version.status!=="DRAFT" || version.is_locked) {
     return apiError(ERROR_CODES.NOT_FOUND, 404);
   }
 
+  if (parsed.data.versionId && parsed.data.versionId !== version.id) return apiError(ERROR_CODES.FORBIDDEN, 409);
   const { data: sections } = await supabase
     .from("survey_sections")
     .select("id")

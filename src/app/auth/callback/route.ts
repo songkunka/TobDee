@@ -10,8 +10,12 @@ export async function GET(request: Request) {
   const nextParam = searchParams.get('next');
   const safeNext = nextParam ? sanitizeNextPath(nextParam) : undefined;
 
+  const retry = new URL('/login', origin);
+  if (safeNext) retry.searchParams.set('next', safeNext);
+
   if (!isSupabaseConfigured()) {
-    return NextResponse.redirect(`${origin}/login?reason=supabase_not_configured`);
+    retry.searchParams.set('reason', 'supabase_not_configured');
+    return NextResponse.redirect(retry);
   }
 
   if (code) {
@@ -51,5 +55,6 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/login`);
+  retry.searchParams.set('reason', 'callback_failed');
+  return NextResponse.redirect(retry);
 }

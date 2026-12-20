@@ -35,6 +35,7 @@ export interface PublishGateInput {
 
 export interface PublishGateBlocker {
   code:
+    | "MISSING_QUOTA"
     | "MISSING_QUESTIONS"
     | "MISSING_CONSENT"
     | "MISSING_AI_ETHICS_SCREENING"
@@ -122,6 +123,10 @@ export function evaluatePublishGate(input: PublishGateInput): PublishGateResult 
         message: "Admin review approval is required for the current version before publishing.",
       });
     }
+  }
+
+  if (!Number.isSafeInteger(input.totalTargetCount) || input.totalTargetCount < 1) {
+    blockers.push({ code: 'MISSING_QUOTA', message: 'Set a positive target count before publishing.' });
   }
 
   // Rule 6: Project wallet must fully cover target * (reward + platform fee).

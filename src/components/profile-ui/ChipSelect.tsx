@@ -1,5 +1,6 @@
 "use client";
 
+import { decline, toggleAnswers } from "@/modules/profiles/answers";
 import React, { useMemo, useState } from "react";
 
 export interface ChipOption {
@@ -45,14 +46,7 @@ export function ChipSelect({
       onChange(isSelected ? [] : [value]);
       return;
     }
-    if (isSelected) {
-      onChange(selected.filter((item) => item !== value));
-      return;
-    }
-    if (maxSelect && selected.length >= maxSelect) {
-      return;
-    }
-    onChange([...selected, value]);
+    onChange(toggleAnswers(selected, value, maxSelect ?? Infinity));
   };
 
   return (
@@ -79,11 +73,11 @@ export function ChipSelect({
               key={opt.value}
               type="button"
               aria-pressed={isSelected}
-              disabled={!!maxSelect && !isSelected && selected.length >= maxSelect}
+              disabled={opt.value !== decline.value && !!maxSelect && !isSelected && selected.length >= maxSelect}
               onClick={() => handleToggle(opt.value)}
-              className={`min-h-11 rounded-full border px-4 py-2 disabled:opacity-60 disabled:cursor-not-allowed text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-[var(--tb-text-primary)]/20 ${
+              className={`min-h-11 rounded-full border px-4 py-2 disabled:opacity-60 disabled:cursor-not-allowed text-sm font-medium transition focus-visible:outline-2 focus:ring-2 focus:ring-[var(--tb-text-primary)]/20 ${
                 isSelected
-                  ? "border-[var(--tb-control-selected)] bg-[var(--tb-control-selected)] text-[var(--tb-control-selected-text)]"
+                  ? "border-[var(--tb-control-selected)] bg-[var(--tb-control-selected)] text-white"
                   : "border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] text-[var(--tb-text-primary)] hover:border-[var(--tb-text-secondary)]"
               }`}
             >

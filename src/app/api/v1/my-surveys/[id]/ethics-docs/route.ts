@@ -1,7 +1,8 @@
+import { publicationSandbox } from '@/modules/surveys/sandbox';
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/v1";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/v1";
 import { recordAuditLog } from "@/modules/audit/service";
 import { ALLOWED_ETHICS_MIME_TYPES } from "@/providers/storage/interface";
 
@@ -37,6 +38,9 @@ export async function GET(
     return apiError(ERROR_CODES.UNAUTHENTICATED, 401);
   }
 
+  const { data: owner } = await supabase.from('research_projects').select('owner_id')
+    .eq('id', projectId).eq('owner_id', user.id).maybeSingle();
+  if (owner?.owner_id !== user.id) return apiError(ERROR_CODES.NOT_FOUND, 404);
   const { data: docs, error } = await supabase
     .from("ethics_documents")
     .select(
@@ -56,6 +60,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!publicationSandbox()) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const { id: projectId } = await context.params;
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
@@ -81,6 +86,9 @@ export async function POST(
     return apiError(ERROR_CODES.NOT_FOUND, 404);
   }
 
+  const admin = createSupabaseAdminClient();
+  if (!admin || (await admin.storage.getBucket('ethics-docs')).data?.public !== false)
+    return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const body: unknown = await request.json().catch(() => null);
   const parsed = createDocMetadataSchema.safeParse(body);
   if (!parsed.success) {
@@ -89,12 +97,23 @@ export async function POST(
     });
   }
 
+  const {data: survey} = await supabase.from('surveys').select('id').eq('project_id', projectId).maybeSingle();
+  const {data: version} = survey ? await supabase.from('survey_versions').select('id,is_locked,status')
+    .eq('survey_id', survey.id).order('version_number',{ascending:false}).limit(1).maybeSingle() : {data:null};
+  if (!version || version.is_locked || version.status !== 'DRAFT' || version.id !== parsed.data.approved_version_id)
+    return apiError(ERROR_CODES.FORBIDDEN, 409);
+
   // Ensure path stays scoped inside this project's private prefix.
-  if (!parsed.data.storage_path.startsWith(`${projectId}/`)) {
+  if (parsed.data.storage_path.split('/')[0] !== projectId ||
+      !/^[a-f0-9-]{36}\.(pdf|png|jpe?g)$/.test(parsed.data.storage_path.slice(projectId.length+1))) {
     return apiError(ERROR_CODES.FORBIDDEN, 403, {
       reason: "invalid_storage_path_prefix",
     });
   }
+
+  const { data: file, error: missing } = await admin.storage.from('ethics-docs').info(parsed.data.storage_path);
+  if (missing || !file || file.metadata?.mimetype !== parsed.data.mime_type || file.metadata?.size !== parsed.data.size_bytes)
+    return apiError(ERROR_CODES.VALIDATION_FAILED, 422);
 
   const { data: doc, error } = await supabase
     .from("ethics_documents")

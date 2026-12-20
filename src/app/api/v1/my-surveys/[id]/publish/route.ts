@@ -7,13 +7,11 @@ import {
 import { recordAuditLog } from "@/modules/audit/service";
 import { DEFAULT_SYSTEM_CONFIGS } from "@/modules/config/pricing";
 import { evaluatePublishGate } from "@/modules/ethics/gate";
-import {
-  buildProjectReserveEntries,
-  postLedgerTransaction,
-} from "@/modules/ledger/service";
+import { publicationSandbox } from '@/modules/surveys/sandbox';
+import { criteriaSchema, type Publication } from '@/modules/surveys/publication';
 
-export async function POST(
-  _request: Request,
+async function handle(
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   const { id: projectId } = await context.params;
@@ -33,98 +31,98 @@ export async function POST(
 
   const { data: project } = await supabase
     .from("research_projects")
-    .select("id, owner_id, category, status, is_first_project, requires_ethics_approval")
+    .select("id, owner_id, category, status, published_at, is_first_project, requires_ethics_approval")
     .eq("id", projectId)
     .eq("owner_id", user.id)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
 
-  if (!project) {
+  if (project?.owner_id !== user.id) {
     return apiError(ERROR_CODES.NOT_FOUND, 404);
   }
 
-  const { data: policy } = await supabase
+  const { data: policy } = await adminClient
     .from("ethics_policies")
     .select("category, requires_ec_irb, required_doc_types, is_blocked_in_mvp")
     .eq("category", project.category)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
 
   if (!policy) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
-  const { data: survey } = await supabase
+  const { data: survey } = await adminClient
     .from("surveys")
     .select("id")
     .eq("project_id", projectId)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
 
   const { data: version } = survey
-    ? await supabase
+    ? await adminClient
         .from("survey_versions")
-        .select("id, consent_content_snapshot, total_cost_per_response_satang")
+        .select("id, version_number,status,is_locked,updated_at,estimated_minutes,reward_satang_snapshot,platform_fee_bps_snapshot,platform_fee_satang_snapshot, consent_content_snapshot, total_cost_per_response_satang")
         .eq("survey_id", survey.id)
         .order("version_number", { ascending: false })
         .limit(1)
-        .maybeSingle()
+        .maybeSingle().throwOnError()
     : { data: null };
 
   if (!version) {
     return apiError(ERROR_CODES.NOT_FOUND, 404);
   }
 
-  const { data: sections } = await supabase
+  const { data: sections } = await adminClient
     .from("survey_sections")
     .select("id")
-    .eq("survey_version_id", version.id);
+    .eq("survey_version_id", version.id).throwOnError();
 
   const sectionIds = (sections ?? []).map((s) => s.id as string);
   const { count: questionCount } =
     sectionIds.length > 0
-      ? await supabase
+      ? await adminClient
           .from("questions")
           .select("id", { count: "exact", head: true })
-          .in("section_id", sectionIds)
+          .in("section_id", sectionIds).throwOnError()
       : { count: 0 };
 
-  const { count: aiEthicsCount } = await supabase
+  const { count: aiEthicsCount } = await adminClient
     .from("ai_reviews")
     .select("id", { count: "exact", head: true })
     .eq("survey_version_id", version.id)
-    .eq("review_type", "ethics");
+    .eq("project_id",projectId).eq("is_mock",true).eq("review_type", "ethics").eq("status","COMPLETED").throwOnError();
 
-  const { data: ethicsReview } = await supabase
+  const { data: ethicsReview } = await adminClient
     .from("ethics_reviews")
-    .select("decision, expiry_date")
+    .select("decision, expiry_date, reviewer_id")
     .eq("project_id", projectId)
     .eq("survey_version_id", version.id)
     .order("created_at", { ascending: false })
     .limit(1)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
 
-  const { data: adminReview } = await supabase
+  const { data: adminReview } = await adminClient
     .from("admin_project_reviews")
-    .select("decision")
+    .select("decision, admin_id")
     .eq("project_id", projectId)
     .eq("survey_version_id", version.id)
     .order("created_at", { ascending: false })
     .limit(1)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
 
-  const { data: quotas } = await supabase
+  const { data: quotas } = await adminClient
     .from("quotas")
-    .select("target_count")
-    .eq("survey_version_id", version.id);
+    .select("target_count,label,criteria_json,reserved_count,completed_count")
+    .eq("survey_version_id", version.id).throwOnError();
 
   const totalTargetCount = (quotas ?? []).reduce(
     (sum, q) => sum + Number(q.target_count ?? 0),
     0,
   );
 
-  const { data: closedBetaConfig } = await supabase
+  const { data: closedBetaConfig } = await adminClient
     .from("system_configs")
     .select("value_json")
     .eq("key", "require_admin_review_all_projects")
-    .maybeSingle();
+    .maybeSingle().throwOnError();
 
   const requireAdminReviewAllProjects =
     closedBetaConfig !== null
@@ -133,9 +131,9 @@ export async function POST(
 
   const { data: wallet } = await adminClient
     .from("project_wallets")
-    .select("available_satang")
+    .select("available_satang,reserved_satang")
     .eq("project_id", projectId)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
 
   const walletAvailableSatang = Number(wallet?.available_satang ?? 0);
 
@@ -151,7 +149,7 @@ export async function POST(
       isBlockedInMvp: Boolean(policy.is_blocked_in_mvp),
     },
     requiresEthicsApproval: Boolean(project.requires_ethics_approval),
-    ethicsReviewForCurrentVersion: ethicsReview
+    ethicsReviewForCurrentVersion: ethicsReview && ethicsReview.reviewer_id!==user.id
       ? {
           decision: ethicsReview.decision as "APPROVED" | "NEEDS_REVISION" | "REJECTED",
           expiryDate: (ethicsReview.expiry_date as string | null) ?? null,
@@ -159,7 +157,7 @@ export async function POST(
       : null,
     requireAdminReviewAllProjects,
     isFirstProject: Boolean(project.is_first_project),
-    adminReviewForCurrentVersion: adminReview
+    adminReviewForCurrentVersion: adminReview && adminReview.admin_id!==user.id
       ? {
           decision: adminReview.decision as
             | "APPROVED_FOR_PLATFORM"
@@ -172,49 +170,76 @@ export async function POST(
     walletAvailableSatang,
   });
 
-  if (!gate.canPublish) {
-    return apiError(ERROR_CODES.ETHICS_REVIEW_REQUIRED, 422, {
-      requiredFundingSatang: gate.requiredFundingSatang,
-      blockers: gate.blockers,
-    });
-  }
-
-  if (gate.requiredFundingSatang > 0) {
-    await postLedgerTransaction(adminClient, {
-      idempotencyKey: `reserve:${projectId}:${version.id as string}`,
-      txType: "PROJECT_RESERVE",
-      referenceType: "survey_versions",
-      referenceId: version.id as string,
-      mode: "sandbox",
-      createdBy: user.id,
-      entries: buildProjectReserveEntries(projectId, gate.requiredFundingSatang),
-    });
-  }
-
-  const nowIso = new Date().toISOString();
-  await adminClient
-    .from("survey_versions")
-    .update({ status: "PUBLISHED", is_locked: true, updated_at: nowIso })
-    .eq("id", version.id);
-
-  await adminClient
-    .from("research_projects")
-    .update({ status: "PUBLISHED", published_at: nowIso, updated_at: nowIso })
-    .eq("id", projectId);
-
-  await recordAuditLog({
-    actorId: user.id,
-    actorRole: "user",
-    action: "project.publish",
-    entityType: "research_projects",
-    entityId: projectId,
-    after: { status: "PUBLISHED", surveyVersionId: version.id },
+  const {data: targeting} = await adminClient.from('target_criteria').select('criteria_json')
+    .eq('survey_version_id',version.id).maybeSingle().throwOnError();
+  const parsed = criteriaSchema.safeParse(targeting?.criteria_json ?? {});
+  const supported = parsed.success && (quotas?.length ?? 0) <= 1 &&
+    !quotas?.some(q => Object.keys(q.criteria_json).length);
+  const {data: rows} = await adminClient.from('ethics_documents').select('doc_type,status,expiry_date')
+    .eq('project_id',projectId).eq('approved_version_id',version.id)
+    .order('created_at',{ascending:false}).throwOnError();
+  const documents = (policy.required_doc_types as string[]).map(type => {
+    const row = rows?.find(d => d.doc_type === type);
+    return {type,status: row?.expiry_date && Date.parse(row.expiry_date)<=Date.now() ? 'EXPIRED' : row?.status ?? 'MISSING'};
   });
-
-  return apiSuccess({
-    projectId,
-    surveyVersionId: version.id,
-    status: "PUBLISHED",
-    publishedAt: nowIso,
+  const sandbox = publicationSandbox();
+  const blockers: string[] = gate.blockers.map(b=>b.code);
+  if (documents.some(d=>d.status!=='VERIFIED')) blockers.push('DOCUMENTS');
+  if (!supported) blockers.push('UNSUPPORTED');
+  const locked = version.is_locked || version.status !== 'DRAFT' || !!project.published_at ||
+    !['DRAFT','AI_SCREENING','NEEDS_ETHICS_REVIEW','WAITING_FOR_DOCUMENTS','DOCUMENT_REVIEW','ADMIN_REVIEW','NEEDS_REVISION','FUNDING_REQUIRED','READY_TO_PUBLISH'].includes(project.status);
+  if (locked) blockers.push('LOCKED');
+  if (['ADMIN_REVIEW','DOCUMENT_REVIEW'].includes(project.status)) blockers.push('IN_REVIEW');
+  const ethicsRequired = Boolean(project.requires_ethics_approval || policy.requires_ec_irb);
+  const needsEthics = blockers.some(b=>b.startsWith('ETHICS_') || b==='DOCUMENTS');
+  const review = needsEthics ? 'DOCUMENT_REVIEW' : blockers.includes('ADMIN_REVIEW_REQUIRED') ? 'ADMIN_REVIEW' : null;
+  const canSubmit = !!review && project.status !== review &&
+    documents.every(d=>['VERIFIED','UPLOADED'].includes(d.status)) &&
+    blockers.every(b=>b.startsWith('ETHICS_') || ['DOCUMENTS','ADMIN_REVIEW_REQUIRED','INSUFFICIENT_PROJECT_FUNDING'].includes(b));
+  if (request.method === 'GET') {
+    let storageReady = false;
+    if (sandbox && documents.length) {
+      try {
+        const bucket = await adminClient.storage.getBucket('ethics-docs');
+        storageReady = bucket.data?.public === false;
+      } catch { /* Keep the checklist available without Storage. */ }
+    }
+    const data: Publication = {
+      versionId:version.id, updatedAt:version.updated_at, versionNumber:version.version_number,
+      projectStatus:project.status, locked, sandbox, questionCount:questionCount ?? 0,
+      minutes:version.estimated_minutes, reward:Number(version.reward_satang_snapshot),
+      fee:Number(version.platform_fee_satang_snapshot), bps:version.platform_fee_bps_snapshot,
+      target:totalTargetCount, criteria:parsed.data ?? {}, quotaLabel:quotas?.[0]?.label ?? 'กลุ่มเป้าหมาย',
+      completed:quotas?.reduce((n,q)=>n+q.completed_count,0)??0,versionPublished:version.status==='PUBLISHED',reserved:Number(wallet?.reserved_satang??0),
+      supported, available:walletAvailableSatang, required:gate.requiredFundingSatang,
+      blockers, documents, ethicsRequired, screened:(aiEthicsCount ?? 0)>0, storageReady, canSubmit,
+      settingsFrozen: !!adminReview || !!ethicsReview || !!rows?.length || (aiEthicsCount ?? 0)>0,
+    };
+    const response = apiSuccess(data,200,{mode:'sandbox',isMock:true});
+    response.headers.set('Cache-Control','private, no-store');
+    return response;
+  }
+  if (!sandbox) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED,503);
+  const input = await request.json().catch(()=>null);
+  if (input?.versionId !== version.id || input.updatedAt !== version.updated_at ||
+      input.required !== gate.requiredFundingSatang || !['review','publish'].includes(input.action))
+    return apiError(ERROR_CODES.VALIDATION_FAILED,409);
+  const submit = input.action === 'review';
+  if (submit ? !canSubmit : blockers.length>0)
+    return apiError(ERROR_CODES.ETHICS_REVIEW_REQUIRED,422,{blockers});
+  const status = submit ? review : 'PUBLISHED';
+  const {data,error} = await adminClient.rpc('publish_sandbox_survey',{
+    p_project:projectId,p_actor:user.id,p_version:version.id,p_updated:version.updated_at,
+    p_required:gate.requiredFundingSatang,p_status:status,p_previous:project.status,
   });
+  if (error || data !== status) return apiError(ERROR_CODES.VALIDATION_FAILED,409);
+  await recordAuditLog({actorId:user.id,actorRole:'user',action:submit?'project.submit_review':'project.publish',
+    entityType:'research_projects',entityId:projectId,after:{status,surveyVersionId:version.id,mode:'sandbox'}});
+  return apiSuccess({status},200,{mode:'sandbox',isMock:true});
 }
+
+async function route(request:Request, context:{params:Promise<{id:string}>}) {
+  try { return await handle(request,context); }
+  catch { return apiError(ERROR_CODES.INTERNAL_ERROR,500); }
+}
+export { route as GET, route as POST };

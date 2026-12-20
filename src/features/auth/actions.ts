@@ -1,5 +1,6 @@
 'use server';
 
+import { authCallbackUrl } from '@/lib/routing';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
@@ -41,13 +42,14 @@ export async function registerAction(
   }
 
   const supabase = await createSupabaseServerClient();
+  const next = sanitizeNextPath(formData.get('next'));
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${siteUrl}/dashboard`,
+      emailRedirectTo: authCallbackUrl(siteUrl, next),
       data: { display_name: parsed.data.displayName },
     },
   });
@@ -98,7 +100,7 @@ export async function registerAction(
     };
   }
 
-  redirect('/dashboard');
+  redirect(await resolvePostAuthRoute(data.user.id, next));
 }
 
 export async function loginAction(

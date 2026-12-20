@@ -1,3 +1,7 @@
+import { evaluateSelfDeclaredAgeEligibility } from '@/modules/profiles/completion';
+import { identityNote } from '@/features/identity/status';
+import { MockSession } from './MockSession';
+import { sharedPath } from '@/lib/workspace';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -6,96 +10,56 @@ import { StatusBadge } from '@/components/profile-ui/StatusBadge';
 
 export const dynamic = 'force-dynamic';
 
-export default async function RespondentKycPage() {
+export default async function RespondentKycPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+  const { from } = await searchParams;
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect('/login?next=/respondent/kyc');
 
-  const [{ data: rp }, { data: identity }] = await Promise.all([
+  const [{ data: rp, error: profileError }, { data: identity, error: identityError }] = await Promise.all([
     supabase
       .from('respondent_profiles')
-      .select('birth_year, age_confirmed_18_plus, age_verification_source, is_18_plus_declared')
+      .select('birth_year, age_confirmed_18_plus')
       .eq('user_id', user.id)
       .maybeSingle(),
     supabase
       .from('identity_verifications')
-      .select('provider, environment, status, verified_at, expires_at')
+      .select('status, expires_at')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
   ]);
 
-  const kycConfig = getIdentityProviderStatus();
-  const isAgeConfirmed = Boolean(rp?.age_confirmed_18_plus || rp?.is_18_plus_declared);
-  const isVerified = identity?.status === 'verified';
-
+  const { canStartMock } = getIdentityProviderStatus();
+  const age = evaluateSelfDeclaredAgeEligibility(rp?.birth_year, !!rp?.age_confirmed_18_plus);
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold">การยืนยันตัวตน (KYC &amp; อายุ 18+)</h1>
-        <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-          สถานะการยืนยันอายุและการเชื่อมต่อผู้ให้บริการยืนยันตัวตน (แยกออกจากข้อมูลโปรไฟล์ที่ส่งให้ผู้วิจัย)
-        </p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        {/* 18+ Self-declared Card */}
-        <div className="space-y-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold">เกณฑ์อายุขั้นต่ำ (18+)</h2>
-            <StatusBadge
-              label={isAgeConfirmed ? 'ยืนยันอายุ 18+ แล้ว' : 'ยังไม่ระบุ'}
-              tone={isAgeConfirmed ? 'accent' : 'warning'}
-            />
-          </div>
-          <p className="text-xs leading-relaxed text-[var(--tb-text-secondary)]">
-            {rp?.birth_year
-              ? `ปีเกิดที่ระบุ: ค.ศ. ${rp.birth_year} (แหล่งที่มา: Self-declared)`
-              : 'ยังไม่ได้ระบุปีเกิดในโปรไฟล์การจับคู่'}
-          </p>
-          <div>
-            <Link
-              href="/onboarding/respondent"
-              className="text-xs font-medium text-[var(--tb-brand-accent)] hover:underline"
-            >
-              อัปเดตข้อมูลอายุในโปรไฟล์ →
-            </Link>
-          </div>
-        </div>
-
-        {/* e-KYC Provider Status Card */}
-        <div className="space-y-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold">e-KYC Provider</h2>
-            <StatusBadge
-              label={identity?.status ?? 'unverified'}
-              tone={isVerified ? 'success' : 'warning'}
-            />
-          </div>
-          <p className="text-sm font-medium">{kycConfig.labelTh}</p>
-          <p className="text-xs leading-relaxed text-[var(--tb-text-secondary)]">
-            {kycConfig.descriptionTh}
-          </p>
-          {identity?.verified_at && (
-            <p className="text-xs text-[var(--tb-text-secondary)]">
-              ยืนยันเมื่อ: {new Date(identity.verified_at).toLocaleDateString('th-TH')}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Privacy Notice */}
-      <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-        <h2 className="text-sm font-semibold">หลักการแยกตัวตน (Identity Vault Separation)</h2>
-        <ul className="mt-2 space-y-1.5 text-xs text-[var(--tb-text-secondary)]">
-          <li>• ระบบไม่รับและไม่เก็บเลขบัตรประชาชนหรือภาพถ่ายบัตรประชาชนดิบผ่านแบบฟอร์มทั่วไป</li>
-          <li>• เก็บเฉพาะสถานะการยืนยันและเลขอ้างอิงที่แฮชแล้วใน schema แยกเฉพาะของระบบ</li>
-          <li>• ผู้วิจัยจะเห็นเฉพาะ Pseudonymous ID และข้อมูลลักษณะประชากรเท่านั้น</li>
-        </ul>
-      </div>
+    <div className="space-y-5">
+      <h1>อายุและการยืนยันตัวตน</h1>
+      <p>ก่อนเปิดให้ตอบ เราต้องตรวจเกณฑ์อายุ 18 ปีขึ้นไป และลดการตอบแบบสอบถามชุดเดิมซ้ำโดยคนเดียวกัน</p>
+      <section className="td-panel space-y-3">
+        <h2>1. อายุที่คุณแจ้งเอง</h2>
+        {profileError ? <p role="alert">อ่านข้อมูลอายุไม่ได้ กรุณาโหลดหน้าใหม่</p> : (
+          <>
+            <StatusBadge label={age.eligible ? 'แจ้งอายุ 18+ ด้วยตนเอง' :
+              age.estimatedAge !== null && age.estimatedAge < age.minimumAge ? 'ยังไม่ถึงเกณฑ์อายุ' : 'ข้อมูลอายุยังไม่ครบ'} />
+            <p className="td-muted">ปีเกิดและคำรับรองของคุณใช้ตรวจอายุเบื้องต้นเท่านั้น ยังไม่ผ่านการตรวจจากผู้ให้บริการ</p>
+            <Link href={sharedPath('/onboarding', from)} className="td-link">ตรวจข้อมูลอายุในโปรไฟล์ →</Link>
+          </>
+        )}
+      </section>
+      <section className="td-panel space-y-3">
+        <h2>2. ยืนยันตัวตนผ่านผู้ให้บริการ (e-KYC)</h2>
+        <StatusBadge label="ยังไม่เปิดให้ยืนยันจริง" tone="warning" />
+        <p>ระบบนี้ใช้ Mock เท่านั้น อย่ากรอกเลขบัตรประชาชนหรือส่งรูปบัตร</p>
+        {identityError ? <p role="alert">อ่านสถานะเดิมไม่ได้ กรุณาโหลดหน้าใหม่</p> :
+          <p className="td-muted">{identityNote(identity)}</p>}
+        {canStartMock ? <MockSession /> : <p>ยังไม่เปิดให้ทดลองสร้างเซสชันในสภาพแวดล้อมนี้</p>}
+      </section>
+      <p className="td-muted">ขณะนี้ยังส่งคำตอบผ่านเว็บหรือรับเงินจริงไม่ได้ ผลทดลองไม่ปลดล็อกสิทธิ์</p>
+      <Link className="td-primary" href="/surveys">ดูรายการแบบสอบถาม</Link>
     </div>
   );
 }

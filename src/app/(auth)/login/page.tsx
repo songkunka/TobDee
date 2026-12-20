@@ -34,6 +34,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
       <main className="my-auto w-full max-w-[440px] py-8">
         <section className="w-full td-panel">
+          {params.reason === 'callback_failed' && (
+            <p role="alert" className="mb-4">ยืนยันการเข้าสู่ระบบไม่ได้ ลองเข้าสู่ระบบอีกครั้งในเบราว์เซอร์ที่ใช้สมัคร</p>
+          )}
+          {(nextPath === '/my-surveys/create' || nextPath === '/surveys') && (
+            <p className="td-muted mb-4 text-center">
+              {nextPath === '/surveys' ? 'เข้าสู่ระบบเพื่อดูรายการแบบสอบถาม' : 'เข้าสู่ระบบเพื่อสร้างโครงการเก็บข้อมูล'}
+            </p>
+          )}
           <LoginForm
             nextPath={nextPath}
             configReason={params.reason}

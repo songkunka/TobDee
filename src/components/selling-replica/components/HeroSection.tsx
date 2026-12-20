@@ -14,20 +14,20 @@ export function HeroSection() {
           </h1>
           <p className="tb-intro">
             ตอบดีเป็นตัวกลางเชื่อมคนตอบแบบสอบถามกับคนที่อยากเก็บข้อมูล
-            คุณอาจได้รับรางวัลตามเงื่อนไขของแต่ละแบบสอบถาม
+            เลือกดูหัวข้อที่สนใจ หรือสร้างโครงการเพื่อสำรวจความคิดเห็นด้วยบัญชีเดียว
           </p>
           <div className="tb-choices">
-            <Link className="tb-action" href="/login">
-              อยากตอบแบบสอบถาม <ArrowRightIcon size={20} />
+            <Link className="tb-action" href="/login?next=/surveys">
+              ตอบแบบสอบถาม <ArrowRightIcon size={20} />
             </Link>
-            <a className="tb-action tb-secondary" href="#collect">อยากเก็บข้อมูล</a>
+            <Link className="tb-action tb-secondary" href="/login?next=/my-surveys/create">เก็บข้อมูล</Link>
           </div>
           <p className="tb-notice">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
               <circle cx="10" cy="10" r="8" />
               <path d="M10 9v5m0-9v2" />
             </svg>
-            ขณะนี้อยู่ในช่วงทดสอบ ยังไม่มีการจ่ายเงินจริง
+            ช่วงทดลอง (Sandbox) ดูรายละเอียดได้ แต่ยังส่งคำตอบผ่านเว็บไม่ได้ รางวัลเป็นยอดทดลอง ไม่มีการจ่ายหรือถอนเงินจริง
           </p>
         </div>
         <Image className="tb-illustration" src={respondent} alt="" priority />

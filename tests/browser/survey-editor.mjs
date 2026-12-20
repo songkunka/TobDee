@@ -1,0 +1,221 @@
+// Standalone editor test. Render actual components with intercepted API responses.
+// node tests/browser/survey-editor.mjs (requires the existing local Chrome installation)
+import { build } from 'esbuild';
+import { chromium, expect } from '@playwright/test';
+import assert from 'node:assert/strict';
+
+const bundle = await build({
+  stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
+    import {createRoot} from 'react-dom/client';
+    import {CreatorOnboardingGate} from './src/components/surveys/CreatorOnboardingGate';
+    import {ManageSurveyProjectClient} from './src/components/surveys/ManageSurveyProjectClient';
+    import {SurveyEditor} from './src/components/surveys/SurveyEditor';
+    import './src/components/profile-ui/workspace.css';
+    createRoot(document.querySelector('main')).render(
+      location.pathname.endsWith('/create') ? <CreatorOnboardingGate initialHasSeenOnboarding /> :
+      location.pathname.endsWith('/edit') ? <SurveyEditor accountId="owner" projectId="project"/> :
+      <ManageSurveyProjectClient projectId="project" initialProject={{title:'Test',status:'DRAFT'}} />
+    );
+  ` },
+  plugins: [{ name: 'local', setup(b) {
+    b.onResolve({filter: /^next[/](link|navigation)$/}, args => ({path: args.path, namespace: 'test'}));
+    b.onLoad({filter: /.*/, namespace: 'test'}, () => ({
+      contents: "export default 'a'; export const useRouter=()=>({push:href=>location.assign(href)})",
+    }));
+  }}],
+  bundle: true, jsx: 'automatic', write: false, outdir: 'out',
+  define: { 'process.env.NODE_ENV': '"production"' },
+});
+const css = bundle.outputFiles.find(f => f.path.endsWith('.css')).text;
+const js = bundle.outputFiles.find(f => f.path.endsWith('.js')).text;
+const browser = await chromium.launch({ channel: 'chrome' });
+try {
+  for (const width of [1280, 375, 320]) {
+    const page = await browser.newPage({ viewport: { width, height: 812 } });
+    page.setDefaultTimeout(4500);
+    page.on('dialog', d => d.accept());
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const initial = {
+      title: 'ทดสอบ', version: null,
+      draft: { consent_version:'1.0', consent_content_snapshot:'', estimated_minutes:5,
+        sections:[{title:'คำถาม',description:'',sort_order:0,questions:[]}] },
+    };
+    let record = initial;
+    let writes = 0;
+    let failure = '';
+    let denied = false;
+    const url = 'http://localhost/my-surveys/project/edit';
+    const api = 'http://localhost/api/v1/my-surveys/project/survey';
+    const state={versionId:'v1',versionNumber:1,updatedAt:'rev1',supported:true,projectStatus:'DRAFT',
+      sandbox:true,questionCount:4,minutes:5,reward:2000,fee:700,bps:3500,target:0,criteria:{},quotaLabel:'Group',
+      available:0,reserved:0,required:0,documents:[],screened:false};
+    let approved=false;
+    await page.route('**/*', async route => {
+      const req = route.request();
+      if (req.url() === 'http://localhost/api/v1/my-surveys' && req.method()==='POST') {
+        assert.equal(req.postDataJSON().title, 'Project');
+        return route.fulfill({json:{ok:true,data:{project:{id:'project'}}}});
+      }
+      if ([url,'http://localhost/my-surveys/project','http://localhost/my-surveys/create'].includes(req.url())) return route.fulfill({contentType: 'text/html', body:
+        '<!DOCTYPE html><meta charset=utf-8><meta name="viewport" content="width=device-width"><style>' +
+        '*{box-sizing:border-box}body,p,h1,h2,h3,fieldset{margin:0}fieldset{padding:0;border:0;min-width:0}body{padding:12px}button{font:inherit}.min-w-0{min-width:0}.sr-only{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}' +
+        css + '</style><main class="td-work"></main><script>' + js + '</script>'});
+      const path=req.url().split('/').pop();
+      if(['targeting','publish','topup','ai-review'].includes(path)){
+        if(req.method()!=='GET'){
+          const input=req.postDataJSON();
+          if(path==='targeting'){
+            assert.equal(input.quotas[0].target_count,3);
+            assert.equal(input.rewardSatang,1000);
+            assert.equal(input.criteria_json.gender,'female');
+            Object.assign(state,{target:3,reward:1000,fee:350,required:4050,criteria:input.criteria_json,updatedAt:'rev2'});
+          }else if(path==='ai-review'){
+            assert.equal(input.reviewType,'ethics');
+            state.screened=true;
+          }else if(path==='topup'){
+            assert.equal(input.amount_satang,4050);
+            assert.ok(req.headers()['idempotency-key']);
+            state.available=4050;
+          }else if(input.action==='review'){
+            state.projectStatus='ADMIN_REVIEW';
+          }else{
+            assert.ok(approved && state.screened && state.available===4050);
+            assert.equal(input.updatedAt,'rev2');
+            Object.assign(state,{projectStatus:'PUBLISHED',versionPublished:true,locked:true,available:0,reserved:4050});
+          }
+        }
+        const blockers=[!state.target&&'MISSING_QUOTA',!state.screened&&'MISSING_AI_ETHICS_SCREENING',
+          !approved&&'ADMIN_REVIEW_REQUIRED',state.available<state.required&&'INSUFFICIENT_PROJECT_FUNDING'].filter(Boolean);
+        return route.fulfill({json:{ok:true,data:{...state,blockers,canSubmit:state.screened&&state.projectStatus==='DRAFT'}}});
+      }
+      if (req.url() !== api) { errors.push('Unexpected network request'); return route.abort(); }
+      if (denied) return route.fulfill({status:404,json:{ok:false,error:{code:'ERR_NOT_FOUND'}}});
+      if (req.method() === 'GET') return route.fulfill({json:{ok:true,data:record}});
+      assert.equal(req.method(),'PUT');
+      writes++;
+      if (failure) return route.fulfill({status:503,json:{ok:false,error:{code:failure}}});
+      const {base, ...draft} = req.postDataJSON();
+      assert.equal(base?.id,record.version?.id);
+      assert.equal(base?.updated_at,record.version?.updated_at);
+      const version = {id:'91d0a9c8-ca26-4a40-a9d5-ff909e11900f',version_number:1,
+        updated_at:new Date().toISOString(),is_locked:false,status:'DRAFT'};
+      record = {title:initial.title,version,draft};
+      return route.fulfill({json:{ok:true,data:{surveyVersionId:version.id,updatedAt:version.updated_at,versionNumber:1,createdNewVersion:!base}}});
+    });
+    const button = name => page.getByRole('button', {name, exact:true});
+    const field = name => page.getByLabel(name,{exact:true});
+    const text = i => page.getByRole('textbox',{name:'คำถามที่ '+i,exact:true});
+    async function add(i, label, type) {
+      await button('＋ เพิ่มคำถาม').press('Enter');
+      await expect(text(i)).toBeFocused();
+      await text(i).fill(label);
+      await field('ประเภทคำถามที่ '+i).selectOption(type);
+    }
+    async function fits() {
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    }
+
+    await page.goto('http://localhost/my-surveys/create');
+    await page.getByLabel(/ชื่อแบบสอบถาม/).fill('Project');
+    await page.getByLabel(/วัตถุประสงค์/).fill('Example objective');
+    await page.getByRole('button',{name:/สร้างโครงการและเขียนคำถาม/}).click();
+    await expect(page).toHaveURL(url);
+    await page.getByRole('link',{name:/กลับไปที่โครงการ/}).click();
+    await page.getByRole('link',{name:/สร้างหรือแก้ไขแบบสอบถาม/}).click();
+    await expect(page).toHaveURL(url);
+    await page.getByText(/เวลาและความยินยอม/).click();
+    await field('ข้อความขอความยินยอมก่อนเริ่มตอบ').fill('Test consent');
+    await add(1,'First','short_text');
+    await add(2,'Choose','single_choice');
+    const option = (n,i) => field('ตัวเลือกที่ '+n+' ของคำถามที่ '+i);
+    await option(1,2).fill('A');
+    await option(2,2).fill('B');
+    await button('+ เพิ่มตัวเลือก').click();
+    await option(3,2).fill('C');
+    await button('เลื่อนตัวเลือกที่ 3 ของคำถามที่ 2ขึ้น').press('Enter');
+    await button('ลบตัวเลือกที่ 3 ของคำถามที่ 2').click();
+    await expect(option(2,2)).toHaveValue('C');
+    await page.getByRole('checkbox',{name:'บังคับตอบ'}).nth(1).check();
+    await button('เลื่อนคำถามที่ 2ขึ้น').press('Enter');
+    await expect(text(1)).toHaveValue('Choose');
+    await add(3,'More','multiple_choice');
+    await option(1,3).fill('Red');
+    await option(2,3).fill('Blue');
+    await add(4,'Comments','long_text');
+    await add(5,'Delete me','short_text');
+    await button('ลบคำถามที่ 5').click();
+    await fits();
+    await button('พรีวิวมุมผู้ตอบ').click();
+    await button('ทดลองตรวจคำตอบ').click();
+    await expect(page.getByText('กรุณาตรวจคำตอบข้อนี้')).toBeVisible();
+    await field('A').check();
+    await field('Red').check();
+    await field('Blue').check();
+    await field('Comments').fill('preview only');
+    await expect(page.getByText(/ตอบครบแล้ว/)).toBeVisible();
+    await fits();
+    assert.equal(writes,0);
+    await button('กลับไปแก้ไข').click();
+    await button('บันทึกร่าง').click();
+    await expect(page.getByText('บันทึกร่างแล้ว')).toBeVisible();
+    const saved = record.draft.sections[0].questions;
+    assert.deepEqual(saved.map(q=>q.text),['Choose','First','More','Comments']);
+    assert.deepEqual(saved.map(q=>q.sort_order),[0,1,2,3]);
+    assert.deepEqual(saved[0].options.map(o=>o.label),['A','C']);
+    assert.equal(saved[0].is_required,true);
+    assert.ok(!JSON.stringify(record).includes('preview only'));
+
+    await page.reload();
+    await expect(text(4)).toHaveValue('Comments');
+    await text(4).fill('Edited');
+    failure = 'ERR_BACKEND_NOT_CONFIGURED';
+    await button('บันทึกร่าง').click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(text(4)).toHaveValue('Edited');
+    assert.equal(record.draft.sections[0].questions[3].text,'Comments');
+    await button('เก็บสำเนาในแท็บนี้').click();
+    await page.reload();
+    await button('เปิดสำเนาในแท็บ').click();
+    await expect(text(4)).toHaveValue('Edited');
+    failure = '';
+    await button('บันทึกร่าง').click();
+    await expect(page.getByText('บันทึกร่างแล้ว')).toBeVisible();
+    await page.reload();
+    await expect(text(4)).toHaveValue('Edited');
+    await page.getByRole('link',{name:/กลับไปที่โครงการ/}).click();
+    await expect(button('เผยแพร่ใน Sandbox')).toBeDisabled();
+    await fits();
+    await page.getByLabel(/จำนวนผู้ตอบ/).fill('3');
+    await page.getByLabel(/รางวัลจำลองต่อคน/).fill('10');
+    await page.getByRole('combobox',{name:/เพศ/}).selectOption('female');
+    await button('บันทึกการตั้งค่า').press('Enter');
+    await expect(button('เติมงบจำลอง 40.50 บาท')).toBeEnabled();
+    await page.reload();
+    await expect(page.getByLabel(/จำนวนผู้ตอบ/)).toHaveValue('3');
+    await button('ตรวจความเสี่ยง (Mock)').click();
+    await button('ส่งให้ผู้ตรวจพิจารณา').click();
+    await expect(page.getByText('รอผู้ดูแลตรวจโครงการ')).toBeVisible();
+    await expect(button('เผยแพร่ใน Sandbox')).toBeDisabled();
+    approved=true;
+    state.projectStatus='FUNDING_REQUIRED';
+    await button('ตรวจสถานะล่าสุด').click();
+    await button('เติมงบจำลอง 40.50 บาท').click();
+    await field('ตรวจเงื่อนไขและงบจำลองแล้ว').check();
+    await button('เผยแพร่ใน Sandbox').press('Enter');
+    await expect(page.getByText('เผยแพร่ใน Sandbox แล้ว',{exact:true})).toBeVisible();
+    await fits();
+    await page.reload();
+    await expect(page.getByText(/โครงการเผยแพร่แล้ว/)).toBeVisible();
+    await page.goto(url);
+    denied = true;
+    await page.reload();
+    await expect(page.getByRole('alert')).toContainText('ไม่มีสิทธิ์');
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    assert.deepEqual(errors,[]);
+    await page.close();
+    console.log('Editor passed',width);
+  }
+} finally {
+  await browser.close();
+}

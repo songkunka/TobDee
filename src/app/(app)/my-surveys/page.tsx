@@ -34,7 +34,7 @@ export default async function MySurveysPage() {
         <div>
           <h1 className="text-xl font-bold">แบบสอบถามของฉัน</h1>
           <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-            สร้างและจัดการโครงการวิจัย แบบสอบถาม กลุ่มเป้าหมาย AI Checker และติดตามผลเก็บข้อมูลได้จากบัญชีเดียว
+            เปิดโครงการเพื่อเขียนคำถาม จัดลำดับ และดูตัวอย่างก่อนเผยแพร่
           </p>
         </div>
         <Link
@@ -49,7 +49,7 @@ export default async function MySurveysPage() {
         <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-8 text-center">
           <p className="text-sm font-medium">คุณยังไม่ได้สร้างแบบสอบถามในบัญชีนี้</p>
           <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            ใช้บัญชี TobDee เดิมของคุณสร้างแบบสอบถาม กำหนดกลุ่มเป้าหมาย และตรวจสอบคุณภาพด้วย AI ได้ทันที
+            ตั้งชื่อโครงการแล้วเริ่มเขียนคำถามได้เลย
           </p>
           <Link
             href="/my-surveys/create"

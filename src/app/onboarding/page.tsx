@@ -1,14 +1,18 @@
 'use client';
 
+import { sharedPath, areaOf } from '@/lib/workspace';
+import { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { onboardingTarget } from '@/lib/routing';
 import Link from 'next/link';
 import { OnboardingShell } from '@/components/profile-ui/OnboardingShell';
 import { LoadError, Loading } from '@/components/profile-ui/WorkspaceUI';
 import { changedFields, useProfileEditor } from '@/components/profile-ui/useProfileEditor';
-import { Choice, Multiple, FormActions } from '@/components/profile-ui/ProfileFields';
+import { Choice, Province, Multiple, FormActions } from '@/components/profile-ui/ProfileFields';
 import { evaluateSelfDeclaredAgeEligibility } from '@/modules/profiles/completion';
 import {
   EDUCATION_OPTIONS, GENDER_OPTIONS, INCOME_RANGE_OPTIONS, INTEREST_OPTIONS,
-  OCCUPATION_OPTIONS, PROVINCE_OPTIONS, REGION_OPTIONS,
+  OCCUPATION_OPTIONS, REGION_OPTIONS,
 } from '@/modules/profiles/options';
 
 interface Profile {
@@ -32,14 +36,22 @@ const empty: Profile = {
 };
 
 export default function RespondentOnboardingPage() {
-  const { draft, original, ageLocked, change, failed, saving, loading, error, setError, save } =
+  return <Suspense fallback={<Loading />}><OnboardingForm /></Suspense>;
+}
+
+function OnboardingForm() {
+  const params = useSearchParams();
+  const from = params.get('from');
+  const profile = sharedPath('/profile', from);
+  const next = onboardingTarget(params.get('next'));
+  const { draft, original, yearSuggestion, ageLocked, change, failed, saving, loading, error, setError, save } =
     useProfileEditor(empty);
   const completed = !!original?.onboarding_completed_at;
-  const destination = completed ? '/profile' : '/dashboard';
+  const destination = next ?? (completed || areaOf(from) ? profile : '/dashboard');
 
   function submit() {
     const age = evaluateSelfDeclaredAgeEligibility(draft.birth_year, draft.age_confirmed_18_plus);
-    if (!age.eligible) {
+    if (!age.eligible && !ageLocked) {
       setError('กรุณาตรวจปีเกิด ค.ศ. และยืนยันว่ามีอายุอย่างน้อย ' + age.minimumAge + ' ปี');
       return;
     }
@@ -59,16 +71,22 @@ export default function RespondentOnboardingPage() {
       patch.birth_year = draft.birth_year;
       patch.age_confirmed_18_plus = draft.age_confirmed_18_plus;
     }
-    void save({ ...patch, ...(!completed && { onboarding_completed: true }) }, destination);
+    void save({ ...patch, ...(!completed && age.eligible && { onboarding_completed: true }) }, destination);
   }
 
   return (
-    <OnboardingShell rightAction={<Link className="td-link" href="/dashboard">หน้าแรก</Link>}>
+    <OnboardingShell rightAction={<Link className="td-link" href={destination}>ย้อนกลับ</Link>}>
       {loading ? <Loading /> : failed ? <LoadError label="โปรไฟล์" /> : (
         <form className="td-form space-y-5" onSubmit={e => { e.preventDefault(); submit(); }}>
           <h1>{completed ? 'แก้ไข' : 'ตั้งค่า'}โปรไฟล์ผู้ตอบ</h1>
           <fieldset disabled={saving || ageLocked} className="td-panel space-y-4">
-            <h2>ข้อมูลอายุที่จำเป็นก่อนตอบ</h2>
+            <h2>อายุ · จำเป็นก่อนตอบ</h2>
+            <p className="td-muted">ใช้ปีเกิดและคำยืนยันของคุณเพื่อตรวจเกณฑ์ 18 ปีขึ้นไป ไม่ต้องกรอกวันเกิด เลขบัตร หรือส่งรูปบัตร</p>
+            {yearSuggestion && !ageLocked && !original?.birth_year && !draft.birth_year && (
+              <button type="button" className="td-outline" onClick={() => change({ birth_year: yearSuggestion })}>
+                ยินยอมให้เติมเฉพาะปีเกิดที่ผู้ให้บริการยืนยัน เพื่อตรวจแก้ก่อนบันทึก
+              </button>
+            )}
             <label className="td-field">ปีเกิด (ค.ศ.)
               <input type="number" inputMode="numeric" min={1900} max={new Date().getUTCFullYear()}
                 value={draft.birth_year ?? ''} required
@@ -82,33 +100,43 @@ export default function RespondentOnboardingPage() {
             <p className="td-muted">{ageLocked ? 'ข้อมูลอายุถูกล็อกตามสถานะยืนยันตัวตนของบัญชี' : 'คุณเป็นผู้ยืนยันอายุเอง ยังไม่เปิด e-KYC จริง'}</p>
           </fieldset>
           <fieldset className="space-y-4" disabled={saving}>
-            <legend>ข้อมูลสำหรับจับคู่ (ไม่บังคับ)</legend>
+            <legend>ข้อมูลเลือกตอบ · ข้ามได้ทั้งหมด</legend>
+            <p className="td-muted">ข้อมูลเหล่านี้อาจช่วยจับคู่กับแบบสอบถามในอนาคต แก้ไขได้ในโปรไฟล์ เว้นว่างไว้คือยังไม่ตอบ เลือก “ไม่ประสงค์ระบุ” เพื่อบันทึกว่าขอไม่ตอบ แตะตัวเลือกซ้ำเพื่อยกเลิก</p>
             <details className="td-panel" open={completed || !!original?.display_alias}>
-              <summary className="font-semibold">นามแฝงและข้อมูลทั่วไป</summary>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="td-field">นามแฝง
+              <summary className="font-semibold">ชื่อแสดง เพศ และพื้นที่</summary>
+              <div className="space-y-5">
+                <label className="td-field">ชื่อแสดงในโปรไฟล์ (ใช้นามแฝงได้)
+                  <span className="td-muted">หากยังไม่ตั้ง จะใช้ชื่อบัญชี ไม่ต้องกรอกชื่อจริง</span>
                   <input maxLength={60} value={draft.display_alias ?? ''}
                     onChange={e => change({ display_alias: e.target.value })} />
                 </label>
+                <p className="td-muted">เพศใช้สำหรับแบบสอบถามที่กำหนดกลุ่มผู้ตอบตามเพศ คุณเลือกเองได้</p>
                 <Choice label="เพศ" options={GENDER_OPTIONS} value={draft.gender} onChange={v => change({ gender: v || null })} />
-                <Choice label="ภูมิภาค" options={REGION_OPTIONS} value={draft.region} onChange={v => change({ region: v || null })} />
-                <Choice label="จังหวัด" options={PROVINCE_OPTIONS} value={draft.province} onChange={v => change({ province: v || null })} />
-                <Choice label="ระดับการศึกษา" options={EDUCATION_OPTIONS} value={draft.education_level} onChange={v => change({ education_level: v || null })} />
+                <Province value={draft.province} onChange={v => change({ province: v || null })} />
+                <Choice label="ภูมิภาค (เลือกได้หากไม่สะดวกบอกจังหวัด)" options={REGION_OPTIONS} value={draft.region} onChange={v => change({ region: v || null })} />
+              </div>
+            </details>
+            <details className="td-panel">
+              <summary className="font-semibold">การศึกษาและรายได้</summary>
+              <div className="space-y-6">
+                <p className="td-muted">ใช้แยกกลุ่มตามการศึกษาและกำลังซื้อ เลือกเพียงช่วงรายได้ ไม่ต้องระบุยอดจริง</p>
+                <Choice label="ระดับการศึกษาสูงสุด" options={EDUCATION_OPTIONS} value={draft.education_level} onChange={v => change({ education_level: v || null })} />
                 <Choice label="ช่วงรายได้ต่อเดือน" options={INCOME_RANGE_OPTIONS} value={draft.income_range} onChange={v => change({ income_range: v || null })} />
               </div>
             </details>
             <details className="td-panel">
               <summary className="font-semibold">อาชีพและความสนใจ</summary>
               <div className="space-y-6">
-                <Multiple label="อาชีพ" options={OCCUPATION_OPTIONS} values={draft.occupations}
+                <p className="td-muted">เลือกได้หลายข้อเพื่อบอกลักษณะงานและหัวข้อที่สนใจ หากเลือก “ไม่ประสงค์ระบุ” จะแทนที่คำตอบในข้อนั้น</p>
+                <Multiple label="อาชีพหรือสถานะ (สูงสุด 5 ข้อ)" options={OCCUPATION_OPTIONS} values={draft.occupations}
                   limit={5} onChange={occupations => change({ occupations })} />
                 <Multiple label="ความสนใจ" options={INTEREST_OPTIONS} values={draft.interests}
-                  limit={10} onChange={interests => change({ interests })} />
+                  limit={20} onChange={interests => change({ interests })} />
               </div>
             </details>
           </fieldset>
           <FormActions saving={saving} error={error} cancel={destination}
-            label={completed ? 'บันทึกการแก้ไข' : 'บันทึกและไปหน้าแรก'} />
+            label={next === '/my-surveys/create' ? 'บันทึกและไปสร้างโครงการ' : next === '/surveys' ? 'บันทึกและดูแบบสอบถาม' : areaOf(from) ? 'บันทึกและกลับโปรไฟล์' : completed ? 'บันทึกการแก้ไข' : 'บันทึกและไปหน้าแรก'} />
         </form>
       )}
     </OnboardingShell>
