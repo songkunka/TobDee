@@ -98,7 +98,7 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
       <a className="td-skip" href="#workspace">ข้ามไปเนื้อหาหลัก</a>
       <header className="td-bar">
         <div className="td-width">
-          <Link href={homes[area]} aria-label="หน้าแรก ตอบดี TobDee"><TobDeeWordmark /></Link>
+          <Link href={homes[area]}><TobDeeWordmark /><span className="sr-only">หน้าแรก</span></Link>
           <div className="td-account">
             <span className="td-wide truncate">{displayName}</span>
             <nav className="td-switch" aria-label="สลับพื้นที่">

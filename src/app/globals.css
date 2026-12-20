@@ -34,13 +34,13 @@
   --tb-surface: #ffffff;
   --tb-surface-subtle: #f1f1f1;
   --tb-text-primary: #171717;
-  --tb-text-secondary: #737373;
+  --tb-text-secondary: #555e59;
   --tb-border: #e7e7e7;
   --tb-control-selected: #171717;
   --tb-control-selected-text: #ffffff;
   --tb-brand-accent: #176b60;
-  --tb-success: #16834a;
-  --tb-warning: #a96a13;
+  --tb-success: #116738;
+  --tb-warning: #854e08;
   --tb-danger: #c43d3d;
 }
 
@@ -62,6 +62,7 @@
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
+  summary:focus-visible,
   textarea:focus-visible {
     outline: 3px solid #106551;
     outline-offset: 2px;
@@ -324,4 +325,15 @@
   .td-sidebar-bottom {
     display: none;
   }
+}
+
+nav[aria-label="ข้อกำหนดและนโยบาย"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: .25em;
+}
+nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }

@@ -27,10 +27,10 @@ export function HeroSection() {
               <circle cx="10" cy="10" r="8" />
               <path d="M10 9v5m0-9v2" />
             </svg>
-            ช่วงทดลอง (Sandbox) ดูรายละเอียดได้ แต่ยังส่งคำตอบผ่านเว็บไม่ได้ รางวัลเป็นยอดทดลอง ไม่มีการจ่ายหรือถอนเงินจริง
+            ช่วงทดลอง (Sandbox) ดูรายละเอียดได้ การส่งคำตอบจำกัดเฉพาะการทดสอบ รางวัลเป็นยอดทดลอง ไม่มีการจ่ายหรือถอนเงินจริง
           </p>
         </div>
-        <Image className="tb-illustration" src={respondent} alt="" priority />
+        <Image className="tb-illustration" src={respondent} alt="ภาพประกอบผู้ตอบแบบสอบถามผ่านโทรศัพท์มือถือ" priority />
       </div>
     </section>
   );

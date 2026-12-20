@@ -23,14 +23,10 @@ export async function GET(request: Request) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error && data.user) {
-      const displayName =
-        typeof data.user.user_metadata?.full_name === 'string' &&
-        data.user.user_metadata.full_name.trim().length >= 2
-          ? data.user.user_metadata.full_name.trim()
-          : typeof data.user.user_metadata?.display_name === 'string' &&
-              data.user.user_metadata.display_name.trim().length >= 2
-            ? data.user.user_metadata.display_name.trim()
-            : (data.user.email?.split('@')[0] ?? 'ผู้ใช้งาน');
+      // A successful OAuth or confirmation callback is not evidence of consent.
+      const alias = data.user.user_metadata?.display_name;
+      const displayName = typeof alias === 'string' && alias.trim().length >= 2
+        ? alias.trim() : 'ผู้ใช้งาน';
 
       const { data: existingUser } = await supabase
         .from('users')
@@ -39,14 +35,9 @@ export async function GET(request: Request) {
         .maybeSingle();
 
       if (!existingUser && runtimePolicy().accountWrites) {
-        const now = new Date().toISOString();
         await supabase.from('users').insert({
           id: data.user.id,
           display_name: displayName.slice(0, 100),
-          accepted_terms_version: 'v1.0',
-          accepted_terms_at: now,
-          acknowledged_privacy_version: 'v1.0',
-          acknowledged_privacy_at: now,
         });
       }
 

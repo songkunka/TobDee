@@ -209,6 +209,7 @@ function Editor({ source, url, backupKey }: { source: EditorData; url: string; b
                   </label>
                 </div>
                 <label className="td-field">ข้อความขอความยินยอมก่อนเริ่มตอบ
+                  <span className="td-muted">ระบุผู้เก็บข้อมูล ช่องทางติดต่อ วัตถุประสงค์ ผู้รับ ระยะเวลาเก็บ และวิธีถอนตัว หลีกเลี่ยงคำถามที่ระบุตัวตนหรือขอข้อมูลอ่อนไหว ใช้ข้อมูลจำลองเท่านั้น</span>
                   <textarea rows={4} maxLength={10000} value={draft.consent_content_snapshot}
                     onChange={e => change({ consent_content_snapshot: e.target.value })} />
                 </label>

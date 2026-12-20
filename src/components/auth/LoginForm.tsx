@@ -33,9 +33,7 @@ export function LoginForm({
 
   // Register extra fields
   const [regName, setRegName] = useState('');
-  const [acceptTerms, setAcceptTerms] = useState(true);
-  const [acknowledgePrivacy, setAcknowledgePrivacy] = useState(true);
-  const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [googleReview, setGoogleReview] = useState(false);
 
   const [socialNotice, setSocialNotice] = useState<string | null>(null);
   const [oauthPending, setOauthPending] = useState(false);
@@ -109,7 +107,8 @@ export function LoginForm({
           <button
             type="button"
             disabled={oauthPending}
-            onClick={handleGoogleOAuth}
+            aria-expanded={googleReview}
+            onClick={() => setGoogleReview(open => !open)}
             className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-[#e6efeb] px-4 text-sm font-medium text-[#1d2b26] transition hover:bg-[#e5e5e5] disabled:opacity-60"
           >
             <svg width="16" height="16" viewBox="0 0 488 512" fill="currentColor" aria-hidden="true">
@@ -119,11 +118,22 @@ export function LoginForm({
               {oauthPending ? 'กำลังเชื่อมต่อไป Google...' : 'เข้าสู่ระบบด้วย Google'}
             </span>
           </button>
+          {googleReview && (
+            <form className="space-y-3 rounded-xl border border-[#70847b] p-4 text-sm"
+              onSubmit={event => { event.preventDefault(); void handleGoogleOAuth(); }}>
+              <p>Google จะให้คุณเลือกบัญชีและตรวจข้อมูลที่แชร์กับตอบดี ระบบอาจสร้างบัญชีใหม่เมื่อใช้ครั้งแรก</p>
+              <AccountChecks />
+              <button type="submit" disabled={oauthPending} className="td-primary w-full">
+                {oauthPending ? 'กำลังเชื่อมต่อ…' : 'ดำเนินการต่อด้วย Google'}
+              </button>
+            </form>
+          )}
 
           <button
             type="button"
             onClick={() => {
               setSocialNotice(null);
+              setGoogleReview(false);
               setStep('credentials');
             }}
             className="td-primary w-full"
@@ -281,16 +291,17 @@ export function LoginForm({
           )}
 
           <label className="block text-sm font-medium text-[#374151]">
-            <span className="mb-1.5 block">ชื่อที่แสดง (อย่างน้อย 2 ตัวอักษร)</span>
+            <span className="mb-1.5 block">ชื่อที่แสดง (ใช้นามแฝงได้ 2–100 ตัวอักษร)</span>
             <input
               type="text"
               name="displayName"
               required
               minLength={2}
-              autoComplete="name"
+              autoComplete="nickname"
+              maxLength={100}
               value={regName}
               onChange={(e) => setRegName(e.target.value)}
-              placeholder="เช่น สมชาย ใจดี"
+              placeholder="เช่น ใบชา"
               className="h-11 w-full rounded-xl border border-[#70847b] bg-white px-3.5 text-sm text-[#1d2b26] focus:border-[#147a63]"
             />
           </label>
@@ -324,52 +335,7 @@ export function LoginForm({
             />
           </label>
 
-          <div className="space-y-2 pt-1 text-sm text-[#4b5563]">
-            <label className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                name="acceptTerms"
-                required
-                checked={acceptTerms}
-                onChange={(e) => setAcceptTerms(e.target.checked)}
-                className="mt-0.5 rounded border-[#70847b]"
-              />
-              <span>
-                ยอมรับ{' '}
-                <Link href="/terms" className="font-medium text-[#1d2b26] underline">
-                  ข้อกำหนดการใช้บริการ
-                </Link>
-              </span>
-            </label>
-
-            <label className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                name="acknowledgePrivacy"
-                required
-                checked={acknowledgePrivacy}
-                onChange={(e) => setAcknowledgePrivacy(e.target.checked)}
-                className="mt-0.5 rounded border-[#70847b]"
-              />
-              <span>
-                รับทราบ{' '}
-                <Link href="/privacy" className="font-medium text-[#1d2b26] underline">
-                  นโยบายความเป็นส่วนตัว (PDPA)
-                </Link>
-              </span>
-            </label>
-
-            <label className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                name="marketingOptIn"
-                checked={marketingOptIn}
-                onChange={(e) => setMarketingOptIn(e.target.checked)}
-                className="mt-0.5 rounded border-[#70847b]"
-              />
-              <span>รับข่าวสารและแบบสอบถามแนะนำทางอีเมล (ไม่บังคับ)</span>
-            </label>
-          </div>
+          <AccountChecks />
 
           <div className="space-y-2.5 pt-1">
             <button
@@ -397,5 +363,28 @@ export function LoginForm({
         </button>
       )}
     </div>
+  );
+}
+
+function AccountChecks() {
+  return (
+    <fieldset className="space-y-2 text-sm text-[#394f46]">
+      <legend className="font-semibold">โปรดอ่านและเลือกทั้งสองข้อเพื่อดำเนินการต่อ</legend>
+      {[
+        ['acceptTerms', 'ฉันยอมรับข้อกำหนดการใช้บริการ', '/terms', 'อ่านข้อกำหนด'],
+        ['acknowledgePrivacy', 'ฉันรับทราบประกาศความเป็นส่วนตัว', '/privacy', 'อ่านประกาศ'],
+      ].map(([name, label, href, action]) => (
+        <div key={name}>
+          <label className="flex min-h-9 items-center gap-3">
+            <input type="checkbox" name={name} required className="size-5 shrink-0 accent-[#106551]" />
+            {label}
+          </label>
+          <Link href={href} target="_blank" rel="noopener noreferrer"
+            className="ml-8 inline-block py-1 font-medium text-[#105846] underline">
+            {action} (เปิดแท็บใหม่)
+          </Link>
+        </div>
+      ))}
+    </fieldset>
   );
 }

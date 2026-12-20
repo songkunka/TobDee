@@ -1,77 +1,35 @@
-import Link from 'next/link';
-import { PublicNav } from '@/components/layout/PublicNav';
-import { PublicFooter } from '@/components/layout/PublicFooter';
-import { StatusBadge } from '@/components/ui/StatusBadge';
-import { getAuthenticatedContext, resolvePostAuthRoute } from '@/features/auth/service';
+import { PolicyPage } from '@/components/layout/PolicyPage';
 
-export const dynamic = 'force-dynamic';
+export const metadata = { title: 'ข้อกำหนดการใช้บริการ | ตอบดี (TobDee)' };
 
-export default async function TermsPage() {
-  const ctx = await getAuthenticatedContext();
-  const appHome = ctx ? await resolvePostAuthRoute(ctx.userId) : null;
-
+export default function Page() {
   return (
-    <div className="min-h-screen bg-[var(--ci-cream)]">
-      <PublicNav
-        mode="auth"
-        logoHref={appHome ?? '/'}
-        secondaryHref={appHome ?? '/'}
-        secondaryLabel={appHome ? 'กลับเข้าสู่แอป' : 'กลับหน้าแรก'}
-      />
-
-      <main className="mx-auto max-w-[820px] px-5 py-10">
-        <article className="ci-card space-y-6 p-6 sm:p-10">
-          <div>
-            <StatusBadge tone="peach">เอกสารข้อกำหนด · เวอร์ชัน v1.0</StatusBadge>
-            <h1 className="mt-3 text-2xl font-bold text-[var(--ci-ink)] sm:text-3xl">
-              ข้อกำหนดการใช้งานแพลตฟอร์มตอบดี (Terms of Service)
-            </h1>
-            <p className="mt-1 text-xs text-[var(--ci-muted)]">
-              มีผลบังคับใช้: เวอร์ชัน v1.0 · บันทึกการยอมรับแยกต่างหากจากประกาศความเป็นส่วนตัว
-            </p>
-          </div>
-
-          <section className="space-y-2 text-sm text-[var(--ci-ink)]">
-            <h2 className="text-lg font-bold">1. คุณสมบัติของผู้ใช้งาน</h2>
-            <p className="text-[var(--ci-muted)]">
-              ผู้ใช้งานต้องมีอายุ 18 ปีบริบูรณ์ขึ้นไป และต้องให้ข้อมูลบัญชีที่เป็นความจริง
-              ห้ามสร้างหลายบัญชีเพื่อบิดเบือนผลการวิจัยหรือรับสิทธิ์ซ้ำซ้อน
-            </p>
-          </section>
-
-          <section className="space-y-2 text-sm text-[var(--ci-ink)]">
-            <h2 className="text-lg font-bold">2. ความรับผิดชอบของผู้วิจัยและผู้ตอบ</h2>
-            <p className="text-[var(--ci-muted)]">
-              ผู้วิจัยต้องไม่เก็บข้อมูลส่วนบุคคลที่ระบุตัวตนโดยไม่จำเป็น และต้องผ่านเกณฑ์จริยธรรมที่กำหนดก่อนเผยแพร่
-              ส่วนผู้ตอบต้องตอบคำถามด้วยความสุจริตตามประสบการณ์จริง
-            </p>
-          </section>
-
-          <section className="space-y-2 text-sm text-[var(--ci-ink)]">
-            <h2 className="text-lg font-bold">3. การยืนยันตัวตนและค่าตอบแทน</h2>
-            <p className="text-[var(--ci-muted)]">
-              การรับงานที่มีค่าตอบแทนเป็นเงินจริงและการถอนเงินจะเปิดใช้งานเมื่อระบบเชื่อมต่อผู้ให้บริการยืนยันตัวตนและชำระเงินที่ได้รับอนุญาตตามกฎหมายแล้วเท่านั้น
-            </p>
-          </section>
-
-          <div className="flex flex-wrap gap-3 border-t border-[var(--ci-line)] pt-5">
-            {appHome ? (
-              <Link href={appHome} className="btn-primary">
-                กลับเข้าสู่แอป
-              </Link>
-            ) : (
-              <Link href="/login" className="btn-primary">
-                ไปหน้าเข้าสู่ระบบ / สมัครสมาชิก
-              </Link>
-            )}
-            <Link href="/privacy" className="btn-outline">
-              อ่านประกาศความเป็นส่วนตัว
-            </Link>
-          </div>
-        </article>
-      </main>
-
-      {!appHome && <PublicFooter />}
-    </div>
+    <PolicyPage
+      title="ข้อกำหนดการใช้บริการ"
+      summary="ตอบดี (TobDee) เป็นพื้นที่ทดลองสำหรับผู้ตอบแบบสอบถามและผู้เก็บข้อมูล ใช้บัญชีเดียวสลับพื้นที่ได้ ความสามารถบางอย่างขึ้นกับสิทธิ์และความพร้อมของระบบ"
+      sections={[
+        [
+          'บัญชีและคุณสมบัติ',
+          'ผู้ใช้ต้องมีอายุอย่างน้อย 18 ปี ให้ข้อมูลที่ถูกต้องและรักษาความปลอดภัยของบัญชี หากต้องได้รับอนุญาตจากผู้แทนโดยชอบธรรม ให้ขออนุญาตก่อนใช้บริการ เกณฑ์อายุของเว็บไซต์ไม่ได้แทนการตรวจความสามารถตามกฎหมาย',
+        ],
+        [
+          'เมื่อเป็นผู้ตอบ',
+          'อ่านเงื่อนไขของโครงการก่อนเลือกเข้าร่วม คุณปฏิเสธได้ ห้ามตอบงานของตนเอง ตอบซ้ำข้ามบัญชีหรือข้ามรุ่น หรือใช้ระบบอัตโนมัติสร้างคำตอบ ใช้ร่างเดิมเมื่อกลับมาต่อ การถอนหรือหมดเวลาอาจทำให้กลับมาตอบชุดนั้นอีกไม่ได้',
+        ],
+        [
+          'เมื่อเป็นผู้เก็บข้อมูล',
+          'แจ้งวัตถุประสงค์ ข้อมูลที่จำเป็น ผู้รับ ระยะเวลาเก็บ วิธีถอนตัวและช่องทางติดต่อก่อนเก็บข้อมูล ตรวจสิทธิ์ในเนื้อหาและการอนุมัติด้านจริยธรรมที่เกี่ยวข้อง ห้ามใช้ข้อมูลจริงที่อ่อนไหวในระบบทดลอง ห้ามพยายามระบุตัวผู้ตอบหรือเผยแพร่ข้อมูลเกินขอบเขตที่แจ้งไว้',
+          'คุณต้องมีสิทธิ์ใช้คำถาม รูป และเอกสารที่อัปโหลด และอนุญาตให้ตอบดีจัดเก็บและแสดงเนื้อหาเท่าที่จำเป็นต่อการให้บริการ การเปิดโครงการไม่ได้รับประกันจำนวนผู้ตอบ คุณภาพผลลัพธ์ หรือการรับรองจริยธรรม',
+        ],
+        [
+          'ข้อจำกัดและการระงับ',
+          'ระบบอาจจำกัดงานหรือบัญชีเพื่อความปลอดภัย ป้องกันการทุจริต หรือเมื่อพบการละเมิดสิทธิ์ หากมีช่องทางอุทธรณ์ในประวัติ ให้ตรวจเหตุผลและกำหนดเวลาของรายการนั้น การทดสอบยืนยันตัวตนไม่มีผลเป็น e-KYC จริง',
+        ],
+        [
+          'ค่าใช้จ่ายและสิทธิของคุณ',
+          'ไม่มีบริการรับชำระ ฝาก ถอน หรือจ่ายรางวัลเงินจริงในรุ่นนี้ ตัวเลขงบประมาณ ค่าธรรมเนียม และยอด Sandbox ใช้เพื่อทดลองเท่านั้น โปรดอ่านนโยบายคืนเงินเพิ่มเติม ข้อกำหนดนี้ไม่ตัดสิทธิตามกฎหมายไทยที่ใช้บังคับ',
+        ],
+      ]}
+    />
   );
 }

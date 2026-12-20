@@ -56,7 +56,7 @@ export default async function RespondentKycPage({ searchParams }: { searchParams
           <p className="td-muted">{identityNote(identity)}</p>}
         {canStartMock ? <MockSession /> : <p>ยังไม่เปิดให้ทดลองสร้างเซสชันในสภาพแวดล้อมนี้</p>}
       </section>
-      <p className="td-muted">ขณะนี้ยังส่งคำตอบผ่านเว็บหรือรับเงินจริงไม่ได้ ผลทดลองไม่ปลดล็อกสิทธิ์</p>
+      <p className="td-muted">การส่งคำตอบจำกัดเฉพาะการทดสอบและไม่มีการจ่ายเงินจริง ผลทดลองไม่ปลดล็อกสิทธิ์</p>
       <Link className="td-primary" href="/surveys">ดูรายการแบบสอบถาม</Link>
     </div>
   );

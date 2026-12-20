@@ -78,7 +78,7 @@ export function RegisterForm() {
           <span>
             ฉันยอมรับ{' '}
             <Link href="/terms" className="font-semibold text-[#111827] underline">
-              ข้อกำหนดการใช้งาน (v1.0)
+              ข้อกำหนดการใช้งาน
             </Link>{' '}
             <span className="text-[var(--status-error-text)]">*</span>
           </span>
@@ -94,20 +94,13 @@ export function RegisterForm() {
           <span>
             ฉันรับทราบ{' '}
             <Link href="/privacy" className="font-semibold text-[#111827] underline">
-              ประกาศความเป็นส่วนตัว (PDPA v1.0)
+              ประกาศความเป็นส่วนตัว
             </Link>{' '}
             <span className="text-[var(--status-error-text)]">*</span>
           </span>
         </label>
 
-        <label className="flex items-start gap-2.5 text-[#6b7280]">
-          <input
-            type="checkbox"
-            name="marketingOptIn"
-            className="mt-0.5 h-4 w-4 accent-[#111827]"
-          />
-          <span>ยินยอมรับข่าวสารและแบบสอบถามแนะนำเพิ่มเติม (ไม่บังคับ)</span>
-        </label>
+
       </div>
 
       <button type="submit" disabled={isPending} className="btn-pill-dark w-full">

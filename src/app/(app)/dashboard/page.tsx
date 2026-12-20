@@ -193,7 +193,7 @@ export default async function DashboardPage() {
           <p className="mt-2 text-2xl font-bold">
             {(availableSatang / 100).toFixed(2)} <span className="text-sm font-normal">THB</span>
           </p>
-          <p className="mt-1 text-xs text-[var(--tb-brand-accent)]">ดูและถอนเงิน →</p>
+          <p className="mt-1 text-xs text-[var(--tb-brand-accent)]">ดูยอดทดลอง →</p>
         </Link>
 
         <Link
@@ -203,7 +203,7 @@ export default async function DashboardPage() {
           <p className="text-xs text-[var(--tb-text-secondary)]">แบบสอบถามที่เปิดรับ</p>
           <p className="mt-2 text-2xl font-bold">{openSurveys.length}</p>
           <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            พร้อมให้คุณเข้าร่วมตอนนี้
+            ตรวจเงื่อนไขก่อนเข้าร่วม
           </p>
         </Link>
 

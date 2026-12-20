@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { PolicyLinks } from '@/components/layout/PolicyLinks';
 import { EnvStatusBanner } from '@/components/brand/EnvStatusBanner';
 import { AppBand } from './components/AppBand';
 import { HeroSection } from './components/HeroSection';
@@ -32,10 +32,7 @@ export function SellingLanding() {
       <footer className="tb-footer">
         <div className="tb-container flex flex-wrap items-center justify-between gap-x-6">
           <a href="#top" className="font-bold">ตอบดี (TobDee) ↑</a>
-          <div className="flex flex-wrap gap-x-6">
-            <Link href="/terms">ข้อกำหนดการใช้บริการ</Link>
-            <Link href="/privacy">ประกาศความเป็นส่วนตัว</Link>
-          </div>
+          <PolicyLinks />
         </div>
       </footer>
     </div>

@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/profile-ui/WorkspaceUI';
 import { redirect } from 'next/navigation';
 import { getVerifiedViewer } from '@/features/auth/service';
 import {
@@ -12,12 +13,13 @@ export default async function RespondentPrivacyPage() {
   if (!ctx) redirect('/login?next=/privacy-settings');
 
   const { supabase } = ctx;
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('erasure_requests')
     .select('id, status, created_at')
     .eq('user_id', ctx.userId)
     .order('created_at', { ascending: false });
 
+  if (error) return <LoadError label="ประวัติคำขอ" />;
   const initialRequests: ErasureRequestItem[] = data ?? [];
 
   return <PrivacySettingsClient initialRequests={initialRequests} />;

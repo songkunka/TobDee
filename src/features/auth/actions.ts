@@ -1,5 +1,6 @@
 'use server';
 
+import { noticeVersion } from '@/lib/legal';
 import { authCallbackUrl } from '@/lib/routing';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -24,7 +25,7 @@ export async function registerAction(
   if (!isSupabaseConfigured()) {
     return {
       error:
-        'ยังไม่ได้ตั้งค่า Supabase (NEXT_PUBLIC_SUPABASE_URL / ANON_KEY) กรุณาตั้งค่า .env.local ก่อนสมัครสมาชิกจริง',
+        'ระบบบัญชียังไม่พร้อมให้บริการ กรุณาลองใหม่ภายหลัง',
     };
   }
 
@@ -38,7 +39,6 @@ export async function registerAction(
     password: formData.get('password'),
     acceptTerms: formData.get('acceptTerms') === 'on',
     acknowledgePrivacy: formData.get('acknowledgePrivacy') === 'on',
-    marketingOptIn: formData.get('marketingOptIn') === 'on',
   });
 
   if (!parsed.success) {
@@ -70,17 +70,16 @@ export async function registerAction(
 
   const now = new Date().toISOString();
   await Promise.all([
-    supabase.from('users').upsert({
+    data.session && supabase.from('users').upsert({
       id: data.user.id,
       display_name: parsed.data.displayName,
-      accepted_terms_version: 'v1.0',
+      accepted_terms_version: noticeVersion,
       accepted_terms_at: now,
-      acknowledged_privacy_version: 'v1.0',
+      acknowledged_privacy_version: noticeVersion,
       acknowledged_privacy_at: now,
-      marketing_opt_in: parsed.data.marketingOptIn,
       has_seen_creator_onboarding: false,
     }),
-    supabase.from('respondent_profiles').upsert(
+    data.session && supabase.from('respondent_profiles').upsert(
       { user_id: data.user.id },
       { onConflict: 'user_id' },
     ),
@@ -91,8 +90,8 @@ export async function registerAction(
       resourceId: data.user.id,
       outcome: 'success',
       metadata: {
-        terms_version: 'v1.0',
-        privacy_version: 'v1.0',
+        terms_version: noticeVersion,
+        privacy_version: noticeVersion,
         email_confirmed: Boolean(data.session),
       },
     }),
@@ -114,7 +113,7 @@ export async function loginAction(
   if (!isSupabaseConfigured()) {
     return {
       error:
-        'ยังไม่ได้ตั้งค่า Supabase (NEXT_PUBLIC_SUPABASE_URL / ANON_KEY) กรุณาตั้งค่า .env.local ก่อนเข้าสู่ระบบจริง',
+        'ระบบบัญชียังไม่พร้อมให้บริการ กรุณาลองใหม่ภายหลัง',
     };
   }
 
@@ -169,15 +168,10 @@ export async function loginAction(
   ]);
 
   if (!existingUser && runtimePolicy().accountWrites) {
-    const now = new Date().toISOString();
     await Promise.all([
       supabase.from('users').insert({
         id: data.user.id,
         display_name: displayName,
-        accepted_terms_version: 'v1.0',
-        accepted_terms_at: now,
-        acknowledged_privacy_version: 'v1.0',
-        acknowledged_privacy_at: now,
         has_seen_creator_onboarding: false,
       }),
       supabase.from('respondent_profiles').upsert(

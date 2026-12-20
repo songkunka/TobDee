@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { LoadError } from '@/components/profile-ui/WorkspaceUI';
 import { redirect } from 'next/navigation';
 import { getVerifiedViewer } from '@/features/auth/service';
@@ -49,13 +50,16 @@ export default async function UnifiedWalletPage() {
   if (balance === null || history.error) return <LoadError label="กระเป๋าเงิน" />;
 
   return (
-    <WalletClient
-      initialWallet={{
-        currency: 'THB',
-        availableSatang: balance,
-        withdrawals: history.data ?? [],
-        note: 'sandbox_balance_not_real_money',
-      }}
-    />
+    <div className="space-y-4">
+      <WalletClient
+        initialWallet={{
+          currency: 'THB',
+          availableSatang: balance,
+          withdrawals: history.data ?? [],
+          note: 'sandbox_balance_not_real_money',
+        }}
+      />
+      <Link href="/refund" className="td-link">ยอดทดลองและนโยบายการคืนเงิน</Link>
+    </div>
   );
 }

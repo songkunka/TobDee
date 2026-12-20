@@ -92,7 +92,7 @@ const TABS: ShowcaseTab[] = [
     subtitle:
       'แยกสภาพแวดล้อมการพัฒนา (Local / Sandbox / Production) และบันทึกประวัติการยอมรับข้อกำหนดแยกเวอร์ชันชัดเจน',
     highlights: [
-      'แยกการยอมรับ Terms (v1.0) และ Privacy Notice (PDPA v1.0)',
+      'แยกการยอมรับข้อกำหนดและการรับทราบประกาศความเป็นส่วนตัว',
       'บังคับ Production Guard ห้ามใช้โหมด Sandbox บน Production',
       'บันทึก Audit Log ฝั่ง Server โดยไม่เก็บ PII หรือ Secret',
     ],

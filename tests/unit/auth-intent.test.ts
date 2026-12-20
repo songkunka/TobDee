@@ -103,3 +103,26 @@ it('preserves password login but skips registration and app provisioning on an u
   expect(auth.signUp).not.toHaveBeenCalled();
   expect(insert).not.toHaveBeenCalled();
 });
+
+it.each(['acceptTerms', 'acknowledgePrivacy'])('rejects missing %s before sign-up', async field => {
+  const data = form('/surveys');
+  data.delete(field);
+  expect((await registerAction(undefined, data)).error).toBeTruthy();
+  expect(auth.signUp).not.toHaveBeenCalled();
+});
+
+it('does not infer consent or copy the email prefix on a Google callback', async () => {
+  existing.mockResolvedValue({ data: null });
+  const url = new URL(authCallbackUrl('https://example.org', '/surveys'));
+  url.searchParams.set('code', 'test');
+  await GET(new Request(url));
+  expect(insert).toHaveBeenCalledWith({ id: user.id, display_name: 'ผู้ใช้งาน' });
+});
+
+it('does not invent consent on first password login', async () => {
+  existing.mockResolvedValue({ data: null });
+  auth.signInWithPassword.mockResolvedValue({ data: { user } });
+  await expect(loginAction(undefined, form('/surveys'))).rejects.toThrow('redirect /surveys');
+  expect(insert.mock.calls[0][0]).not.toHaveProperty('accepted_terms_at');
+  expect(insert.mock.calls[0][0]).not.toHaveProperty('acknowledged_privacy_at');
+});

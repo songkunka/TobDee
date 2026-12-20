@@ -8,7 +8,7 @@ test.describe('Phase 0-1 SSR, Responsive & Route Protection', () => {
       await page.goto('/');
       await expect(page).toHaveTitle(/ตอบดี.*TobDee/);
       await expect(page.getByRole('heading', { level: 1 })).toContainText('ตอบแบบสอบถาม');
-      await expect(page.getByRole('link', { name: 'หน้าแรก ตอบดี TobDee' })).toBeVisible();
+      await expect(page.getByRole('link', { name: /TobDee\s*ตอบดี\s*หน้าแรก/ })).toBeVisible();
       await expect(page.getByText(/ไม่มีการจ่ายหรือถอนเงินจริง/)).toBeVisible();
       await expect(page.getByText(/ยังไม่ได้เปิดให้ยืนยันตัวตนด้วยบัตรประชาชน/)).toBeVisible();
 

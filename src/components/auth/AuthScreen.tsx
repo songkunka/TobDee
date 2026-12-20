@@ -1,3 +1,4 @@
+import { PolicyLinks } from '@/components/layout/PolicyLinks';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { TobDeeWordmark } from '@/components/selling-replica/components/Icons';
@@ -21,8 +22,8 @@ export async function AuthScreen({ params }: {
   return (
     <div className="td-work td-login flex flex-col items-center px-4 py-8">
       <header className="flex w-full justify-center pt-1">
-        <Link href="/" aria-label="หน้าแรก ตอบดี TobDee" className="inline-flex items-center">
-          <TobDeeWordmark />
+        <Link href="/" className="inline-flex items-center">
+          <TobDeeWordmark /><span className="sr-only">หน้าแรก</span>
         </Link>
       </header>
 
@@ -44,6 +45,7 @@ export async function AuthScreen({ params }: {
           />
         </section>
       </main>
+      <footer className="text-[#394f46]"><PolicyLinks /></footer>
     </div>
   );
 }

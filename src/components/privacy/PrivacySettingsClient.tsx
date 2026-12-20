@@ -1,5 +1,6 @@
 "use client";
 
+import { PolicyLinks } from "@/components/layout/PolicyLinks";
 import React, { useState } from "react";
 import { StatusBadge } from "@/components/profile-ui/StatusBadge";
 import { apiRequest } from "@/lib/api/client";
@@ -17,24 +18,27 @@ interface PrivacySettingsClientProps {
 export function PrivacySettingsClient({
   initialRequests,
 }: PrivacySettingsClientProps) {
+  const [confirmed, setConfirmed] = useState(false);
   const [erasureMessage, setErasureMessage] = useState<string | null>(null);
   const [erasureLoading, setErasureLoading] = useState(false);
   const [requests, setRequests] = useState<ErasureRequestItem[]>(initialRequests);
 
   const handleRequestErasure = async () => {
+    if (!confirmed || erasureLoading) return;
     setErasureLoading(true);
     setErasureMessage(null);
     const res = await apiRequest<{ request: ErasureRequestItem }>(
       "/api/v1/privacy/erasure-requests",
       {
         method: "POST",
-        body: JSON.stringify({ notes: "Submitted from respondent privacy page" }),
+        body: JSON.stringify({}),
       },
     );
     setErasureLoading(false);
 
     if (res.ok) {
-      setErasureMessage("บันทึกคำขอลบข้อมูล (PDPA) เรียบร้อยแล้ว");
+      setConfirmed(false);
+      setErasureMessage("รับคำขอแล้ว ข้อมูลยังไม่ได้ถูกลบ โปรดตรวจสถานะด้านล่าง");
       if (res.data?.request) {
         setRequests((prev) => [res.data.request, ...prev]);
       }
@@ -53,35 +57,39 @@ export function PrivacySettingsClient({
       <div>
         <h1 className="text-xl font-bold">ความเป็นส่วนตัว &amp; PDPA</h1>
         <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-          ตอบดีออกแบบระบบให้แยกข้อมูลส่วนตัวออกจากคำตอบแบบสอบถามตั้งแต่ต้น (Privacy by Design)
+          ตรวจคำขอของคุณและอ่านนโยบายก่อนตัดสินใจ
         </p>
       </div>
 
       <div className="space-y-4 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
         <div className="space-y-2 text-sm text-[var(--tb-text-secondary)]">
           <p className="font-semibold text-[var(--tb-text-primary)]">
-            นโยบายการลบข้อมูล 3 ระดับ (PDPA Right to Erasure)
+            ก่อนขอลบข้อมูลและปิดบัญชี
           </p>
-          <p>• Tier 1: ลบ Identity Vault และข้อมูลส่วนบุคคลที่ระบุตัวตนได้ทันทีเมื่อปิดคำขอ</p>
-          <p>• Tier 2: ตัดความเชื่อมโยง Pseudonym ID จากคำตอบแบบสอบถามอย่างถาวร</p>
-          <p>• Tier 3: เก็บเฉพาะข้อมูลบัญชีการเงินขั้นต่ำที่กฎหมายกำหนดเป็นระยะเวลาจำกัด</p>
+          <p>ระบบจะตรวจคำตอบที่รอตรวจ ข้อโต้แย้ง และรายการค้าง การส่งคำขอไม่ได้ลบข้อมูลทันที เมื่อปิดบัญชีคุณอาจเข้าถึงงานและร่างเดิมไม่ได้ บันทึกที่จำเป็นต่อการตรวจสอบหรือปฏิบัติตามกฎหมายอาจยังคงอยู่</p>
+          <label className="flex items-start gap-3 py-2">
+            <input type="checkbox" checked={confirmed} disabled={erasureLoading}
+              onChange={e => setConfirmed(e.target.checked)} className="mt-0.5 size-5 shrink-0" />
+            ฉันเข้าใจผลกระทบและต้องการส่งคำขอลบข้อมูลบัญชีนี้
+          </label>
         </div>
 
         <div className="border-t border-[var(--tb-border)] pt-4">
           <button
             type="button"
-            disabled={erasureLoading}
+            disabled={!confirmed || erasureLoading}
             onClick={handleRequestErasure}
             className="rounded-xl border border-[var(--tb-danger)] px-4 py-2 text-xs font-medium text-[var(--tb-danger)] transition hover:bg-[var(--tb-danger)]/5 disabled:opacity-50"
           >
-            {erasureLoading ? "กำลังส่งคำขอ..." : "ส่งคำขอลบข้อมูล / ลบบัญชี"}
+            {erasureLoading ? "กำลังส่งคำขอ..." : "ส่งคำขอลบข้อมูลบัญชี"}
           </button>
           {erasureMessage && (
-            <p className="mt-2 text-xs text-[var(--tb-text-secondary)]">{erasureMessage}</p>
+            <p role="status" className="mt-2 text-xs text-[var(--tb-text-secondary)]">{erasureMessage}</p>
           )}
         </div>
       </div>
 
+      <PolicyLinks />
       {requests.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-sm font-semibold">ประวัติคำขอลบข้อมูล</h2>

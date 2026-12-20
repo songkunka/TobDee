@@ -41,7 +41,7 @@ export function WalletClient({ initialWallet }: WalletClientProps) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-          <p className="text-xs text-[var(--tb-text-secondary)]">ยอดคงเหลือพร้อมถอน</p>
+          <p className="text-xs text-[var(--tb-text-secondary)]">ยอดทดลอง (ถอนไม่ได้)</p>
           <p className="mt-2 text-3xl font-bold">{`${availableBaht} ฿`}</p>
           <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
             ไม่ใช่เงินจริง — ยังไม่เชื่อมต่อระบบโอนเงิน PromptPay / ธนาคารจริง
@@ -52,7 +52,7 @@ export function WalletClient({ initialWallet }: WalletClientProps) {
           <p className="text-xs text-[var(--tb-text-secondary)]">สถานะช่องทางรับเงิน</p>
           <p className="mt-2 text-base font-semibold">ยังไม่เปิดรับโอนจริง (Not Configured)</p>
           <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            เมื่อเชื่อมต่อ Payment Gateway และผ่าน e-KYC แล้ว จึงจะกดถอนเงินจริงได้
+            ยังไม่กำหนดวันเปิดบริการถอนเงินจริง
           </p>
         </div>
       </div>
