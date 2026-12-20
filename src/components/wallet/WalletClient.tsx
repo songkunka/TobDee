@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { StatusBadge } from "@/components/profile-ui/StatusBadge";
 
 export interface WalletWithdrawalItem {

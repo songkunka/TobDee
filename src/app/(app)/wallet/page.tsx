@@ -1,65 +1,59 @@
-import { redirect } from 'next/navigation';
-import { getAuthUser } from '@/features/auth/service';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { createSupabaseAdminClient } from '@/lib/supabase/v1';
 import { LoadError } from '@/components/profile-ui/WorkspaceUI';
+import { redirect } from 'next/navigation';
+import { getVerifiedViewer } from '@/features/auth/service';
+import { createSupabaseAdminClient } from '@/lib/supabase/v1';
 import { WalletClient } from '@/components/wallet/WalletClient';
 
 export const dynamic = 'force-dynamic';
 
 export default async function UnifiedWalletPage() {
-  const user = await getAuthUser();
-  if (!user) redirect('/login?next=/wallet');
+  const ctx = await getVerifiedViewer();
+  if (!ctx) redirect('/login?next=/wallet');
 
-  const supabase = await createSupabaseServerClient();
+  const { supabase, userId } = ctx;
   const adminClient = createSupabaseAdminClient();
 
-  let availableSatang = 0;
+  async function readBalance() {
+    if (!adminClient) return 0;
+    const { data: account, error } = await adminClient
+      .from('ledger_accounts')
+      .select('id')
+      .eq('account_type', 'respondent_available')
+      .eq('owner_type', 'user')
+      .eq('owner_id', userId)
+      .maybeSingle();
+    if (error) return null;
+    if (!account) return 0;
 
-  const [withdrawalsRes, accountRes] = await Promise.all([
+    const entries = await adminClient
+      .from('ledger_entries')
+      .select('direction, amount_satang')
+      .eq('account_id', account.id);
+    if (entries.error) return null;
+    return entries.data.reduce((sum, entry) => {
+      const amount = Number(entry.amount_satang ?? 0);
+      return sum + (entry.direction === 'CREDIT' ? amount : -amount);
+    }, 0);
+  }
+
+  const [balance, history] = await Promise.all([
+    readBalance(),
     supabase
       .from('withdrawal_requests')
       .select('id, amount_satang, fee_satang, status, created_at')
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(20),
-    adminClient
-      ? adminClient
-          .from('ledger_accounts')
-          .select('id')
-          .eq('account_type', 'respondent_available')
-          .eq('owner_type', 'user')
-          .eq('owner_id', user.id)
-          .maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
   ]);
 
-  if (withdrawalsRes.error || accountRes.error) {
-    return <LoadError label="ข้อมูลรางวัล" />;
-  }
-
-  if (adminClient && accountRes.data) {
-    const entriesRes = await adminClient
-      .from('ledger_entries')
-      .select('direction, amount_satang')
-      .eq('account_id', accountRes.data.id);
-
-    if (entriesRes.error) {
-      return <LoadError label="ข้อมูลรางวัล" />;
-    }
-
-    for (const entry of entriesRes.data ?? []) {
-      const amt = Number(entry.amount_satang ?? 0);
-      availableSatang += entry.direction === 'CREDIT' ? amt : -amt;
-    }
-  }
+  if (balance === null || history.error) return <LoadError label="กระเป๋าเงิน" />;
 
   return (
     <WalletClient
       initialWallet={{
         currency: 'THB',
-        availableSatang,
-        withdrawals: withdrawalsRes.data ?? [],
+        availableSatang: balance,
+        withdrawals: history.data ?? [],
         note: 'sandbox_balance_not_real_money',
       }}
     />

@@ -1,12 +1,11 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 
-const ResponseForm = dynamic(
-  () => import('./ResponseForm').then((mod) => mod.ResponseForm),
-  { loading: () => <p className="td-muted mt-4">กำลังโหลดแบบฟอร์มทดลอง…</p> },
-);
+const ResponseForm = dynamic(() => import('./ResponseForm').then(module => module.ResponseForm), {
+  loading: () => <p role="status">กำลังโหลดแบบตอบ…</p>,
+});
 
 interface Survey {
   id: string;
@@ -29,10 +28,10 @@ function localTime(value: string) {
 
 export function SurveyList({ items }: { items: Survey[] }) {
   const [query, setQuery] = useState('');
-  const [openedIds, setOpenedIds] = useState<Record<string, true>>({});
-  const matches = items.filter(item =>
+  const term = query.toLowerCase().trim();
+  const matches = !term ? items : items.filter(item =>
     [item.title, item.description, item.category].join(' ').toLowerCase()
-      .includes(query.toLowerCase().trim())
+      .includes(term)
   );
   return (
     <>
@@ -41,36 +40,36 @@ export function SurveyList({ items }: { items: Survey[] }) {
         <input type="search" value={query} onChange={e => setQuery(e.target.value)} />
       </label>
       <p role="status" className="td-muted">{matches.length ? 'พบ ' + matches.length + ' รายการ' : 'ไม่พบแบบสอบถาม ลองใช้คำค้นอื่น'}</p>
-      {matches.map(item => (
-        <details
-          className="td-panel"
-          key={item.id}
-          onToggle={(e) => {
-            if (e.currentTarget.open && !openedIds[item.id]) {
-              setOpenedIds((prev) => (prev[item.id] ? prev : { ...prev, [item.id]: true }));
-            }
-          }}
-        >
-          <summary className="font-semibold">{item.title}{item.own && " · ของคุณ (ตอบเองไม่ได้)"}</summary>
-          <p className="whitespace-pre-line">{item.description || 'ยังไม่มีคำอธิบายเพิ่มเติม'}</p>
-          <p className="td-muted mt-2">
-            {item.category}
-            {item.minutes != null ? ' · ประมาณ ' + item.minutes + ' นาที' : ' · ยังไม่ระบุเวลา'}
-            {item.reward != null && ' · รางวัลทดลอง ' + (item.reward / 100).toFixed(2) + ' บาท'}
-          </p>
-          <div className="mt-4 space-y-2">
-            {item.starts && <p>เริ่ม {localTime(item.starts)} น. (ไทย)</p>}
-            <p>{item.ends ? 'สิ้นสุด ' + localTime(item.ends) + ' น. (ไทย)' : 'ยังไม่ระบุวันสิ้นสุด'}</p>
-            <h3>เงื่อนไขและความยินยอม {item.consentVersion}</h3>
-            <p className="whitespace-pre-wrap">{item.consent.trim() || 'ยังไม่มีรายละเอียดความยินยอม จึงเริ่มไม่ได้'}</p>
-            <p>กติกาการตอบครั้งเดียวใช้กับแบบสอบถามทั้งชุด แม้มีการเปลี่ยนเวอร์ชัน เจ้าของตอบโครงการตนเองไม่ได้</p>
-          </div>
-          {item.trial && !item.own && openedIds[item.id] && (
-            <ResponseForm survey={item.trial.id} version={item.trial.version}
-              consentVersion={item.consentVersion} consent={item.consent} />
-          )}
-        </details>
-      ))}
+      {matches.map(item => <SurveyRow key={item.id} item={item} />)}
     </>
   );
 }
+
+// Keep an opened form mounted when its details are collapsed, including unsaved answers.
+const SurveyRow = memo(function SurveyRow({ item }: { item: Survey }) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <details className="td-panel" onToggle={event => {
+      if (event.currentTarget.open) setOpened(true);
+    }}>
+      <summary className="font-semibold">{item.title}{item.own && " · ของคุณ (ตอบเองไม่ได้)"}</summary>
+      <p className="whitespace-pre-line">{item.description || 'ยังไม่มีคำอธิบายเพิ่มเติม'}</p>
+      <p className="td-muted mt-2">
+        {item.category}
+        {item.minutes != null ? ' · ประมาณ ' + item.minutes + ' นาที' : ' · ยังไม่ระบุเวลา'}
+        {item.reward != null && ' · รางวัลทดลอง ' + (item.reward / 100).toFixed(2) + ' บาท'}
+      </p>
+      <div className="mt-4 space-y-2">
+        {item.starts && <p>เริ่ม {localTime(item.starts)} น. (ไทย)</p>}
+        <p>{item.ends ? 'สิ้นสุด ' + localTime(item.ends) + ' น. (ไทย)' : 'ยังไม่ระบุวันสิ้นสุด'}</p>
+        <h3>เงื่อนไขและความยินยอม {item.consentVersion}</h3>
+        <p className="whitespace-pre-wrap">{item.consent.trim() || 'ยังไม่มีรายละเอียดความยินยอม จึงเริ่มไม่ได้'}</p>
+        <p>กติกาการตอบครั้งเดียวใช้กับแบบสอบถามทั้งชุด แม้มีการเปลี่ยนเวอร์ชัน เจ้าของตอบโครงการตนเองไม่ได้</p>
+      </div>
+      {opened && item.trial && !item.own && (
+        <ResponseForm survey={item.trial.id} version={item.trial.version}
+          consentVersion={item.consentVersion} consent={item.consent} />
+      )}
+    </details>
+  );
+});

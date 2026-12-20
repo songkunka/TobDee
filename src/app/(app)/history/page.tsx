@@ -1,22 +1,21 @@
 import { redirect } from 'next/navigation';
-import { getAuthUser } from '@/features/auth/service';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getVerifiedViewer } from '@/features/auth/service';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
 import { HistoryClient, type HistoryItem } from '@/components/history/HistoryClient';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ResponseHistoryPage() {
-  const user = await getAuthUser();
-  if (!user) redirect('/login?next=/history');
+  const ctx = await getVerifiedViewer();
+  if (!ctx) redirect('/login?next=/history');
 
-  const supabase = await createSupabaseServerClient();
+  const { supabase } = ctx;
   const adminClient = createSupabaseAdminClient();
 
   const { data: profile, error: profileError } = await supabase
     .from('respondent_profiles')
     .select('pseudonym_id')
-    .eq('user_id', user.id)
+    .eq('user_id', ctx.userId)
     .maybeSingle();
 
   if (profileError) {

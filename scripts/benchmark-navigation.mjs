@@ -39,6 +39,7 @@ await app.prepare();
 await listen(http.createServer(app.getRequestHandler()),3116);
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const label=process.argv[2];
+assert(label && /^[a-z][a-z0-9-]*$/.test(label) && label !== 'before', 'Use a new result label');
 const samples=[];
 try{
 for(const mobile of [false,true])for(let run=0;run<3;run++){
@@ -47,6 +48,11 @@ for(const mobile of [false,true])for(let run=0;run<3;run++){
   await ctx.addCookies([{name:'sb-127-auth-token',value:'base64-'+Buffer.from(JSON.stringify(session)).toString('base64url'),url:base}]);
   const p=await ctx.newPage();
   const errors=[];
+  const routes=[];
+  p.on('request',r=>{
+    const url=new URL(r.url());
+    if(url.searchParams.has('_rsc')) routes.push([url.pathname,r.headers()['next-router-prefetch']==='1']);
+  });
   p.on('pageerror',e=>errors.push(e.message.slice(0,80)));
   p.setDefaultTimeout(8000);
   await p.addInitScript(()=>{
@@ -66,7 +72,7 @@ for(const mobile of [false,true])for(let run=0;run<3;run++){
   async function go(path,error=false){
     const link=p.locator('.td-nav a[href^="/'+path+'"]:visible').first();
     if(!await link.count())await p.locator('.td-nav summary:visible').click();
-    log=[];
+    log=[];routes.length=0;
     await p.evaluate(()=>{
       window.begin=0; window.busy=false;window.changes=0;
       window.monitor=new MutationObserver(()=>{if(window.begin){
@@ -90,7 +96,7 @@ for(const mobile of [false,true])for(let run=0;run<3;run++){
         overflow:document.documentElement.scrollWidth>innerWidth+1};
     });
     const requests=log.map(([k,t])=>[k,t-log[0][1]]);
-    return {...m,requests};
+    return {...m,requests,routes:[...routes]};
   }
   for(const phase of ['cold','warm']){
     fresh=phase==='warm';
@@ -117,6 +123,29 @@ for(const mobile of [false,true])for(let run=0;run<3;run++){
     if(label==='after'){
       fail='ledger_entries';await go('wallet',true);fail='';
       fail='respondent_profiles';await go('profile',true);fail='';
+      await go('wallet');
+      await go('profile');
+      await go('kyc');
+      await p.route('**/api/v1/identity/sessions',r=>r.fulfill({status:503,json:{ok:false,error:{code:'ERR_TEST'}}}));
+      await p.locator('#workspace button').first().click();
+      await p.getByText('ลองเริ่มใหม่ (Mock)').waitFor();
+      await p.goBack();
+      await p.waitForURL('**/profile*');
+      await p.reload();
+      await p.locator('#workspace h1').waitFor();
+      await go('surveys');
+      const row=p.locator('#workspace details').first();
+      const summary=row.locator('summary');
+      await summary.focus();
+      await p.keyboard.press('Enter');
+      const action=row.locator('button').first();
+      await action.waitFor();
+      await summary.click();
+      await summary.click();
+      await action.waitFor();
+      await go('wallet');
+      await p.reload();
+      await p.getByText('67.89 ฿',{exact:true}).waitFor();
     }
     await ctx.clearCookies();
     await p.goto(base+'/wallet');

@@ -4,8 +4,7 @@ import { MockSession } from './MockSession';
 import { sharedPath } from '@/lib/workspace';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { getAuthUser } from '@/features/auth/service';
+import { getVerifiedViewer } from '@/features/auth/service';
 import { getIdentityProviderStatus } from '@/features/identity/adapter';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
 
@@ -13,10 +12,9 @@ export const dynamic = 'force-dynamic';
 
 export default async function RespondentKycPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const { from } = await searchParams;
-  const user = await getAuthUser();
-  if (!user) redirect('/login?next=/respondent/kyc');
-
-  const supabase = await createSupabaseServerClient();
+  const viewer = await getVerifiedViewer();
+  if (!viewer) redirect('/login?next=/respondent/kyc');
+  const { supabase, user } = viewer;
 
   const [{ data: rp, error: profileError }, { data: identity, error: identityError }] = await Promise.all([
     supabase

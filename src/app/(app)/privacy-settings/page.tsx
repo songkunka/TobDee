@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getAuthUser } from '@/features/auth/service';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getVerifiedViewer } from '@/features/auth/service';
 import {
   PrivacySettingsClient,
   type ErasureRequestItem,
@@ -9,14 +8,14 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function RespondentPrivacyPage() {
-  const user = await getAuthUser();
-  if (!user) redirect('/login?next=/privacy-settings');
+  const ctx = await getVerifiedViewer();
+  if (!ctx) redirect('/login?next=/privacy-settings');
 
-  const supabase = await createSupabaseServerClient();
+  const { supabase } = ctx;
   const { data } = await supabase
     .from('erasure_requests')
     .select('id, status, created_at')
-    .eq('user_id', user.id)
+    .eq('user_id', ctx.userId)
     .order('created_at', { ascending: false });
 
   const initialRequests: ErasureRequestItem[] = data ?? [];

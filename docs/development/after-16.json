@@ -4,11 +4,11 @@
   "run": 0,
   "phase": "cold",
   "path": "surveys",
-  "ms": 389,
+  "ms": 369,
   "busy": true,
   "changes": 2,
   "long": [],
-  "js": 2866,
+  "js": 2863,
   "rsc": 1,
   "overflow": false,
   "requests": [
@@ -18,25 +18,28 @@
    ],
    [
     "user",
-    103
+    97
    ],
    [
     "respondent_profiles",
-    205
+    195
    ],
    [
     "research_projects",
-    205
+    196
+   ]
+  ],
+  "routes": [
+   [
+    "/surveys",
+    false
    ]
   ],
   "initial": {
    "js": 138332,
    "img": 0,
-   "long": [
-    74,
-    74
-   ],
-   "load": 752.9000000003725
+   "long": [],
+   "load": 671.5
   }
  },
  {
@@ -44,7 +47,7 @@
   "run": 0,
   "phase": "cold",
   "path": "profile",
-  "ms": 457,
+  "ms": 462,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -58,15 +61,21 @@
    ],
    [
     "user",
-    96
+    101
    ],
    [
     "respondent_profiles",
-    182
+    190
    ],
    [
     "users",
-    182
+    190
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
    ]
   ]
  },
@@ -75,7 +84,7 @@
   "run": 0,
   "phase": "cold",
   "path": "kyc",
-  "ms": 459,
+  "ms": 462,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -89,7 +98,7 @@
    ],
    [
     "user",
-    103
+    102
    ],
    [
     "respondent_profiles",
@@ -97,7 +106,13 @@
    ],
    [
     "identity_verifications",
-    189
+    188
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
    ]
   ]
  },
@@ -106,11 +121,11 @@
   "run": 0,
   "phase": "cold",
   "path": "wallet",
-  "ms": 438,
+  "ms": 461,
   "busy": true,
   "changes": 2,
   "long": [],
-  "js": 1914,
+  "js": 1911,
   "rsc": 1,
   "overflow": false,
   "requests": [
@@ -120,19 +135,25 @@
    ],
    [
     "user",
-    105
+    89
    ],
    [
     "ledger_accounts",
-    194
+    174
    ],
    [
     "withdrawal_requests",
-    194
+    174
    ],
    [
     "ledger_entries",
-    285
+    267
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
    ]
   ]
  },
@@ -141,7 +162,7 @@
   "run": 0,
   "phase": "cold",
   "path": "history",
-  "ms": 441,
+  "ms": 461,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -155,15 +176,21 @@
    ],
    [
     "user",
-    94
+    102
    ],
    [
     "respondent_profiles",
-    178
+    192
    ],
    [
     "survey_responses",
-    271
+    286
+   ]
+  ],
+  "routes": [
+   [
+    "/history",
+    false
    ]
   ]
  },
@@ -186,11 +213,11 @@
    ],
    [
     "user",
-    93
+    91
    ],
    [
     "research_projects",
-    182
+    181
    ],
    [
     "ledger_accounts",
@@ -206,15 +233,17 @@
    ],
    [
     "survey_responses",
-    277
-   ],
-   [
-    "survey_responses",
-    278
+    275
    ],
    [
     "ledger_entries",
-    278
+    275
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
    ]
   ]
  },
@@ -237,878 +266,30 @@
    ],
    [
     "user",
-    98
-   ],
-   [
-    "respondent_profiles",
-    187
-   ],
-   [
-    "research_projects",
-    187
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 0,
-  "phase": "warm",
-  "path": "profile",
-  "ms": 445,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    96
-   ],
-   [
-    "respondent_profiles",
-    183
-   ],
-   [
-    "users",
-    183
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 0,
-  "phase": "warm",
-  "path": "kyc",
-  "ms": 443,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    95
-   ],
-   [
-    "respondent_profiles",
-    186
-   ],
-   [
-    "identity_verifications",
-    186
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 0,
-  "phase": "warm",
-  "path": "wallet",
-  "ms": 425,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    96
-   ],
-   [
-    "ledger_accounts",
-    181
-   ],
-   [
-    "withdrawal_requests",
-    182
-   ],
-   [
-    "ledger_entries",
-    274
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 0,
-  "phase": "warm",
-  "path": "history",
-  "ms": 475,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    101
-   ],
-   [
-    "respondent_profiles",
-    195
-   ],
-   [
-    "survey_responses",
-    285
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 0,
-  "phase": "warm",
-  "path": "dashboard",
-  "ms": 458,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    111
-   ],
-   [
-    "research_projects",
-    215
-   ],
-   [
-    "ledger_accounts",
-    215
-   ],
-   [
-    "users",
-    218
-   ],
-   [
-    "respondent_profiles",
-    218
-   ],
-   [
-    "survey_responses",
-    310
-   ],
-   [
-    "survey_responses",
-    311
-   ],
-   [
-    "ledger_entries",
-    311
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "cold",
-  "path": "surveys",
-  "ms": 421,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 2866,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    114
-   ],
-   [
-    "respondent_profiles",
-    210
-   ],
-   [
-    "research_projects",
-    211
-   ]
-  ],
-  "initial": {
-   "js": 138332,
-   "img": 0,
-   "long": [
-    74
-   ],
-   "load": 421.40000000037253
-  }
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "cold",
-  "path": "profile",
-  "ms": 488,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 940,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    103
-   ],
-   [
-    "respondent_profiles",
-    194
-   ],
-   [
-    "users",
-    195
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "cold",
-  "path": "kyc",
-  "ms": 457,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 1943,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    101
-   ],
-   [
-    "respondent_profiles",
-    192
-   ],
-   [
-    "identity_verifications",
-    193
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "cold",
-  "path": "wallet",
-  "ms": 442,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 1914,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    99
-   ],
-   [
-    "ledger_accounts",
-    184
-   ],
-   [
-    "withdrawal_requests",
-    184
-   ],
-   [
-    "ledger_entries",
-    276
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "cold",
-  "path": "history",
-  "ms": 440,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 2803,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    99
-   ],
-   [
-    "respondent_profiles",
-    185
-   ],
-   [
-    "survey_responses",
-    280
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "cold",
-  "path": "dashboard",
-  "ms": 442,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    93
-   ],
-   [
-    "research_projects",
-    185
-   ],
-   [
-    "ledger_accounts",
-    185
-   ],
-   [
-    "respondent_profiles",
-    186
-   ],
-   [
-    "users",
-    186
-   ],
-   [
-    "survey_responses",
-    283
-   ],
-   [
-    "survey_responses",
-    284
-   ],
-   [
-    "ledger_entries",
-    284
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "warm",
-  "path": "surveys",
-  "ms": 359,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    106
-   ],
-   [
-    "respondent_profiles",
-    205
-   ],
-   [
-    "research_projects",
-    205
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "warm",
-  "path": "profile",
-  "ms": 459,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    97
-   ],
-   [
-    "respondent_profiles",
-    187
-   ],
-   [
-    "users",
-    188
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "warm",
-  "path": "kyc",
-  "ms": 460,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    101
-   ],
-   [
-    "respondent_profiles",
-    192
-   ],
-   [
-    "identity_verifications",
-    193
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "warm",
-  "path": "wallet",
-  "ms": 427,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    90
-   ],
-   [
-    "ledger_accounts",
-    180
-   ],
-   [
-    "withdrawal_requests",
-    180
-   ],
-   [
-    "ledger_entries",
-    273
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "warm",
-  "path": "history",
-  "ms": 461,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    97
-   ],
-   [
-    "respondent_profiles",
-    183
-   ],
-   [
-    "survey_responses",
-    277
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 1,
-  "phase": "warm",
-  "path": "dashboard",
-  "ms": 444,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    99
-   ],
-   [
-    "research_projects",
-    191
-   ],
-   [
-    "ledger_accounts",
-    191
-   ],
-   [
-    "respondent_profiles",
-    191
-   ],
-   [
-    "users",
-    191
-   ],
-   [
-    "survey_responses",
-    287
-   ],
-   [
-    "survey_responses",
-    287
-   ],
-   [
-    "ledger_entries",
-    287
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 2,
-  "phase": "cold",
-  "path": "surveys",
-  "ms": 402,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 2866,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    110
-   ],
-   [
-    "respondent_profiles",
-    208
-   ],
-   [
-    "research_projects",
-    208
-   ]
-  ],
-  "initial": {
-   "js": 138332,
-   "img": 0,
-   "long": [],
-   "load": 414.90000000037253
-  }
- },
- {
-  "mobile": false,
-  "run": 2,
-  "phase": "cold",
-  "path": "profile",
-  "ms": 469,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 940,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    93
-   ],
-   [
-    "respondent_profiles",
-    181
-   ],
-   [
-    "users",
-    181
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 2,
-  "phase": "cold",
-  "path": "kyc",
-  "ms": 459,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 1943,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
     91
    ],
    [
     "respondent_profiles",
-    176
-   ],
-   [
-    "identity_verifications",
-    176
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 2,
-  "phase": "cold",
-  "path": "wallet",
-  "ms": 461,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 1914,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    99
-   ],
-   [
-    "ledger_accounts",
-    188
-   ],
-   [
-    "withdrawal_requests",
-    188
-   ],
-   [
-    "ledger_entries",
-    280
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 2,
-  "phase": "cold",
-  "path": "history",
-  "ms": 444,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 2803,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    97
-   ],
-   [
-    "respondent_profiles",
-    185
-   ],
-   [
-    "survey_responses",
-    278
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 2,
-  "phase": "cold",
-  "path": "dashboard",
-  "ms": 442,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    103
+    183
    ],
    [
     "research_projects",
-    197
-   ],
+    183
+   ]
+  ],
+  "routes": [
    [
-    "ledger_accounts",
-    197
-   ],
-   [
-    "respondent_profiles",
-    199
-   ],
-   [
-    "users",
-    199
-   ],
-   [
-    "survey_responses",
-    287
-   ],
-   [
-    "survey_responses",
-    288
-   ],
-   [
-    "ledger_entries",
-    288
+    "/surveys",
+    false
    ]
   ]
  },
  {
   "mobile": false,
-  "run": 2,
-  "phase": "warm",
-  "path": "surveys",
-  "ms": 475,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    100
-   ],
-   [
-    "respondent_profiles",
-    184
-   ],
-   [
-    "research_projects",
-    184
-   ]
-  ]
- },
- {
-  "mobile": false,
-  "run": 2,
+  "run": 0,
   "phase": "warm",
   "path": "profile",
-  "ms": 459,
+  "ms": 474,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -1126,20 +307,479 @@
    ],
    [
     "respondent_profiles",
-    191
+    188
    ],
    [
     "users",
-    191
+    189
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
    ]
   ]
  },
  {
   "mobile": false,
-  "run": 2,
+  "run": 0,
   "phase": "warm",
   "path": "kyc",
-  "ms": 442,
+  "ms": 445,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    93
+   ],
+   [
+    "respondent_profiles",
+    181
+   ],
+   [
+    "identity_verifications",
+    181
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 0,
+  "phase": "warm",
+  "path": "wallet",
+  "ms": 461,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    101
+   ],
+   [
+    "ledger_accounts",
+    192
+   ],
+   [
+    "withdrawal_requests",
+    192
+   ],
+   [
+    "ledger_entries",
+    286
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 0,
+  "phase": "warm",
+  "path": "history",
+  "ms": 430,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    89
+   ],
+   [
+    "respondent_profiles",
+    177
+   ],
+   [
+    "survey_responses",
+    272
+   ]
+  ],
+  "routes": [
+   [
+    "/history",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 0,
+  "phase": "warm",
+  "path": "dashboard",
+  "ms": 427,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    94
+   ],
+   [
+    "research_projects",
+    185
+   ],
+   [
+    "ledger_accounts",
+    186
+   ],
+   [
+    "respondent_profiles",
+    186
+   ],
+   [
+    "users",
+    186
+   ],
+   [
+    "survey_responses",
+    280
+   ],
+   [
+    "ledger_entries",
+    280
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "cold",
+  "path": "surveys",
+  "ms": 376,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 2863,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    95
+   ],
+   [
+    "respondent_profiles",
+    189
+   ],
+   [
+    "research_projects",
+    189
+   ]
+  ],
+  "routes": [
+   [
+    "/surveys",
+    false
+   ]
+  ],
+  "initial": {
+   "js": 138332,
+   "img": 0,
+   "long": [],
+   "load": 403
+  }
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "cold",
+  "path": "profile",
+  "ms": 461,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 940,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    90
+   ],
+   [
+    "respondent_profiles",
+    179
+   ],
+   [
+    "users",
+    179
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "cold",
+  "path": "kyc",
+  "ms": 445,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 1943,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    89
+   ],
+   [
+    "respondent_profiles",
+    179
+   ],
+   [
+    "identity_verifications",
+    179
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "cold",
+  "path": "wallet",
+  "ms": 444,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 1911,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    95
+   ],
+   [
+    "ledger_accounts",
+    184
+   ],
+   [
+    "withdrawal_requests",
+    185
+   ],
+   [
+    "ledger_entries",
+    277
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "cold",
+  "path": "history",
+  "ms": 445,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 2803,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    98
+   ],
+   [
+    "respondent_profiles",
+    190
+   ],
+   [
+    "survey_responses",
+    284
+   ]
+  ],
+  "routes": [
+   [
+    "/history",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "cold",
+  "path": "dashboard",
+  "ms": 428,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    91
+   ],
+   [
+    "research_projects",
+    182
+   ],
+   [
+    "ledger_accounts",
+    183
+   ],
+   [
+    "respondent_profiles",
+    183
+   ],
+   [
+    "users",
+    183
+   ],
+   [
+    "survey_responses",
+    280
+   ],
+   [
+    "ledger_entries",
+    282
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "warm",
+  "path": "surveys",
+  "ms": 462,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    100
+   ],
+   [
+    "respondent_profiles",
+    193
+   ],
+   [
+    "research_projects",
+    193
+   ]
+  ],
+  "routes": [
+   [
+    "/surveys",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "warm",
+  "path": "profile",
+  "ms": 444,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -1157,11 +797,546 @@
    ],
    [
     "respondent_profiles",
-    181
+    183
+   ],
+   [
+    "users",
+    183
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "warm",
+  "path": "kyc",
+  "ms": 444,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    93
+   ],
+   [
+    "respondent_profiles",
+    184
    ],
    [
     "identity_verifications",
-    181
+    184
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "warm",
+  "path": "wallet",
+  "ms": 445,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    98
+   ],
+   [
+    "ledger_accounts",
+    189
+   ],
+   [
+    "withdrawal_requests",
+    189
+   ],
+   [
+    "ledger_entries",
+    283
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "warm",
+  "path": "history",
+  "ms": 444,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    99
+   ],
+   [
+    "respondent_profiles",
+    189
+   ],
+   [
+    "survey_responses",
+    282
+   ]
+  ],
+  "routes": [
+   [
+    "/history",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 1,
+  "phase": "warm",
+  "path": "dashboard",
+  "ms": 445,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    101
+   ],
+   [
+    "research_projects",
+    191
+   ],
+   [
+    "ledger_accounts",
+    192
+   ],
+   [
+    "respondent_profiles",
+    192
+   ],
+   [
+    "users",
+    192
+   ],
+   [
+    "survey_responses",
+    284
+   ],
+   [
+    "ledger_entries",
+    285
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 2,
+  "phase": "cold",
+  "path": "surveys",
+  "ms": 373,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 2863,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    106
+   ],
+   [
+    "respondent_profiles",
+    194
+   ],
+   [
+    "research_projects",
+    194
+   ]
+  ],
+  "routes": [
+   [
+    "/surveys",
+    false
+   ]
+  ],
+  "initial": {
+   "js": 138332,
+   "img": 0,
+   "long": [
+    64
+   ],
+   "load": 424.80000000074506
+  }
+ },
+ {
+  "mobile": false,
+  "run": 2,
+  "phase": "cold",
+  "path": "profile",
+  "ms": 443,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 940,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    88
+   ],
+   [
+    "respondent_profiles",
+    179
+   ],
+   [
+    "users",
+    179
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 2,
+  "phase": "cold",
+  "path": "kyc",
+  "ms": 461,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 1943,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    96
+   ],
+   [
+    "respondent_profiles",
+    188
+   ],
+   [
+    "identity_verifications",
+    188
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 2,
+  "phase": "cold",
+  "path": "wallet",
+  "ms": 445,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 1911,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    92
+   ],
+   [
+    "ledger_accounts",
+    183
+   ],
+   [
+    "withdrawal_requests",
+    183
+   ],
+   [
+    "ledger_entries",
+    277
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 2,
+  "phase": "cold",
+  "path": "history",
+  "ms": 461,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 2803,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    97
+   ],
+   [
+    "respondent_profiles",
+    185
+   ],
+   [
+    "survey_responses",
+    279
+   ]
+  ],
+  "routes": [
+   [
+    "/history",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 2,
+  "phase": "cold",
+  "path": "dashboard",
+  "ms": 444,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    95
+   ],
+   [
+    "research_projects",
+    187
+   ],
+   [
+    "ledger_accounts",
+    187
+   ],
+   [
+    "respondent_profiles",
+    188
+   ],
+   [
+    "users",
+    188
+   ],
+   [
+    "survey_responses",
+    281
+   ],
+   [
+    "ledger_entries",
+    281
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 2,
+  "phase": "warm",
+  "path": "surveys",
+  "ms": 360,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    98
+   ],
+   [
+    "respondent_profiles",
+    186
+   ],
+   [
+    "research_projects",
+    186
+   ]
+  ],
+  "routes": [
+   [
+    "/surveys",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 2,
+  "phase": "warm",
+  "path": "profile",
+  "ms": 462,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    99
+   ],
+   [
+    "respondent_profiles",
+    190
+   ],
+   [
+    "users",
+    190
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 2,
+  "phase": "warm",
+  "path": "kyc",
+  "ms": 445,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    90
+   ],
+   [
+    "respondent_profiles",
+    180
+   ],
+   [
+    "identity_verifications",
+    180
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
    ]
   ]
  },
@@ -1170,6 +1345,47 @@
   "run": 2,
   "phase": "warm",
   "path": "wallet",
+  "ms": 444,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    97
+   ],
+   [
+    "ledger_accounts",
+    185
+   ],
+   [
+    "withdrawal_requests",
+    185
+   ],
+   [
+    "ledger_entries",
+    279
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": false,
+  "run": 2,
+  "phase": "warm",
+  "path": "history",
   "ms": 445,
   "busy": true,
   "changes": 2,
@@ -1187,16 +1403,18 @@
     99
    ],
    [
-    "ledger_accounts",
+    "respondent_profiles",
     190
    ],
    [
-    "withdrawal_requests",
-    190
-   ],
+    "survey_responses",
+    283
+   ]
+  ],
+  "routes": [
    [
-    "ledger_entries",
-    282
+    "/history",
+    false
    ]
   ]
  },
@@ -1204,8 +1422,8 @@
   "mobile": false,
   "run": 2,
   "phase": "warm",
-  "path": "history",
-  "ms": 449,
+  "path": "dashboard",
+  "ms": 430,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -1219,22 +1437,239 @@
    ],
    [
     "user",
-    98
+    92
+   ],
+   [
+    "research_projects",
+    180
+   ],
+   [
+    "ledger_accounts",
+    180
    ],
    [
     "respondent_profiles",
-    186
+    181
+   ],
+   [
+    "users",
+    181
    ],
    [
     "survey_responses",
-    280
+    276
+   ],
+   [
+    "ledger_entries",
+    276
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
    ]
   ]
  },
  {
-  "mobile": false,
-  "run": 2,
-  "phase": "warm",
+  "mobile": true,
+  "run": 0,
+  "phase": "cold",
+  "path": "surveys",
+  "ms": 354,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 2863,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    88
+   ],
+   [
+    "respondent_profiles",
+    178
+   ],
+   [
+    "research_projects",
+    178
+   ]
+  ],
+  "routes": [
+   [
+    "/surveys",
+    false
+   ]
+  ],
+  "initial": {
+   "js": 138332,
+   "img": 0,
+   "long": [],
+   "load": 391.69999999925494
+  }
+ },
+ {
+  "mobile": true,
+  "run": 0,
+  "phase": "cold",
+  "path": "profile",
+  "ms": 442,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 940,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    91
+   ],
+   [
+    "respondent_profiles",
+    181
+   ],
+   [
+    "users",
+    181
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 0,
+  "phase": "cold",
+  "path": "kyc",
+  "ms": 444,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 1943,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    94
+   ],
+   [
+    "respondent_profiles",
+    184
+   ],
+   [
+    "identity_verifications",
+    185
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 0,
+  "phase": "cold",
+  "path": "wallet",
+  "ms": 443,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 1911,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    98
+   ],
+   [
+    "ledger_accounts",
+    185
+   ],
+   [
+    "withdrawal_requests",
+    185
+   ],
+   [
+    "ledger_entries",
+    280
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 0,
+  "phase": "cold",
+  "path": "history",
+  "ms": 444,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 2803,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    98
+   ],
+   [
+    "respondent_profiles",
+    188
+   ],
+   [
+    "survey_responses",
+    282
+   ]
+  ],
+  "routes": [
+   [
+    "/history",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 0,
+  "phase": "cold",
   "path": "dashboard",
   "ms": 428,
   "busy": true,
@@ -1250,251 +1685,37 @@
    ],
    [
     "user",
-    90
+    87
    ],
    [
     "research_projects",
-    182
+    179
    ],
    [
     "ledger_accounts",
-    182
-   ],
-   [
-    "respondent_profiles",
-    182
-   ],
-   [
-    "users",
-    182
-   ],
-   [
-    "survey_responses",
-    278
-   ],
-   [
-    "survey_responses",
-    278
-   ],
-   [
-    "ledger_entries",
-    278
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 0,
-  "phase": "cold",
-  "path": "surveys",
-  "ms": 384,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 2866,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    97
-   ],
-   [
-    "respondent_profiles",
-    186
-   ],
-   [
-    "research_projects",
-    187
-   ]
-  ],
-  "initial": {
-   "js": 138332,
-   "img": 0,
-   "long": [],
-   "load": 407.09999999962747
-  }
- },
- {
-  "mobile": true,
-  "run": 0,
-  "phase": "cold",
-  "path": "profile",
-  "ms": 467,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 940,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    101
-   ],
-   [
-    "respondent_profiles",
-    191
-   ],
-   [
-    "users",
-    191
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 0,
-  "phase": "cold",
-  "path": "kyc",
-  "ms": 466,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 1943,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    98
-   ],
-   [
-    "respondent_profiles",
-    191
-   ],
-   [
-    "identity_verifications",
-    191
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 0,
-  "phase": "cold",
-  "path": "wallet",
-  "ms": 444,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 1914,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    102
-   ],
-   [
-    "ledger_accounts",
-    193
-   ],
-   [
-    "withdrawal_requests",
-    193
-   ],
-   [
-    "ledger_entries",
-    288
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 0,
-  "phase": "cold",
-  "path": "history",
-  "ms": 441,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 2803,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    96
+    179
    ],
    [
     "respondent_profiles",
     180
    ],
    [
-    "survey_responses",
-    274
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 0,
-  "phase": "cold",
-  "path": "dashboard",
-  "ms": 443,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    98
-   ],
-   [
-    "research_projects",
-    191
-   ],
-   [
-    "ledger_accounts",
-    191
-   ],
-   [
-    "respondent_profiles",
-    192
-   ],
-   [
     "users",
-    192
+    180
    ],
    [
     "survey_responses",
-    283
-   ],
-   [
-    "survey_responses",
-    284
+    273
    ],
    [
     "ledger_entries",
-    284
+    274
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
    ]
   ]
  },
@@ -1503,7 +1724,7 @@
   "run": 0,
   "phase": "warm",
   "path": "surveys",
-  "ms": 359,
+  "ms": 344,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -1517,15 +1738,21 @@
    ],
    [
     "user",
-    106
+    93
    ],
    [
     "respondent_profiles",
-    191
+    183
    ],
    [
     "research_projects",
-    191
+    183
+   ]
+  ],
+  "routes": [
+   [
+    "/surveys",
+    false
    ]
   ]
  },
@@ -1534,37 +1761,6 @@
   "run": 0,
   "phase": "warm",
   "path": "profile",
-  "ms": 461,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    101
-   ],
-   [
-    "respondent_profiles",
-    195
-   ],
-   [
-    "users",
-    195
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 0,
-  "phase": "warm",
-  "path": "kyc",
   "ms": 445,
   "busy": true,
   "changes": 2,
@@ -1579,15 +1775,58 @@
    ],
    [
     "user",
-    100
+    98
    ],
    [
     "respondent_profiles",
-    190
+    187
+   ],
+   [
+    "users",
+    187
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 0,
+  "phase": "warm",
+  "path": "kyc",
+  "ms": 444,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    87
+   ],
+   [
+    "respondent_profiles",
+    177
    ],
    [
     "identity_verifications",
-    190
+    177
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
    ]
   ]
  },
@@ -1610,19 +1849,25 @@
    ],
    [
     "user",
-    100
+    89
    ],
    [
     "ledger_accounts",
-    188
+    180
    ],
    [
     "withdrawal_requests",
-    188
+    180
    ],
    [
     "ledger_entries",
-    280
+    273
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
    ]
   ]
  },
@@ -1631,194 +1876,11 @@
   "run": 0,
   "phase": "warm",
   "path": "history",
-  "ms": 428,
+  "ms": 429,
   "busy": true,
   "changes": 2,
   "long": [],
   "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    98
-   ],
-   [
-    "respondent_profiles",
-    187
-   ],
-   [
-    "survey_responses",
-    280
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 0,
-  "phase": "warm",
-  "path": "dashboard",
-  "ms": 445,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    103
-   ],
-   [
-    "research_projects",
-    193
-   ],
-   [
-    "ledger_accounts",
-    193
-   ],
-   [
-    "respondent_profiles",
-    193
-   ],
-   [
-    "users",
-    193
-   ],
-   [
-    "survey_responses",
-    286
-   ],
-   [
-    "survey_responses",
-    286
-   ],
-   [
-    "ledger_entries",
-    286
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 1,
-  "phase": "cold",
-  "path": "surveys",
-  "ms": 397,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 2866,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    109
-   ],
-   [
-    "respondent_profiles",
-    205
-   ],
-   [
-    "research_projects",
-    205
-   ]
-  ],
-  "initial": {
-   "js": 138332,
-   "img": 0,
-   "long": [
-    52
-   ],
-   "load": 394
-  }
- },
- {
-  "mobile": true,
-  "run": 1,
-  "phase": "cold",
-  "path": "profile",
-  "ms": 475,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 940,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    101
-   ],
-   [
-    "respondent_profiles",
-    185
-   ],
-   [
-    "users",
-    185
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 1,
-  "phase": "cold",
-  "path": "kyc",
-  "ms": 443,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 1943,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    91
-   ],
-   [
-    "respondent_profiles",
-    181
-   ],
-   [
-    "identity_verifications",
-    182
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 1,
-  "phase": "cold",
-  "path": "wallet",
-  "ms": 444,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 1914,
   "rsc": 1,
   "overflow": false,
   "requests": [
@@ -1831,266 +1893,27 @@
     95
    ],
    [
-    "ledger_accounts",
-    186
-   ],
-   [
-    "withdrawal_requests",
-    186
-   ],
-   [
-    "ledger_entries",
-    280
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 1,
-  "phase": "cold",
-  "path": "history",
-  "ms": 460,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 2803,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    101
-   ],
-   [
     "respondent_profiles",
-    192
+    185
    ],
    [
     "survey_responses",
-    285
+    279
+   ]
+  ],
+  "routes": [
+   [
+    "/history",
+    false
    ]
   ]
  },
  {
   "mobile": true,
-  "run": 1,
-  "phase": "cold",
-  "path": "dashboard",
-  "ms": 441,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    102
-   ],
-   [
-    "research_projects",
-    192
-   ],
-   [
-    "ledger_accounts",
-    192
-   ],
-   [
-    "respondent_profiles",
-    193
-   ],
-   [
-    "users",
-    193
-   ],
-   [
-    "survey_responses",
-    287
-   ],
-   [
-    "survey_responses",
-    287
-   ],
-   [
-    "ledger_entries",
-    288
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 1,
-  "phase": "warm",
-  "path": "surveys",
-  "ms": 477,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    100
-   ],
-   [
-    "respondent_profiles",
-    187
-   ],
-   [
-    "research_projects",
-    187
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 1,
-  "phase": "warm",
-  "path": "profile",
-  "ms": 461,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    91
-   ],
-   [
-    "respondent_profiles",
-    179
-   ],
-   [
-    "users",
-    179
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 1,
-  "phase": "warm",
-  "path": "kyc",
-  "ms": 460,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    89
-   ],
-   [
-    "respondent_profiles",
-    178
-   ],
-   [
-    "identity_verifications",
-    178
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 1,
-  "phase": "warm",
-  "path": "wallet",
-  "ms": 461,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    100
-   ],
-   [
-    "ledger_accounts",
-    190
-   ],
-   [
-    "withdrawal_requests",
-    190
-   ],
-   [
-    "ledger_entries",
-    284
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 1,
-  "phase": "warm",
-  "path": "history",
-  "ms": 428,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    89
-   ],
-   [
-    "respondent_profiles",
-    178
-   ],
-   [
-    "survey_responses",
-    270
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 1,
+  "run": 0,
   "phase": "warm",
   "path": "dashboard",
-  "ms": 427,
+  "ms": 429,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -2104,48 +1927,50 @@
    ],
    [
     "user",
-    91
+    99
    ],
    [
     "research_projects",
-    182
+    188
    ],
    [
     "ledger_accounts",
-    182
+    188
    ],
    [
     "respondent_profiles",
-    182
+    188
    ],
    [
     "users",
-    182
+    188
    ],
    [
     "survey_responses",
-    276
-   ],
-   [
-    "survey_responses",
-    277
+    281
    ],
    [
     "ledger_entries",
-    277
+    281
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
    ]
   ]
  },
  {
   "mobile": true,
-  "run": 2,
+  "run": 1,
   "phase": "cold",
   "path": "surveys",
-  "ms": 406,
+  "ms": 359,
   "busy": true,
   "changes": 2,
   "long": [],
-  "js": 2866,
+  "js": 2863,
   "rsc": 1,
   "overflow": false,
   "requests": [
@@ -2155,15 +1980,21 @@
    ],
    [
     "user",
-    98
+    88
    ],
    [
     "respondent_profiles",
-    189
+    178
    ],
    [
     "research_projects",
-    189
+    178
+   ]
+  ],
+  "routes": [
+   [
+    "/surveys",
+    false
    ]
   ],
   "initial": {
@@ -2172,15 +2003,15 @@
    "long": [
     55
    ],
-   "load": 396.19999999925494
+   "load": 419.30000000074506
   }
  },
  {
   "mobile": true,
-  "run": 2,
+  "run": 1,
   "phase": "cold",
   "path": "profile",
-  "ms": 462,
+  "ms": 444,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -2194,24 +2025,30 @@
    ],
    [
     "user",
-    98
+    87
    ],
    [
     "respondent_profiles",
-    187
+    177
    ],
    [
     "users",
-    187
+    177
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
    ]
   ]
  },
  {
   "mobile": true,
-  "run": 2,
+  "run": 1,
   "phase": "cold",
   "path": "kyc",
-  "ms": 444,
+  "ms": 458,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -2225,28 +2062,34 @@
    ],
    [
     "user",
-    95
+    100
    ],
    [
     "respondent_profiles",
-    185
+    189
    ],
    [
     "identity_verifications",
-    185
+    189
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
    ]
   ]
  },
  {
   "mobile": true,
-  "run": 2,
+  "run": 1,
   "phase": "cold",
   "path": "wallet",
-  "ms": 446,
+  "ms": 444,
   "busy": true,
   "changes": 2,
   "long": [],
-  "js": 1914,
+  "js": 1911,
   "rsc": 1,
   "overflow": false,
   "requests": [
@@ -2256,28 +2099,34 @@
    ],
    [
     "user",
-    101
+    95
    ],
    [
     "ledger_accounts",
-    191
+    187
    ],
    [
     "withdrawal_requests",
-    191
+    187
    ],
    [
     "ledger_entries",
-    284
+    281
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
    ]
   ]
  },
  {
   "mobile": true,
-  "run": 2,
+  "run": 1,
   "phase": "cold",
   "path": "history",
-  "ms": 445,
+  "ms": 428,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -2291,21 +2140,27 @@
    ],
    [
     "user",
-    100
+    91
    ],
    [
     "respondent_profiles",
-    190
+    179
    ],
    [
     "survey_responses",
-    285
+    273
+   ]
+  ],
+  "routes": [
+   [
+    "/history",
+    false
    ]
   ]
  },
  {
   "mobile": true,
-  "run": 2,
+  "run": 1,
   "phase": "cold",
   "path": "dashboard",
   "ms": 445,
@@ -2322,44 +2177,157 @@
    ],
    [
     "user",
-    103
+    98
    ],
    [
     "research_projects",
-    195
+    191
    ],
    [
     "ledger_accounts",
-    195
+    191
    ],
    [
     "respondent_profiles",
-    196
+    192
    ],
    [
     "users",
-    196
+    192
    ],
    [
     "survey_responses",
-    289
-   ],
-   [
-    "survey_responses",
-    289
+    286
    ],
    [
     "ledger_entries",
-    289
+    287
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
    ]
   ]
  },
  {
   "mobile": true,
-  "run": 2,
+  "run": 1,
   "phase": "warm",
   "path": "surveys",
-  "ms": 362,
+  "ms": 361,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    89
+   ],
+   [
+    "respondent_profiles",
+    180
+   ],
+   [
+    "research_projects",
+    180
+   ]
+  ],
+  "routes": [
+   [
+    "/surveys",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 1,
+  "phase": "warm",
+  "path": "profile",
+  "ms": 446,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    92
+   ],
+   [
+    "respondent_profiles",
+    183
+   ],
+   [
+    "users",
+    183
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 1,
+  "phase": "warm",
+  "path": "kyc",
+  "ms": 462,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    100
+   ],
+   [
+    "respondent_profiles",
+    185
+   ],
+   [
+    "identity_verifications",
+    185
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 1,
+  "phase": "warm",
+  "path": "wallet",
+  "ms": 427,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -2376,12 +2344,360 @@
     93
    ],
    [
+    "ledger_accounts",
+    185
+   ],
+   [
+    "withdrawal_requests",
+    185
+   ],
+   [
+    "ledger_entries",
+    279
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 1,
+  "phase": "warm",
+  "path": "history",
+  "ms": 444,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    100
+   ],
+   [
     "respondent_profiles",
-    181
+    189
+   ],
+   [
+    "survey_responses",
+    284
+   ]
+  ],
+  "routes": [
+   [
+    "/history",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 1,
+  "phase": "warm",
+  "path": "dashboard",
+  "ms": 444,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    87
    ],
    [
     "research_projects",
+    177
+   ],
+   [
+    "ledger_accounts",
+    177
+   ],
+   [
+    "respondent_profiles",
+    177
+   ],
+   [
+    "users",
+    177
+   ],
+   [
+    "survey_responses",
+    273
+   ],
+   [
+    "ledger_entries",
+    273
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 2,
+  "phase": "cold",
+  "path": "surveys",
+  "ms": 360,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 2863,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    88
+   ],
+   [
+    "respondent_profiles",
+    179
+   ],
+   [
+    "research_projects",
+    179
+   ]
+  ],
+  "routes": [
+   [
+    "/surveys",
+    false
+   ]
+  ],
+  "initial": {
+   "js": 138332,
+   "img": 0,
+   "long": [],
+   "load": 382.8999999985099
+  }
+ },
+ {
+  "mobile": true,
+  "run": 2,
+  "phase": "cold",
+  "path": "profile",
+  "ms": 460,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 940,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    98
+   ],
+   [
+    "respondent_profiles",
+    191
+   ],
+   [
+    "users",
+    191
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 2,
+  "phase": "cold",
+  "path": "kyc",
+  "ms": 461,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 1943,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    101
+   ],
+   [
+    "respondent_profiles",
+    192
+   ],
+   [
+    "identity_verifications",
+    192
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 2,
+  "phase": "cold",
+  "path": "wallet",
+  "ms": 429,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 1911,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    91
+   ],
+   [
+    "ledger_accounts",
+    180
+   ],
+   [
+    "withdrawal_requests",
     181
+   ],
+   [
+    "ledger_entries",
+    278
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 2,
+  "phase": "cold",
+  "path": "history",
+  "ms": 444,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 2803,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    97
+   ],
+   [
+    "respondent_profiles",
+    188
+   ],
+   [
+    "survey_responses",
+    283
+   ]
+  ],
+  "routes": [
+   [
+    "/history",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 2,
+  "phase": "cold",
+  "path": "dashboard",
+  "ms": 427,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    90
+   ],
+   [
+    "research_projects",
+    179
+   ],
+   [
+    "ledger_accounts",
+    180
+   ],
+   [
+    "respondent_profiles",
+    180
+   ],
+   [
+    "users",
+    180
+   ],
+   [
+    "survey_responses",
+    275
+   ],
+   [
+    "ledger_entries",
+    276
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
    ]
   ]
  },
@@ -2389,8 +2705,8 @@
   "mobile": true,
   "run": 2,
   "phase": "warm",
-  "path": "profile",
-  "ms": 445,
+  "path": "surveys",
+  "ms": 345,
   "busy": true,
   "changes": 2,
   "long": [],
@@ -2408,11 +2724,54 @@
    ],
    [
     "respondent_profiles",
-    185
+    186
+   ],
+   [
+    "research_projects",
+    186
+   ]
+  ],
+  "routes": [
+   [
+    "/surveys",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 2,
+  "phase": "warm",
+  "path": "profile",
+  "ms": 442,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    89
+   ],
+   [
+    "respondent_profiles",
+    179
    ],
    [
     "users",
-    185
+    179
+   ]
+  ],
+  "routes": [
+   [
+    "/profile",
+    false
    ]
   ]
  },
@@ -2435,15 +2794,21 @@
    ],
    [
     "user",
-    98
+    94
    ],
    [
     "respondent_profiles",
-    187
+    184
    ],
    [
     "identity_verifications",
-    187
+    184
+   ]
+  ],
+  "routes": [
+   [
+    "/kyc",
+    false
    ]
   ]
  },
@@ -2452,41 +2817,6 @@
   "run": 2,
   "phase": "warm",
   "path": "wallet",
-  "ms": 446,
-  "busy": true,
-  "changes": 2,
-  "long": [],
-  "js": 0,
-  "rsc": 1,
-  "overflow": false,
-  "requests": [
-   [
-    "user",
-    0
-   ],
-   [
-    "user",
-    100
-   ],
-   [
-    "ledger_accounts",
-    192
-   ],
-   [
-    "withdrawal_requests",
-    192
-   ],
-   [
-    "ledger_entries",
-    286
-   ]
-  ]
- },
- {
-  "mobile": true,
-  "run": 2,
-  "phase": "warm",
-  "path": "history",
   "ms": 428,
   "busy": true,
   "changes": 2,
@@ -2501,15 +2831,62 @@
    ],
    [
     "user",
-    94
+    88
+   ],
+   [
+    "ledger_accounts",
+    180
+   ],
+   [
+    "withdrawal_requests",
+    180
+   ],
+   [
+    "ledger_entries",
+    275
+   ]
+  ],
+  "routes": [
+   [
+    "/wallet",
+    false
+   ]
+  ]
+ },
+ {
+  "mobile": true,
+  "run": 2,
+  "phase": "warm",
+  "path": "history",
+  "ms": 429,
+  "busy": true,
+  "changes": 2,
+  "long": [],
+  "js": 0,
+  "rsc": 1,
+  "overflow": false,
+  "requests": [
+   [
+    "user",
+    0
+   ],
+   [
+    "user",
+    97
    ],
    [
     "respondent_profiles",
-    182
+    188
    ],
    [
     "survey_responses",
-    277
+    282
+   ]
+  ],
+  "routes": [
+   [
+    "/history",
+    false
    ]
   ]
  },
@@ -2532,35 +2909,37 @@
    ],
    [
     "user",
-    97
+    88
    ],
    [
     "research_projects",
-    188
+    179
    ],
    [
     "ledger_accounts",
-    188
+    180
    ],
    [
     "respondent_profiles",
-    188
+    180
    ],
    [
     "users",
-    188
+    180
    ],
    [
     "survey_responses",
-    283
-   ],
-   [
-    "survey_responses",
-    283
+    273
    ],
    [
     "ledger_entries",
-    283
+    273
+   ]
+  ],
+  "routes": [
+   [
+    "/dashboard",
+    false
    ]
   ]
  }

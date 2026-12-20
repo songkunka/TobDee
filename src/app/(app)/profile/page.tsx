@@ -1,10 +1,9 @@
+import { LoadError } from '@/components/profile-ui/WorkspaceUI';
 import { decline, provinceLabel } from '@/modules/profiles/answers';
 import { sharedPath } from '@/lib/workspace';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { getAuthUser, getUserProfileRow } from '@/features/auth/service';
-import { LoadError } from '@/components/profile-ui/WorkspaceUI';
+import { getVerifiedViewer, getViewerProfile } from '@/features/auth/service';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
 import { calculateRespondentCompletion } from '@/modules/profiles/completion';
 import {
@@ -31,32 +30,30 @@ function labelOf(
 
 export default async function UnifiedProfilePage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const { from } = await searchParams;
-  const user = await getAuthUser();
-  if (!user) redirect('/login?next=/profile');
+  const ctx = await getVerifiedViewer();
+  if (!ctx) redirect('/login?next=/profile');
 
-  const supabase = await createSupabaseServerClient();
+  const { supabase } = ctx;
 
-  const [{ data: userRow }, { data: rp, error: profileError }] = await Promise.all([
-    getUserProfileRow(user.id),
+  const [account, { data: rp, error }] = await Promise.all([
+    getViewerProfile(),
     supabase
       .from('respondent_profiles')
       .select(
         'display_alias, birth_year, age_confirmed_18_plus, gender, region, province, education_level, occupations, income_range, interests',
       )
-      .eq('user_id', user.id)
+      .eq('user_id', ctx.userId)
       .maybeSingle(),
   ]);
 
-  if (profileError) {
-    return <LoadError label="โปรไฟล์" />;
-  }
-
+  if (error || account?.error) return <LoadError label="โปรไฟล์" />;
+  const userRow = account?.data;
   const completion = calculateRespondentCompletion(rp ?? {});
   const alias = rp?.display_alias?.trim() || userRow?.display_name?.trim() || 'ผู้ใช้งาน TobDee';
 
   const rows = [
     { label: 'ชื่อแสดงผล / นามแฝง', value: alias },
-    { label: 'อีเมลบัญชี', value: user.email ?? '-' },
+    { label: 'อีเมลบัญชี', value: ctx.user.email ?? '-' },
     {
       label: 'การยืนยันตัวตน',
       value: 'e-KYC ยังไม่เปิดบริการ · อายุในโปรไฟล์เป็นข้อมูลที่แจ้งเอง',
