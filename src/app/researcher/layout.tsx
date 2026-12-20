@@ -6,15 +6,16 @@ import {
   hasAnyBackOfficeRole,
   hasRole,
 } from '@/features/auth/service';
-import { getProviderSummary } from '@/features/identity/adapter';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'ผู้เก็บข้อมูล | ตอบดี (TobDee)' };
+
 const RESEARCHER_NAV: readonly NavItem[] = [
   { key: 'home', label: 'หน้าแรก', href: '/researcher/home' },
-  { key: 'projects', label: 'โครงการวิจัย', href: '/researcher/projects' },
-  { key: 'billing', label: 'การเงินโครงการ', href: '/researcher/billing' },
-  { key: 'profile', label: 'โปรไฟล์ผู้วิจัย', href: '/researcher/profile' },
+  { key: 'projects', label: 'แบบสอบถามของฉัน', short: 'โครงการ', href: '/researcher/projects' },
+  { key: 'profile', label: 'โปรไฟล์', href: '/researcher/profile' },
+  { key: 'wallet', label: 'งบประมาณทดลอง', href: '/researcher/billing' },
 ];
 
 export default async function ResearcherLayout({ children }: { children: ReactNode }) {
@@ -27,15 +28,11 @@ export default async function ResearcherLayout({ children }: { children: ReactNo
     redirect('/choose-role');
   }
 
-  const providers = getProviderSummary();
-  const isDemoMode = providers.payment !== 'live';
-
   return (
     <ProfileShell
-      roleLabel="นักวิจัย / ผู้สร้างแบบสอบถาม"
+      role="researcher"
       navItems={RESEARCHER_NAV}
       displayName={ctx.displayName}
-      isDemoMode={isDemoMode}
       isBackOffice={hasAnyBackOfficeRole(ctx.roles)}
     >
       {children}

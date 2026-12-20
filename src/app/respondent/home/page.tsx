@@ -1,10 +1,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { createSupabaseAdminClient } from '@/lib/supabase/v1';
-import { StatusBadge } from '@/components/profile-ui/StatusBadge';
-import { getIdentityProviderStatus } from '@/features/identity/adapter';
-import { calculateRespondentCompletion } from '@/modules/profiles/completion';
+import { calculateRespondentCompletion, evaluateSelfDeclaredAgeEligibility } from '@/modules/profiles/completion';
+import { Icon, LoadError, TaskLink } from '@/components/profile-ui/WorkspaceUI';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,203 +13,36 @@ export default async function RespondentHomePage() {
   } = await supabase.auth.getUser();
   if (!user) redirect('/login?next=/respondent/home');
 
-  const [{ data: userRow }, { data: rp }, { data: identity }] = await Promise.all([
-    supabase.from('users').select('display_name').eq('id', user.id).maybeSingle(),
-    supabase
-      .from('respondent_profiles')
-      .select(
-        'pseudonym_id, display_alias, onboarding_completed_at, birth_year, age_confirmed_18_plus, gender, region, province, education_level, occupations, income_range, interests, is_18_plus_declared',
-      )
-      .eq('user_id', user.id)
-      .maybeSingle(),
-    supabase
-      .from('identity_verifications')
-      .select('status, provider, verified_at')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
-
-  let completedCount = 0;
-  let availableSatang = 0;
-  let publishedSurveyCount = 0;
-
-  const adminClient = createSupabaseAdminClient();
-  if (adminClient) {
-    const [{ count: openCount }, { data: account }] = await Promise.all([
-      adminClient
-        .from('research_projects')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'PUBLISHED'),
-      adminClient
-        .from('ledger_accounts')
-        .select('id')
-        .eq('account_type', 'respondent_available')
-        .eq('owner_type', 'user')
-        .eq('owner_id', user.id)
-        .maybeSingle(),
-    ]);
-
-    publishedSurveyCount = openCount ?? 0;
-
-    if (rp?.pseudonym_id) {
-      const { count } = await adminClient
-        .from('survey_responses')
-        .select('id', { count: 'exact', head: true })
-        .eq('pseudonym_id', rp.pseudonym_id);
-      completedCount = count ?? 0;
-    }
-
-    if (account) {
-      const { data: entries } = await adminClient
-        .from('ledger_entries')
-        .select('direction, amount_satang')
-        .eq('account_id', account.id);
-      for (const entry of entries ?? []) {
-        const amt = Number(entry.amount_satang ?? 0);
-        availableSatang += entry.direction === 'CREDIT' ? amt : -amt;
-      }
-    }
-  }
-
-  const completion = calculateRespondentCompletion(rp ?? {});
-  const displayName =
-    rp?.display_alias?.trim() || userRow?.display_name?.trim() || 'ผู้ตอบแบบสอบถาม';
-  const initials = displayName.slice(0, 2).toUpperCase();
-  const kycConfig = getIdentityProviderStatus();
-  const isAgeConfirmed = Boolean(rp?.age_confirmed_18_plus || rp?.is_18_plus_declared);
-  const isKycVerified = identity?.status === 'verified';
+  const { data: profile, error } = await supabase.from('respondent_profiles')
+    .select('display_alias,birth_year,age_confirmed_18_plus,gender,region,province,education_level,occupations,income_range,interests')
+    .eq('user_id', user.id).maybeSingle();
+  const age = evaluateSelfDeclaredAgeEligibility(profile?.birth_year, !!profile?.age_confirmed_18_plus);
+  const completion = calculateRespondentCompletion(profile ?? {});
 
   return (
     <div className="space-y-6">
-      {/* Header Card */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--tb-surface-subtle)] text-lg font-bold">
-            {initials}
-          </div>
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold">{displayName}</h1>
-              <StatusBadge label="โปรไฟล์ส่วนตัว" tone="neutral" />
-              {isAgeConfirmed && (
-                <StatusBadge label="อายุ 18+ (Self-declared)" tone="accent" />
-              )}
-              <StatusBadge
-                label={isKycVerified ? 'ยืนยันตัวตนแล้ว' : `e-KYC: ${kycConfig.labelTh}`}
-                tone={isKycVerified ? 'success' : 'neutral'}
-              />
-            </div>
-            <p className="text-xs text-[var(--tb-text-secondary)]">
-              ผู้วิจัยจะไม่เห็นชื่อจริง อีเมล เบอร์โทร หรือข้อมูลติดต่อของคุณ
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/respondent/surveys"
-            className="rounded-xl bg-[var(--tb-control-selected)] px-4 py-2 text-xs font-medium text-[var(--tb-control-selected-text)] hover:opacity-90"
-          >
-            ดูแบบสอบถาม ({publishedSurveyCount}) →
-          </Link>
-          <Link
-            href="/onboarding/respondent"
-            className="rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface)] px-4 py-2 text-xs font-medium text-[var(--tb-text-primary)] hover:bg-[var(--tb-surface-subtle)]"
-          >
-            แก้ไขโปรไฟล์
-          </Link>
-        </div>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Link
-          href="/respondent/surveys"
-          className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 transition hover:border-[var(--tb-text-secondary)]"
-        >
-          <p className="text-xs text-[var(--tb-text-secondary)]">แบบสอบถามที่ตอบแล้ว</p>
-          <p className="mt-2 text-2xl font-bold">{completedCount}</p>
-          <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            เปิดรับในระบบตอนนี้ {publishedSurveyCount} รายการ
-          </p>
-        </Link>
-
-        <Link
-          href="/respondent/kyc"
-          className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 transition hover:border-[var(--tb-text-secondary)]"
-        >
-          <p className="text-xs text-[var(--tb-text-secondary)]">สถานะยืนยันตัวตน (KYC)</p>
-          <p className="mt-2 text-xl font-bold">
-            {isKycVerified ? 'ยืนยันแล้ว' : 'ยังไม่ยืนยันตัวตน'}
-          </p>
-          <p className="mt-1 text-xs text-[var(--tb-brand-accent)]">
-            ตรวจสอบรายละเอียด KYC →
-          </p>
-        </Link>
-
-        <Link
-          href="/respondent/wallet"
-          className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 transition hover:border-[var(--tb-text-secondary)]"
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-[var(--tb-text-secondary)]">ยอดคงเหลือ</p>
-            <StatusBadge label="Sandbox" tone="warning" />
-          </div>
-          <p className="mt-2 text-2xl font-bold">
-            {(availableSatang / 100).toFixed(2)} ฿
-          </p>
-          <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            {kycConfig.provider === 'not_configured'
-              ? 'ยังไม่เชื่อมต่อระบบโอนเงินจริง'
-              : 'คำนวณจากบัญชี Ledger'}
-          </p>
-        </Link>
-      </div>
-
-      {/* Profile Completion Bar */}
-      <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-semibold">
-              ความครบถ้วนของโปรไฟล์ (เพื่อการจับคู่)
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-              ทำแล้ว {completion.completedSteps} จาก {completion.totalSteps} ส่วน ({completion.percent}%) — ไม่บังคับเปิดเผยข้อมูลอ่อนไหว
-            </p>
-          </div>
-          <Link
-            href="/onboarding/respondent"
-            className="text-xs font-medium text-[var(--tb-brand-accent)] hover:underline"
-          >
-            ตั้งค่าต่อ →
-          </Link>
-        </div>
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--tb-surface-subtle)]">
-          <div
-            className="h-full bg-[var(--tb-text-primary)] transition-all"
-            style={{ width: `${completion.percent}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Next Steps / Open Surveys Overview */}
-      <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-semibold">งานแบบสอบถามล่าสุด</h2>
-            <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-              แบบสอบถามที่ผ่านการตรวจจริยธรรมและเผยแพร่แล้วจะแสดงในเมนูแบบสอบถาม
-            </p>
-          </div>
-          <Link
-            href="/respondent/surveys"
-            className="text-xs font-medium text-[var(--tb-brand-accent)] hover:underline"
-          >
-            ดูทั้งหมด →
-          </Link>
-        </div>
+      <section className="td-feature">
+        <h1>หาแบบสอบถามที่คุณสนใจ</h1>
+        <p>ดูหัวข้อและเวลาที่ใช้ได้เมื่อมีรายการเผยแพร่ ตอนนี้ยังตอบผ่านเว็บไม่ได้</p>
+        <Link className="td-primary" href="/respondent/surveys">ดูแบบสอบถาม <Icon name="arrow" /></Link>
+      </section>
+      <h2>ข้อมูลของคุณ</h2>
+      <div className="td-panel !py-1">
+        {error ? <LoadError label="ข้อมูลโปรไฟล์" /> : (
+          <>
+            {!age.eligible && (
+              <TaskLink icon="kyc" title="ระบุปีเกิดและยืนยันอายุ" href="/onboarding/respondent">
+                ผู้ตอบต้องมีอายุ {age.minimumAge} ปีขึ้นไป ยืนยันด้วยตัวเองได้โดยไม่ใช้บัตร
+              </TaskLink>
+            )}
+            <TaskLink icon="profile" title="โปรไฟล์ผู้ตอบ" href="/respondent/profile">
+              ข้อมูลจับคู่ (ไม่บังคับ) · กรอกแล้ว {completion.completedSteps} จาก {completion.totalSteps} ส่วน
+            </TaskLink>
+          </>
+        )}
+        <TaskLink icon="history" title="ประวัติการตอบ" href="/respondent/surveys#history">
+          ดูรายการที่ผ่านมาและสถานะคำตอบ
+        </TaskLink>
       </div>
     </div>
   );

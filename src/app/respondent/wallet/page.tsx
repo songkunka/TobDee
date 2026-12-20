@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { Loading, LoadError } from '@/components/profile-ui/WorkspaceUI';
 import { StatusBadge } from "@/components/profile-ui/StatusBadge";
 import { apiRequest } from "@/lib/api/client";
 
@@ -39,49 +40,22 @@ export default function RespondentWalletPage() {
     };
   }, []);
 
-  const availableBaht = ((wallet?.availableSatang ?? 0) / 100).toFixed(2);
-  const withdrawals = wallet?.withdrawals ?? [];
+  if (loading) return <Loading />;
+  if (!wallet) return <LoadError label="รางวัลทดลอง" />;
 
+  const withdrawals = wallet.withdrawals;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold">กระเป๋าเงิน &amp; ถอนเงิน (Sandbox)</h1>
-          <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-            ยอด Reward และประวัติคำขอถอนเงินคำนวณจาก Double-Entry Ledger จริงในฐานข้อมูล
-          </p>
-        </div>
-        <StatusBadge label="Sandbox Mode" tone="warning" />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-          <p className="text-xs text-[var(--tb-text-secondary)]">ยอดคงเหลือพร้อมถอน</p>
-          <p className="mt-2 text-3xl font-bold">
-            {loading ? "..." : `${availableBaht} ฿`}
-          </p>
-          <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            ไม่ใช่เงินจริง — ยังไม่เชื่อมต่อระบบโอนเงิน PromptPay / ธนาคารจริง
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-          <p className="text-xs text-[var(--tb-text-secondary)]">สถานะช่องทางรับเงิน</p>
-          <p className="mt-2 text-base font-semibold">ยังไม่เปิดรับโอนจริง (Not Configured)</p>
-          <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            เมื่อเชื่อมต่อ Payment Gateway และผ่าน e-KYC แล้ว จึงจะกดถอนเงินจริงได้
-          </p>
-        </div>
-      </div>
-
+      <h1>รางวัลทดลอง (Sandbox)</h1>
+      <section className="td-panel space-y-2">
+        <h2>ยอดทดลอง</h2>
+        <p className="text-2xl font-bold">{(wallet.availableSatang / 100).toFixed(2)} บาท</p>
+        <p className="td-muted">ยอดนี้ใช้ทดสอบระบบเท่านั้น ยังรับ โอน หรือถอนเป็นเงินจริงไม่ได้</p>
+      </section>
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold">ประวัติคำขอถอนเงิน ({withdrawals.length})</h2>
-        {loading ? (
-          <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 text-xs text-[var(--tb-text-secondary)]">
-            กำลังโหลด...
-          </div>
-        ) : withdrawals.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 text-center text-xs text-[var(--tb-text-secondary)]">
+        <h2>ประวัติคำขอถอนเงินทดลอง</h2>
+        {withdrawals.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 text-center text-sm text-[var(--tb-text-secondary)]">
             ยังไม่มีคำขอถอนเงิน
           </div>
         ) : (
@@ -93,9 +67,9 @@ export default function RespondentWalletPage() {
               >
                 <div>
                   <p className="font-medium">
-                    ถอน {(w.amount_satang / 100).toFixed(2)} ฿
+                    ยอดทดลอง {(w.amount_satang / 100).toFixed(2)} ฿
                   </p>
-                  <p className="text-xs text-[var(--tb-text-secondary)]">
+                  <p className="text-sm text-[var(--tb-text-secondary)]">
                     {new Date(w.created_at).toLocaleDateString("th-TH")}
                   </p>
                 </div>

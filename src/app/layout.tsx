@@ -17,9 +17,8 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: 'fastwork | โชว์ให้โลกได้เห็นว่าคุณเจ๋งแค่ไหน',
-  description:
-    'แพลตฟอร์มเชื่อมต่อผู้เชี่ยวชาญและฟรีแลนซ์มืออาชีพ พร้อมระบบจัดการงานและพอร์ตโฟลิโอ',
+  title: 'ตอบดี (TobDee) | แบบสอบถามและการเก็บข้อมูล',
+  description: 'ตอบดีเชื่อมคนที่อยากตอบแบบสอบถามกับคนที่อยากเก็บข้อมูล',
 };
 
 export default function RootLayout({

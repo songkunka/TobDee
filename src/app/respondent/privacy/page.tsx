@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { Loading, LoadError } from '@/components/profile-ui/WorkspaceUI';
 import { StatusBadge } from "@/components/profile-ui/StatusBadge";
 import { apiRequest } from "@/lib/api/client";
 
@@ -13,6 +14,7 @@ interface ErasureRequestItem {
 export default function RespondentPrivacyPage() {
   const [erasureMessage, setErasureMessage] = useState<string | null>(null);
   const [erasureLoading, setErasureLoading] = useState(false);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [requests, setRequests] = useState<ErasureRequestItem[]>([]);
 
   useEffect(() => {
@@ -21,7 +23,9 @@ export default function RespondentPrivacyPage() {
       const res = await apiRequest<{ requests: ErasureRequestItem[] }>(
         "/api/v1/privacy/erasure-requests",
       );
-      if (!cancelled && res.ok) {
+      if (cancelled) return;
+      setLoadState(res.ok ? 'ready' : 'error');
+      if (res.ok) {
         setRequests(res.data.requests);
       }
     }
@@ -32,6 +36,7 @@ export default function RespondentPrivacyPage() {
   }, []);
 
   const handleRequestErasure = async () => {
+    if (!window.confirm('ต้องการส่งคำขอลบข้อมูลบัญชีให้ตรวจสอบหรือไม่?')) return;
     setErasureLoading(true);
     setErasureMessage(null);
     const res = await apiRequest<{ request: ErasureRequestItem }>(
@@ -62,7 +67,7 @@ export default function RespondentPrivacyPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-bold">ความเป็นส่วนตัว &amp; PDPA</h1>
-        <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
+        <p className="mt-0.5 text-sm text-[var(--tb-text-secondary)]">
           ตอบดีออกแบบระบบให้แยกข้อมูลส่วนตัวออกจากคำตอบแบบสอบถามตั้งแต่ต้น (Privacy by Design)
         </p>
       </div>
@@ -70,29 +75,28 @@ export default function RespondentPrivacyPage() {
       <div className="space-y-4 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
         <div className="space-y-2 text-sm text-[var(--tb-text-secondary)]">
           <p className="font-semibold text-[var(--tb-text-primary)]">
-            นโยบายการลบข้อมูล 3 ระดับ (PDPA Right to Erasure)
+            การขอลบข้อมูลส่วนบุคคล
           </p>
-          <p>• Tier 1: ลบ Identity Vault และข้อมูลส่วนบุคคลที่ระบุตัวตนได้ทันทีเมื่อปิดคำขอ</p>
-          <p>• Tier 2: ตัดความเชื่อมโยง Pseudonym ID จากคำตอบแบบสอบถามอย่างถาวร</p>
-          <p>• Tier 3: เก็บเฉพาะข้อมูลบัญชีการเงินขั้นต่ำที่กฎหมายกำหนดเป็นระยะเวลาจำกัด</p>
+          <p>ระบบจะตรวจคำขอและรายการค้างก่อนดำเนินการ การส่งคำขอยังไม่ทำให้บัญชีถูกลบทันที</p>
+          <p>เมื่อดำเนินการ ระบบจะแยกคำตอบออกจากข้อมูลที่ระบุตัวคุณและเก็บประวัติการเงินเฉพาะส่วนที่จำเป็น</p>
         </div>
 
         <div className="border-t border-[var(--tb-border)] pt-4">
           <button
             type="button"
-            disabled={erasureLoading}
+            disabled={erasureLoading || loadState !== 'ready'}
             onClick={handleRequestErasure}
-            className="rounded-xl border border-[var(--tb-danger)] px-4 py-2 text-xs font-medium text-[var(--tb-danger)] transition hover:bg-[var(--tb-danger)]/5 disabled:opacity-50"
+            className="rounded-xl border border-[var(--tb-danger)] px-4 py-2 text-sm font-medium text-[var(--tb-danger)] transition hover:bg-[var(--tb-danger)]/5 disabled:opacity-50"
           >
-            {erasureLoading ? "กำลังส่งคำขอ..." : "ส่งคำขอลบข้อมูล / ลบบัญชี"}
+            {erasureLoading ? "กำลังส่งคำขอ..." : "ส่งคำขอลบข้อมูล"}
           </button>
           {erasureMessage && (
-            <p className="mt-2 text-xs text-[var(--tb-text-secondary)]">{erasureMessage}</p>
+            <p role="status" className="mt-2 text-sm text-[var(--tb-text-secondary)]">{erasureMessage}</p>
           )}
         </div>
       </div>
 
-      {requests.length > 0 && (
+      {loadState === 'loading' ? <Loading /> : loadState === 'error' ? <LoadError label="ประวัติคำขอ" /> : !requests.length ? <p className="td-muted">ยังไม่มีคำขอลบข้อมูล</p> : (
         <section className="space-y-3">
           <h2 className="text-sm font-semibold">ประวัติคำขอลบข้อมูล</h2>
           <div className="divide-y divide-[var(--tb-border)] rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)]">
@@ -103,7 +107,7 @@ export default function RespondentPrivacyPage() {
               >
                 <div>
                   <p className="font-medium">คำขอ #{req.id.slice(0, 8)}</p>
-                  <p className="text-xs text-[var(--tb-text-secondary)]">
+                  <p className="text-sm text-[var(--tb-text-secondary)]">
                     {new Date(req.created_at).toLocaleDateString("th-TH")}
                   </p>
                 </div>

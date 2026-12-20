@@ -6,17 +6,18 @@ import {
   hasAnyBackOfficeRole,
   hasRole,
 } from '@/features/auth/service';
-import { getIdentityProviderStatus } from '@/features/identity/adapter';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata = { title: 'ผู้ตอบแบบสอบถาม | ตอบดี (TobDee)' };
 
 const RESPONDENT_NAV: readonly NavItem[] = [
   { key: 'home', label: 'หน้าแรก', href: '/respondent/home' },
   { key: 'surveys', label: 'แบบสอบถาม', href: '/respondent/surveys' },
-  { key: 'kyc', label: 'ยืนยันตัวตน (KYC)', href: '/respondent/kyc' },
-  { key: 'wallet', label: 'กระเป๋าเงิน & ถอนเงิน', href: '/respondent/wallet' },
-  { key: 'profile', label: 'โปรไฟล์การจับคู่', href: '/respondent/profile' },
-  { key: 'privacy', label: 'ความเป็นส่วนตัว & PDPA', href: '/respondent/privacy' },
+  { key: 'profile', label: 'โปรไฟล์', href: '/respondent/profile' },
+  { key: 'kyc', label: 'อายุและการยืนยันตัวตน', href: '/respondent/kyc' },
+  { key: 'wallet', label: 'รางวัลทดลอง', href: '/respondent/wallet' },
+  { key: 'privacy', label: 'ความเป็นส่วนตัว', href: '/respondent/privacy' },
 ];
 
 export default async function RespondentLayout({ children }: { children: ReactNode }) {
@@ -29,15 +30,11 @@ export default async function RespondentLayout({ children }: { children: ReactNo
     redirect('/choose-role');
   }
 
-  const kycConfig = getIdentityProviderStatus();
-  const isDemoMode = kycConfig.provider !== 'thaid';
-
   return (
     <ProfileShell
-      roleLabel="ผู้ตอบแบบสอบถาม (ส่วนตัว)"
+      role="respondent"
       navItems={RESPONDENT_NAV}
       displayName={ctx.displayName}
-      isDemoMode={isDemoMode}
       isBackOffice={hasAnyBackOfficeRole(ctx.roles)}
     >
       {children}

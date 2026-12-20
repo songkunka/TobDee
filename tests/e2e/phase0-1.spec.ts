@@ -1,16 +1,24 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Phase 0-1 SSR, Responsive & Route Protection', () => {
-  test('renders landing page SSR without JavaScript enabled', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const page = await context.newPage();
+  test.describe('Landing page without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
 
-    await page.goto('/');
-    await expect(page.locator('h1')).toContainText('โชว์ให้โลกได้เห็น');
-    await expect(page.getByRole('link', { name: 'หน้าแรก fastwork' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'เริ่มเลย' }).first()).toBeVisible();
+    test('shows respondent and collector paths and explains trial limits', async ({ page }) => {
+      await page.goto('/');
+      await expect(page).toHaveTitle(/ตอบดี.*TobDee/);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('ตอบแบบสอบถาม');
+      await expect(page.getByRole('link', { name: 'หน้าแรก ตอบดี TobDee' })).toBeVisible();
+      await expect(page.getByText(/ยังไม่มีการจ่ายเงินจริง/)).toBeVisible();
+      await expect(page.getByText(/ยังไม่ได้เปิดให้ยืนยันตัวตนด้วยบัตรประชาชน/)).toBeVisible();
 
-    await context.close();
+      const respond = page.getByRole('link', { name: 'อยากตอบแบบสอบถาม' });
+      await expect(respond).toBeVisible();
+      await expect(respond).toHaveAttribute('href', '/login');
+      await page.getByRole('link', { name: 'อยากเก็บข้อมูล' }).click();
+      await expect(page.getByRole('link', { name: 'สมัครเพื่อเก็บข้อมูล' })).toBeInViewport();
+      await expect(page.getByRole('link', { name: 'สมัครเพื่อเก็บข้อมูล' })).toHaveAttribute('href', '/register');
+    });
   });
 
   test('has no horizontal overflow on landing, login, and register pages', async ({ page }) => {

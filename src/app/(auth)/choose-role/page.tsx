@@ -1,3 +1,5 @@
+import { cookies } from 'next/headers';
+import { ACTIVE_ROLE_COOKIE } from '@/lib/routing';
 import { redirect } from 'next/navigation';
 import { RoleOnboardingSelector } from '@/components/auth/RoleOnboardingSelector';
 import {
@@ -8,8 +10,10 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = { title: 'เลือกบทบาท | ตอบดี (TobDee)' };
+
 interface ChooseRolePageProps {
-  searchParams: Promise<{ switch?: string; next?: string }>;
+  searchParams: Promise<{ switch?: string; from?: string; next?: string }>;
 }
 
 export default async function ChooseRolePage({ searchParams }: ChooseRolePageProps) {
@@ -32,10 +36,15 @@ export default async function ChooseRolePage({ searchParams }: ChooseRolePagePro
     }
   }
 
+  const source = params.from ?? (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value;
+  const currentRole = (source === 'respondent' || source === 'researcher') && ctx.roles.includes(source)
+    ? source
+    : ctx.roles.find(role => role === 'respondent' || role === 'researcher');
   const isBackOffice = hasAnyBackOfficeRole(ctx.roles);
 
   return (
     <RoleOnboardingSelector
+      currentRole={currentRole}
       existingRoles={ctx.roles}
       isBackOffice={isBackOffice}
       isSwitchMode={isSwitchMode}
