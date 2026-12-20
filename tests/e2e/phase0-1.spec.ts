@@ -21,14 +21,14 @@ test.describe('Phase 0-1 SSR, Responsive & Route Protection', () => {
       await collect.click();
       await expect(page).toHaveURL(/login[?]next=\/my-surveys\/create/);
       await page.getByRole('link', { name: 'สมัครสมาชิก', exact: true }).click();
-      await expect(page).toHaveURL(/login[?]mode=register&next=%2Fmy-surveys%2Fcreate/);
+      await expect(page).toHaveURL(/register[?]next=%2Fmy-surveys%2Fcreate/);
     });
   });
 
   test('has no horizontal overflow on landing, login, and register pages', async ({ page }) => {
     for (const path of ['/', '/login', '/register', '/terms', '/privacy']) {
       await page.goto(path);
-      if (path === '/register') await expect(page).toHaveURL(/login[?]mode=register/);
+      if (path === '/register') await expect(page).toHaveURL(/register$/);
       const hasOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth
       );

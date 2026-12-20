@@ -8,10 +8,7 @@ export function PublicFooter() {
         <Link href="/" className="inline-flex items-center">
           <BrandLogo variant="lockup" className="h-[36px] w-auto object-contain" />
         </Link>
-        <p className="m-0">
-          ทุกคำตอบมีมูลค่า · แพลตฟอร์มวิจัยที่โปร่งใสและคำนึงถึงจริยธรรม (PDPA &amp; Research Ethics)
-        </p>
-        <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center gap-5">
           <Link href="/terms" className="font-semibold text-[#111827] hover:underline">
             ข้อกำหนดการใช้งาน
           </Link>

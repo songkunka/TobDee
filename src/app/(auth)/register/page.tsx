@@ -1,11 +1,9 @@
-import { redirect } from 'next/navigation';
-import { sanitizeNextPath } from '@/lib/routing';
+import { AuthScreen } from '@/components/auth/AuthScreen';
 
-export default async function RegisterRedirectPage({
-  searchParams,
-}: { searchParams: Promise<{ next?: string }> }) {
+export const metadata = { title: 'สมัครสมาชิก | ตอบดี (TobDee)' };
+export const dynamic = 'force-dynamic';
+
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
-  const query = new URLSearchParams({ mode: 'register' });
-  if (next) query.set('next', sanitizeNextPath(next));
-  redirect('/login?' + query);
+  return <AuthScreen params={{ mode: 'register', next }} />;
 }

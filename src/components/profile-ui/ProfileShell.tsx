@@ -112,7 +112,14 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
         <nav className="td-nav" data-area={area} aria-label={answering ? 'เมนูตอบ' : 'เมนูเก็บข้อมูล'}>
           {menus[area].map(itemLink)}
           <div className="td-wide">{secondary}</div>
-          <details key={pathname + task} className="td-small">
+          <details key={pathname + task} className="td-small"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && event.currentTarget.open) {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector('summary')?.focus();
+              }
+            }}
+          >
             <summary><Icon name="more" />{answering ? 'เพิ่มเติม' : 'บัญชี'}</summary>
             <div className="td-more">{secondary}</div>
           </details>
