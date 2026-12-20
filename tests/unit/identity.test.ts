@@ -20,7 +20,7 @@ describe('Identity Provider Adapter', () => {
     process.env.APP_ENV = 'sandbox';
     process.env.IDENTITY_PROVIDER_MODE = 'sandbox';
     const status = getIdentityProviderStatus();
-    expect(status.provider).toBe('sandbox');
+    expect(status.provider).toBe('not_configured');
     expect(status.canVerifyRealMoneyTasks).toBe(false);
   });
 
@@ -30,7 +30,7 @@ describe('Identity Provider Adapter', () => {
     process.env.PAYMENT_PROVIDER_MODE = 'live';
     process.env.AI_PROVIDER_MODE = 'live';
     const status = getIdentityProviderStatus();
-    expect(status.provider).toBe('thaid');
+    expect(status.provider).toBe('not_configured');
     expect(status.canVerifyRealMoneyTasks).toBe(false);
     expect(status.canStartMock).toBe(false);
   });

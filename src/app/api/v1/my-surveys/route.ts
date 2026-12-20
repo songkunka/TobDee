@@ -1,3 +1,4 @@
+import { runtimePolicy } from '@/lib/env';
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/v1";
@@ -38,6 +39,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!runtimePolicy().sandboxWrites) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);

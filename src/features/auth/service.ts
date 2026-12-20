@@ -19,27 +19,38 @@ export interface AuthenticatedContext {
   hasSeenCreatorOnboarding: boolean;
 }
 
+export const getAuthUser = cache(async () => {
+  if (!isSupabaseConfigured()) {
+    return null;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  return user ?? null;
+});
+
+export const getUserProfileRow = cache(async (userId: string) => {
+  const supabase = await createSupabaseServerClient();
+  return supabase
+    .from('users')
+    .select('display_name, status, is_demo_account, has_seen_creator_onboarding')
+    .eq('id', userId)
+    .maybeSingle();
+});
+
 export const getAuthenticatedContext = cache(
   async (): Promise<AuthenticatedContext | null> => {
-    if (!isSupabaseConfigured()) {
-      return null;
-    }
-
-    const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
+    const user = await getAuthUser();
     if (!user) {
       return null;
     }
 
+    const supabase = await createSupabaseServerClient();
     const [{ data: profile }, { data: roleRows }] = await Promise.all([
-      supabase
-        .from('users')
-        .select('display_name, status, is_demo_account, has_seen_creator_onboarding')
-        .eq('id', user.id)
-        .maybeSingle(),
+      getUserProfileRow(user.id),
       supabase.from('user_roles').select('role').eq('user_id', user.id),
     ]);
 

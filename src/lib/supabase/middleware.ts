@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
-import { isSupabaseConfigured } from '@/lib/env';
+import { getSupabasePublicEnv } from '@/lib/env';
 
 type CookieToSet = {
   name: string;
@@ -11,7 +11,8 @@ type CookieToSet = {
 export async function updateSession(request: NextRequest) {
   const response = NextResponse.next({ request });
 
-  if (!isSupabaseConfigured()) {
+  const config = getSupabasePublicEnv();
+  if (!config) {
     return { response, user: null, supabase: null, configured: false };
   }
 
@@ -24,8 +25,8 @@ export async function updateSession(request: NextRequest) {
   }
 
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    config.url,
+    config.anonKey,
     {
       cookies: {
         getAll: () => request.cookies.getAll(),

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { StatusBadge } from "@/components/profile-ui/StatusBadge";
 import { apiRequest } from "@/lib/api/client";
 
@@ -46,6 +46,11 @@ export function HistoryClient({
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(initialError);
   const [history, setHistory] = useState<HistoryItem[]>(initialHistory);
+
+  useEffect(() => {
+    setHistory(initialHistory);
+    setLoadError(initialError);
+  }, [initialHistory, initialError]);
   const [appealTargetId, setAppealTargetId] = useState<string | null>(null);
   const [appealStatement, setAppealStatement] = useState("");
   const [submitting, setSubmitting] = useState(false);

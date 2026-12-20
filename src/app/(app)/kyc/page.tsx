@@ -5,6 +5,7 @@ import { sharedPath } from '@/lib/workspace';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getAuthUser } from '@/features/auth/service';
 import { getIdentityProviderStatus } from '@/features/identity/adapter';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
 
@@ -12,11 +13,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function RespondentKycPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const { from } = await searchParams;
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) redirect('/login?next=/respondent/kyc');
+
+  const supabase = await createSupabaseServerClient();
 
   const [{ data: rp, error: profileError }, { data: identity, error: identityError }] = await Promise.all([
     supabase
@@ -46,7 +46,7 @@ export default async function RespondentKycPage({ searchParams }: { searchParams
             <StatusBadge label={age.eligible ? 'แจ้งอายุ 18+ ด้วยตนเอง' :
               age.estimatedAge !== null && age.estimatedAge < age.minimumAge ? 'ยังไม่ถึงเกณฑ์อายุ' : 'ข้อมูลอายุยังไม่ครบ'} />
             <p className="td-muted">ปีเกิดและคำรับรองของคุณใช้ตรวจอายุเบื้องต้นเท่านั้น ยังไม่ผ่านการตรวจจากผู้ให้บริการ</p>
-            <Link href={sharedPath('/onboarding', from)} className="td-link">ตรวจข้อมูลอายุในโปรไฟล์ →</Link>
+            <Link href={sharedPath('/onboarding', from)} prefetch={false} className="td-link">ตรวจข้อมูลอายุในโปรไฟล์ →</Link>
           </>
         )}
       </section>

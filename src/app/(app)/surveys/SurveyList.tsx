@@ -1,7 +1,12 @@
 'use client';
 
-import { ResponseForm } from './ResponseForm';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
+
+const ResponseForm = dynamic(
+  () => import('./ResponseForm').then((mod) => mod.ResponseForm),
+  { loading: () => <p className="td-muted mt-4">กำลังโหลดแบบฟอร์มทดลอง…</p> },
+);
 
 interface Survey {
   id: string;
@@ -24,6 +29,7 @@ function localTime(value: string) {
 
 export function SurveyList({ items }: { items: Survey[] }) {
   const [query, setQuery] = useState('');
+  const [openedIds, setOpenedIds] = useState<Record<string, true>>({});
   const matches = items.filter(item =>
     [item.title, item.description, item.category].join(' ').toLowerCase()
       .includes(query.toLowerCase().trim())
@@ -36,7 +42,15 @@ export function SurveyList({ items }: { items: Survey[] }) {
       </label>
       <p role="status" className="td-muted">{matches.length ? 'พบ ' + matches.length + ' รายการ' : 'ไม่พบแบบสอบถาม ลองใช้คำค้นอื่น'}</p>
       {matches.map(item => (
-        <details className="td-panel" key={item.id}>
+        <details
+          className="td-panel"
+          key={item.id}
+          onToggle={(e) => {
+            if (e.currentTarget.open && !openedIds[item.id]) {
+              setOpenedIds((prev) => (prev[item.id] ? prev : { ...prev, [item.id]: true }));
+            }
+          }}
+        >
           <summary className="font-semibold">{item.title}{item.own && " · ของคุณ (ตอบเองไม่ได้)"}</summary>
           <p className="whitespace-pre-line">{item.description || 'ยังไม่มีคำอธิบายเพิ่มเติม'}</p>
           <p className="td-muted mt-2">
@@ -51,7 +65,7 @@ export function SurveyList({ items }: { items: Survey[] }) {
             <p className="whitespace-pre-wrap">{item.consent.trim() || 'ยังไม่มีรายละเอียดความยินยอม จึงเริ่มไม่ได้'}</p>
             <p>กติกาการตอบครั้งเดียวใช้กับแบบสอบถามทั้งชุด แม้มีการเปลี่ยนเวอร์ชัน เจ้าของตอบโครงการตนเองไม่ได้</p>
           </div>
-          {item.trial && !item.own && (
+          {item.trial && !item.own && openedIds[item.id] && (
             <ResponseForm survey={item.trial.id} version={item.trial.version}
               consentVersion={item.consentVersion} consent={item.consent} />
           )}

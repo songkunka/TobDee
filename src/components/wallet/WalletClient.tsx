@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { StatusBadge } from "@/components/profile-ui/StatusBadge";
 
 export interface WalletWithdrawalItem {
@@ -23,7 +23,7 @@ interface WalletClientProps {
 }
 
 export function WalletClient({ initialWallet }: WalletClientProps) {
-  const [wallet] = useState<WalletInitialData>(initialWallet);
+  const wallet = initialWallet;
 
   const availableBaht = ((wallet?.availableSatang ?? 0) / 100).toFixed(2);
   const withdrawals = wallet?.withdrawals ?? [];

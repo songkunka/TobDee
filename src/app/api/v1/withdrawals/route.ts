@@ -1,3 +1,4 @@
+import { runtimePolicy } from '@/lib/env';
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
@@ -23,6 +24,7 @@ const withdrawalSchema = z
   .strict();
 
 export async function POST(request: Request) {
+  if (!runtimePolicy().sandboxWrites) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const supabase = await createSupabaseServerClient();
   const adminClient = createSupabaseAdminClient();
   if (!supabase || !adminClient) {
@@ -72,6 +74,7 @@ export async function POST(request: Request) {
     });
   }
 
+  const { payment } = createProviders();
   const { data: wdReq, error: reqErr } = await adminClient
     .from("withdrawal_requests")
     .upsert(
@@ -113,7 +116,6 @@ export async function POST(request: Request) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
-  const { payment } = createProviders();
   const payout = await payment.createPayout({
     withdrawalRequestId: wdReq.id as string,
     amountSatang: parsed.data.amount_satang,

@@ -5,10 +5,11 @@ import { settingsSchema } from '@/modules/surveys/publication';
 import { publicationSandbox } from '@/modules/surveys/sandbox';
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
+  if (!publicationSandbox()) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const { id } = await context.params;
   const client = await createSupabaseServerClient();
   const admin = createSupabaseAdminClient();
-  if (!client || !admin || !publicationSandbox()) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
+  if (!client || !admin) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const { data: { user }, error } = await client.auth.getUser();
   if (!user || error) return apiError(ERROR_CODES.UNAUTHENTICATED, 401);
   const { data: project } = await client.from('research_projects').select('owner_id')

@@ -1,3 +1,4 @@
+import { useTrialEnv } from './trial-env';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/v1/identity/sessions/route';
 import { getIdentityProviderStatus } from '@/features/identity/adapter';
@@ -15,12 +16,7 @@ const start = (body: object) => POST(new Request('http://localhost:3000/api/v1/i
 
 describe('identity sandbox', () => {
   beforeEach(() => {
-    vi.stubEnv('APP_ENV', 'sandbox');
-    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'sandbox');
-    vi.stubEnv('IDENTITY_PROVIDER_MODE', 'mock');
-    vi.stubEnv('PAYMENT_PROVIDER_MODE', 'sandbox');
-    vi.stubEnv('AI_PROVIDER_MODE', 'mock');
-    vi.stubEnv('NOTIFICATION_PROVIDER_MODE', 'mock');
+    useTrialEnv();
     user.mockResolvedValue({ data: { user: { id: 'test' } } });
   });
   afterEach(() => { vi.unstubAllEnvs(); });

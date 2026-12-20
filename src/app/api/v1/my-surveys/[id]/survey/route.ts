@@ -1,3 +1,4 @@
+import { runtimePolicy } from '@/lib/env';
 import { apiError, apiSuccess } from '@/lib/api/response';
 import { ERROR_CODES } from '@/lib/i18n/errors';
 import { createSupabaseAdminClient, createSupabaseServerClient } from '@/lib/supabase/v1';
@@ -38,6 +39,7 @@ export async function GET(_request: Request, context: Context) {
 }
 
 export async function PUT(request: Request, context: Context) {
+  if (!runtimePolicy().sandboxWrites) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const access = await ownedSurvey(context);
   if (access instanceof Response) return access;
   const parsed = saveSchema.safeParse(await request.json().catch(() => null));

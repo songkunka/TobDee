@@ -1,3 +1,4 @@
+import { runtimePolicy } from '@/lib/env';
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
@@ -32,6 +33,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!runtimePolicy().sandboxWrites) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const { id: responseId } = await context.params;
   const supabase = await createSupabaseServerClient();
   const adminClient = createSupabaseAdminClient();

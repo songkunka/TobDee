@@ -109,17 +109,19 @@ function Settings({d,base,editor,busy,run}:{d:Publication;base:string;editor:str
       method:'POST',body:JSON.stringify({mimeType:file.type,sizeBytes:file.size,extension})});
     if(!result.ok || result.data.isMock) return false;
     const url=new URL(result.data.uploadUrl);
-    if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname)) return false;
+    const endpoint = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if(!endpoint || url.origin !== new URL(endpoint).origin ||
+       !url.pathname.startsWith('/storage/v1/object/upload/sign/ethics-docs/')) return false;
     const form=new FormData();
     form.append('cacheControl','3600');
     form.append('',file);
-    if(!(await fetch(url,{method:'PUT',body:form,credentials:'omit'})).ok) return false;
+    if(!(await fetch(url,{method:'PUT',body:form,credentials:'omit',redirect:'error'})).ok) return false;
     return post('ethics-docs',{doc_type:type,approved_version_id:d.versionId,storage_path:result.data.path,
       mime_type:file.type,size_bytes:file.size});
   }
   const readyForCheck = !blocked && d.target>0 && d.questionCount>0 && !d.blockers.includes('MISSING_CONSENT');
   return <>
-    {!d.sandbox && <p className="td-panel">โหมดอ่านอย่างเดียว ลองคำนวณงบได้ การบันทึกตั้งค่าและเผยแพร่เปิดเฉพาะ Sandbox ในเครื่อง</p>}
+    {!d.sandbox && <p className="td-panel">โหมดอ่านอย่างเดียว ลองคำนวณงบได้ การบันทึกตั้งค่าและเผยแพร่เปิดเฉพาะ Sandbox ที่ตั้งค่าแล้ว</p>}
     <nav className="td-row" aria-label="ตั้งค่าโครงการ">
       <a className="td-link" href="#target">กลุ่มเป้าหมาย</a>
       <a className="td-link" href="#budget">งบประมาณ</a>

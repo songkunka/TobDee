@@ -22,7 +22,8 @@ vi.mock('@/lib/supabase/server', () => ({
     }),
   }),
 }));
-vi.mock('@/lib/env', () => ({ isSupabaseConfigured: () => true }));
+const policy = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/env', () => ({ isSupabaseConfigured: () => true, runtimePolicy: policy }));
 vi.mock('@/lib/audit', () => ({ recordAuditEvent: vi.fn() }));
 vi.mock('next/navigation', () => ({
   redirect: (path: string) => { throw new Error('redirect ' + path); },
@@ -41,6 +42,7 @@ function form(next: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  policy.mockReturnValue({accountWrites:true});
   existing.mockResolvedValue({ data: user });
   auth.exchangeCodeForSession.mockResolvedValue({ data: { user } });
 });
@@ -90,4 +92,14 @@ it.each(['//example.org', '/%2fexample.org', '/\\example.org', '/login', '/auth/
   '/my-surveys/../admin', '/api/me', '/register', '/choose-role'])('rejects unsafe next %s', path => {
   expect(sanitizeNextPath(path)).toBe('/dashboard');
   expect(onboardingTarget(path)).toBeNull();
+});
+
+it('preserves password login but skips registration and app provisioning on an untrusted target', async () => {
+  policy.mockReturnValue({accountWrites:false});
+  existing.mockResolvedValue({data:null});
+  auth.signInWithPassword.mockResolvedValue({data:{user}});
+  await expect(loginAction(undefined, form('/surveys'))).rejects.toThrow('redirect /surveys');
+  expect((await registerAction(undefined, form('/surveys'))).error).toBeTruthy();
+  expect(auth.signUp).not.toHaveBeenCalled();
+  expect(insert).not.toHaveBeenCalled();
 });

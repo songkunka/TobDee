@@ -1,13 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
-import { getServerEnv } from '@/lib/env';
+import { getSupabasePublicEnv, getSupabaseServiceRoleKey } from './env';
 
 export function createSupabaseAdminClient() {
-  const env = getServerEnv();
-  if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+  const env = getSupabasePublicEnv();
+  const key = getSupabaseServiceRoleKey();
+  if (!env || !key) {
     return null;
   }
 
-  return createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient(env.url, key, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,

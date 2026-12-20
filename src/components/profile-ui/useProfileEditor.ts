@@ -49,7 +49,9 @@ export function useProfileEditor<T extends object>(empty: T) {
       const result = await apiRequest(url, { method: 'PATCH', body: JSON.stringify(patch) });
       if (!result.ok) {
         setSaving(false);
-        setError(result.error.code === 'ERR_AGE_BELOW_MINIMUM'
+        setError(result.error.code === 'ERR_BACKEND_NOT_CONFIGURED'
+          ? 'ยังไม่เปิดให้บันทึกโปรไฟล์ในสภาพแวดล้อมนี้'
+          : result.error.code === 'ERR_AGE_BELOW_MINIMUM'
           ? 'อายุยังไม่ถึงเกณฑ์ กรุณาตรวจสอบปีเกิด'
           : result.error.code === 'ERR_UNAUTHENTICATED'
             ? 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง'

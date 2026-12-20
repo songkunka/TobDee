@@ -68,8 +68,10 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
   const answering = area === 'answer';
   const itemLink = ({ key, label, href, short }: NavItem) => {
     const project = key === 'projects' && pathname.startsWith('/my-surveys/') && pathname !== '/my-surveys/create';
+    const target = sharedPath(href, task);
     return (
-      <Link key={key} href={sharedPath(href, task)}
+      <Link key={key} href={target}
+        prefetch={target.includes('?') ? false : undefined}
         aria-current={pathname === href ? 'page' : project ? 'location' : undefined}>
         <Icon name={key} />
         {short ? <><span className="td-wide">{label}</span><span className="td-small">{short}</span></> : label}

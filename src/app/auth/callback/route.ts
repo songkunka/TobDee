@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { isSupabaseConfigured } from '@/lib/env';
+import { isSupabaseConfigured, runtimePolicy } from '@/lib/env';
 import { sanitizeNextPath } from '@/features/auth/schemas';
 import { resolvePostAuthRoute } from '@/features/auth/service';
 
@@ -38,7 +38,7 @@ export async function GET(request: Request) {
         .eq('id', data.user.id)
         .maybeSingle();
 
-      if (!existingUser) {
+      if (!existingUser && runtimePolicy().accountWrites) {
         const now = new Date().toISOString();
         await supabase.from('users').insert({
           id: data.user.id,

@@ -1,3 +1,4 @@
+import { useTrialEnv } from './trial-env';
 import {beforeEach, afterEach, expect, it, vi} from 'vitest';
 import {GET,POST} from '@/app/api/v1/my-surveys/[id]/publish/route';
 import {PUT} from '@/app/api/v1/my-surveys/[id]/targeting/route';
@@ -21,9 +22,8 @@ const check=async()=> (await (await GET(new Request(endpoint),context)).json()).
 const settings={versionId:id,updatedAt,criteria_json:{gender:'female'},quotas:[{target_count:3,label:'group'}],rewardSatang:1000};
 const data:Record<string,unknown>={};
 beforeEach(()=>{
+    useTrialEnv();
   vi.resetAllMocks();
-  vi.stubEnv('APP_ENV','sandbox');
-  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL','http://127.0.0.1:54321');
   getUser.mockResolvedValue({data:{user:{id:'owner'}}});
   Object.assign(data,{
     research_projects:{id,owner_id:'owner',status:'FUNDING_REQUIRED',is_first_project:true},

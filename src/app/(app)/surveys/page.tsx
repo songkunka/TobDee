@@ -3,7 +3,7 @@ import { evaluateSelfDeclaredAgeEligibility } from '@/modules/profiles/completio
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
-import { getAuthenticatedContext } from '@/features/auth/service';
+import { getAuthUser } from '@/features/auth/service';
 import { LoadError } from '@/components/profile-ui/WorkspaceUI';
 import { SurveyList } from './SurveyList';
 import { RESEARCH_CATEGORY_OPTIONS } from '@/modules/profiles/options';
@@ -45,31 +45,33 @@ function categoryLabel(category: string) {
 
 export default async function UnifiedSurveysPage() {
   const sandbox = responseSandboxEnabled();
-  const ctx = await getAuthenticatedContext();
-  if (!ctx) redirect('/login?next=/surveys');
+  const user = await getAuthUser();
+  if (!user) redirect('/login?next=/surveys');
 
   let openSurveys: PublishedProjectRow[] = [];
   const adminClient = createSupabaseAdminClient();
   if (!adminClient) return <LoadError label="แบบสอบถาม" />;
-  const { data: profile, error: profileError } = await adminClient
-    .from('respondent_profiles')
-    .select('birth_year, age_confirmed_18_plus, pseudonym_id')
-    .eq('user_id', ctx.userId)
-    .maybeSingle();
-  const age = evaluateSelfDeclaredAgeEligibility(profile?.birth_year, !!profile?.age_confirmed_18_plus);
-  {
-    const { data: projects, error } = await adminClient
-      .from('research_projects')
-      .select(
-        'id, owner_id, title, description, category, published_at, surveys(id, start_at, end_at, survey_versions(id, version_number, consent_version, consent_content_snapshot, estimated_minutes, reward_satang_snapshot, currency, status))',
-      )
-      .eq('status', 'PUBLISHED')
-      .order('published_at', { ascending: false });
+  const [{ data: profile, error: profileError }, { data: projects, error }] =
+    await Promise.all([
+      adminClient
+        .from('respondent_profiles')
+        .select('birth_year, age_confirmed_18_plus, pseudonym_id')
+        .eq('user_id', user.id)
+        .maybeSingle(),
+      adminClient
+        .from('research_projects')
+        .select(
+          'id, owner_id, title, description, category, published_at, surveys(id, start_at, end_at, survey_versions(id, version_number, consent_version, consent_content_snapshot, estimated_minutes, reward_satang_snapshot, currency, status))',
+        )
+        .eq('status', 'PUBLISHED')
+        .eq('surveys.survey_versions.status', 'PUBLISHED')
+        .order('published_at', { ascending: false }),
+    ]);
 
-    if (error) return <LoadError label="แบบสอบถาม" />;
-    openSurveys = ((projects ?? []) as unknown as PublishedProjectRow[])
-      .filter(p => p.surveys?.survey_versions?.some(v => v.status === 'PUBLISHED'));
-  }
+  if (error) return <LoadError label="แบบสอบถาม" />;
+  const age = evaluateSelfDeclaredAgeEligibility(profile?.birth_year, !!profile?.age_confirmed_18_plus);
+  openSurveys = ((projects ?? []) as unknown as PublishedProjectRow[])
+    .filter(p => p.surveys?.survey_versions?.some(v => v.status === 'PUBLISHED'));
 
 
   return (
@@ -101,7 +103,7 @@ export default async function UnifiedSurveysPage() {
         </ul>
         <div className="flex flex-wrap gap-x-5">
           <Link className="td-link" href="/onboarding?next=/surveys">ตรวจข้อมูลอายุ</Link>
-          <Link className="td-link" href="/kyc?from=/surveys">ดูสถานะและขั้นตอน e-KYC →</Link>
+          <Link className="td-link" href="/kyc?from=/surveys" prefetch={false}>ดูสถานะและขั้นตอน e-KYC →</Link>
         </div>
       </section>
 
@@ -117,13 +119,13 @@ export default async function UnifiedSurveysPage() {
           const version = p.surveys?.survey_versions.filter(v => v.status === 'PUBLISHED')
             .sort((a, b) => b.version_number - a.version_number)[0];
           return {
-            trial: sandbox && age.eligible && profile?.pseudonym_id && p.owner_id !== ctx.userId && version && p.surveys
+            trial: sandbox && age.eligible && profile?.pseudonym_id && p.owner_id !== user.id && version && p.surveys
               ? { id: p.surveys.id, version: version.id } : null,
             id: p.id, title: p.title, description: p.description, category: categoryLabel(p.category),
             minutes: version?.estimated_minutes ?? null, reward: version?.reward_satang_snapshot ?? null,
             consent: version?.consent_content_snapshot ?? '', consentVersion: version?.consent_version ?? '',
             starts: p.surveys?.start_at ?? null, ends: p.surveys?.end_at ?? null,
-            own: p.owner_id === ctx.userId,
+            own: p.owner_id === user.id,
           };
         })} />
       )}

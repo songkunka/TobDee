@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
-import { getAuthenticatedContext } from '@/features/auth/service';
+import { getAuthUser, getUserProfileRow } from '@/features/auth/service';
 import { calculateRespondentCompletion } from '@/modules/profiles/completion';
 import { RESEARCH_CATEGORY_OPTIONS } from '@/modules/profiles/options';
 
@@ -17,19 +17,20 @@ function categoryLabel(category: string) {
 }
 
 export default async function DashboardPage() {
-  const ctx = await getAuthenticatedContext();
-  if (!ctx) redirect('/login?next=/dashboard');
+  const user = await getAuthUser();
+  if (!user) redirect('/login?next=/dashboard');
 
   const supabase = await createSupabaseServerClient();
   const adminClient = createSupabaseAdminClient();
 
-  const [{ data: rp }, openRes, accountRes] = await Promise.all([
+  const [{ data: userRow }, { data: rp }, openRes, accountRes] = await Promise.all([
+    getUserProfileRow(user.id),
     supabase
       .from('respondent_profiles')
       .select(
         'pseudonym_id, display_alias, onboarding_completed_at, birth_year, age_confirmed_18_plus, gender, region, province, education_level, occupations, income_range, interests',
       )
-      .eq('user_id', ctx.userId)
+      .eq('user_id', user.id)
       .maybeSingle(),
     adminClient
       ? adminClient
@@ -38,6 +39,7 @@ export default async function DashboardPage() {
             'id, owner_id, title, description, category, published_at, surveys(id, survey_versions(estimated_minutes, reward_satang_snapshot, status))',
           )
           .eq('status', 'PUBLISHED')
+          .eq('surveys.survey_versions.status', 'PUBLISHED')
           .order('published_at', { ascending: false })
           .limit(6)
       : Promise.resolve({ data: [] }),
@@ -47,7 +49,7 @@ export default async function DashboardPage() {
           .select('id')
           .eq('account_type', 'respondent_available')
           .eq('owner_type', 'user')
-          .eq('owner_id', ctx.userId)
+          .eq('owner_id', user.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
@@ -63,7 +65,7 @@ export default async function DashboardPage() {
     surveys: { research_projects: { title: string } | null } | null;
   }> = [];
 
-  const openSurveys = (openRes.data ?? []).filter((p) => p.owner_id !== ctx.userId);
+  const openSurveys = (openRes.data ?? []).filter((p) => p.owner_id !== user.id);
   const account = accountRes.data;
 
   if (adminClient) {
@@ -122,8 +124,13 @@ export default async function DashboardPage() {
   }
 
   const completion = calculateRespondentCompletion(rp ?? {});
+  const fallbackName =
+    typeof user.user_metadata?.display_name === 'string' &&
+    user.user_metadata.display_name.trim()
+      ? user.user_metadata.display_name.trim()
+      : 'ผู้ใช้งาน TobDee';
   const displayName =
-    rp?.display_alias?.trim() || ctx.displayName || 'ผู้ใช้งาน TobDee';
+    rp?.display_alias?.trim() || userRow?.display_name?.trim() || fallbackName;
   const initials = displayName.slice(0, 2).toUpperCase();
 
   return (
@@ -178,6 +185,7 @@ export default async function DashboardPage() {
           )}
           <Link
             href="/kyc?from=/dashboard"
+            prefetch={false}
             className="rounded-xl bg-[var(--tb-brand-accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
           >
             ดูสถานะ KYC

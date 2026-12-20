@@ -3,7 +3,7 @@
 import { authCallbackUrl } from '@/lib/routing';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { isSupabaseConfigured } from '@/lib/env';
+import { isSupabaseConfigured, runtimePolicy } from '@/lib/env';
 import { recordAuditEvent } from '@/lib/audit';
 import { resolvePostAuthRoute } from '@/features/auth/service';
 import {
@@ -26,6 +26,10 @@ export async function registerAction(
       error:
         'ยังไม่ได้ตั้งค่า Supabase (NEXT_PUBLIC_SUPABASE_URL / ANON_KEY) กรุณาตั้งค่า .env.local ก่อนสมัครสมาชิกจริง',
     };
+  }
+
+  if (!runtimePolicy().accountWrites) {
+    return { error: 'ยังไม่เปิดรับสมัครสมาชิกในสภาพแวดล้อมนี้ บัญชีเดิมยังเข้าสู่ระบบได้' };
   }
 
   const parsed = registerSchema.safeParse({
@@ -164,7 +168,7 @@ export async function loginAction(
     }),
   ]);
 
-  if (!existingUser) {
+  if (!existingUser && runtimePolicy().accountWrites) {
     const now = new Date().toISOString();
     await Promise.all([
       supabase.from('users').insert({

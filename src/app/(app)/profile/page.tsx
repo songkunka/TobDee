@@ -3,7 +3,8 @@ import { sharedPath } from '@/lib/workspace';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { getAuthenticatedContext } from '@/features/auth/service';
+import { getAuthUser, getUserProfileRow } from '@/features/auth/service';
+import { LoadError } from '@/components/profile-ui/WorkspaceUI';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
 import { calculateRespondentCompletion } from '@/modules/profiles/completion';
 import {
@@ -30,28 +31,32 @@ function labelOf(
 
 export default async function UnifiedProfilePage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const { from } = await searchParams;
-  const ctx = await getAuthenticatedContext();
-  if (!ctx) redirect('/login?next=/profile');
+  const user = await getAuthUser();
+  if (!user) redirect('/login?next=/profile');
 
   const supabase = await createSupabaseServerClient();
 
-  const [{ data: userRow }, { data: rp }] = await Promise.all([
-    supabase.from('users').select('display_name').eq('id', ctx.userId).maybeSingle(),
+  const [{ data: userRow }, { data: rp, error: profileError }] = await Promise.all([
+    getUserProfileRow(user.id),
     supabase
       .from('respondent_profiles')
       .select(
         'display_alias, birth_year, age_confirmed_18_plus, gender, region, province, education_level, occupations, income_range, interests',
       )
-      .eq('user_id', ctx.userId)
+      .eq('user_id', user.id)
       .maybeSingle(),
   ]);
+
+  if (profileError) {
+    return <LoadError label="โปรไฟล์" />;
+  }
 
   const completion = calculateRespondentCompletion(rp ?? {});
   const alias = rp?.display_alias?.trim() || userRow?.display_name?.trim() || 'ผู้ใช้งาน TobDee';
 
   const rows = [
     { label: 'ชื่อแสดงผล / นามแฝง', value: alias },
-    { label: 'อีเมลบัญชี', value: ctx.email ?? '-' },
+    { label: 'อีเมลบัญชี', value: user.email ?? '-' },
     {
       label: 'การยืนยันตัวตน',
       value: 'e-KYC ยังไม่เปิดบริการ · อายุในโปรไฟล์เป็นข้อมูลที่แจ้งเอง',
@@ -96,6 +101,7 @@ export default async function UnifiedProfilePage({ searchParams }: { searchParam
           />
           <Link
             href={sharedPath("/onboarding", from)}
+            prefetch={false}
             className="rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface)] px-3.5 py-2 text-xs font-medium hover:bg-[var(--tb-surface-subtle)]"
           >
             แก้ไขโปรไฟล์
@@ -106,6 +112,7 @@ export default async function UnifiedProfilePage({ searchParams }: { searchParam
       <div className="grid gap-3 sm:grid-cols-2">
         <Link
           href={sharedPath('/kyc', from)}
+          prefetch={false}
           className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-4 transition hover:border-[var(--tb-text-secondary)]"
         >
           <p className="text-sm font-semibold">สถานะยืนยันตัวตน (KYC)</p>
@@ -115,6 +122,7 @@ export default async function UnifiedProfilePage({ searchParams }: { searchParam
         </Link>
         <Link
           href={sharedPath('/privacy-settings', from)}
+          prefetch={false}
           className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-4 transition hover:border-[var(--tb-text-secondary)]"
         >
           <p className="text-sm font-semibold">ความเป็นส่วนตัว &amp; PDPA</p>

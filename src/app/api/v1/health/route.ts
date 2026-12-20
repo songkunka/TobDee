@@ -1,22 +1,12 @@
-import { apiSuccess } from "@/lib/api/response";
-import { getProviderModes, getSupabasePublicEnv } from "@/lib/supabase/env";
+import { apiSuccess } from '@/lib/api/response';
+import { runtimePolicy } from '@/lib/env';
 
-export async function GET() {
-  const modes = getProviderModes();
-  return apiSuccess(
-    {
-      status: "ok",
-      service: "tobdee",
-      supabaseConfigured: getSupabasePublicEnv() !== null,
-      providers: modes,
-    },
-    200,
-    {
-      isMock:
-        modes.ai === "mock" ||
-        modes.identity === "mock" ||
-        modes.payment === "sandbox",
-      mode: modes.payment === "live" ? "live" : "sandbox",
-    },
-  );
+export const dynamic = 'force-dynamic';
+
+export function GET() {
+  const policy = runtimePolicy();
+  const response = apiSuccess({ status: 'ok', service: 'tobdee', ...policy }, 200,
+    policy.sandboxWrites ? { isMock: true, mode: 'sandbox' } : { isMock: false });
+  response.headers.set('Cache-Control', 'no-store');
+  return response;
 }

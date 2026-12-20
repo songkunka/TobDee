@@ -41,7 +41,8 @@ export function CreatorOnboardingGate({
       body: JSON.stringify({ hasSeenCreatorOnboarding: true }),
     });
     if (result.ok && result.data.user.hasSeenCreatorOnboarding) setHasSeenOnboarding(true);
-    else setError("บันทึกขั้นตอนนี้ไม่ได้ กรุณาลองอีกครั้ง");
+    else setError(!result.ok && result.error.code === 'ERR_BACKEND_NOT_CONFIGURED'
+      ? 'ยังไม่เปิดให้บันทึกในสภาพแวดล้อมนี้' : 'บันทึกขั้นตอนนี้ไม่ได้ กรุณาลองอีกครั้ง');
     setAcknowledging(false);
   }
 
@@ -65,7 +66,8 @@ export function CreatorOnboardingGate({
 
     if (!res.ok) {
       setSubmitting(false);
-      setError("ไม่สามารถสร้างโครงการได้ กรุณาตรวจสอบข้อมูล (หัวข้ออย่างน้อย 3 ตัวอักษร, วัตถุประสงค์อย่างน้อย 5 ตัวอักษร)");
+      setError(res.error.code === 'ERR_BACKEND_NOT_CONFIGURED'
+        ? 'การสร้างโครงการทดลองเปิดเฉพาะ Sandbox ที่ตั้งค่าแล้ว' : "ไม่สามารถสร้างโครงการได้ กรุณาตรวจสอบข้อมูล (หัวข้ออย่างน้อย 3 ตัวอักษร, วัตถุประสงค์อย่างน้อย 5 ตัวอักษร)");
       return;
     }
 

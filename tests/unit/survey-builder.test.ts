@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTrialEnv } from './trial-env';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET, PUT } from '@/app/api/v1/my-surveys/[id]/survey/route';
 import { editorData, move, newQuestion, normalize, problem, type StoredVersion } from '@/modules/surveys/builder';
 import { areaOf, sharedPath } from '@/lib/workspace';
@@ -32,7 +33,9 @@ function result(data: unknown) {
 }
 
 describe('owner survey editor', () => {
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
+    useTrialEnv();
     vi.resetAllMocks();
     getUser.mockResolvedValue({ data: { user: { id: 'owner' } } });
     from.mockImplementation((table: string) => result(table === 'research_projects' ? project :

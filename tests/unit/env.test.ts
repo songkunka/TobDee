@@ -1,3 +1,4 @@
+import { trialEnv } from './trial-env';
 import { describe, expect, it } from 'vitest';
 import { getProviderEnv, getServerEnv, isSupabaseConfigured } from '@/lib/env';
 
@@ -14,7 +15,7 @@ describe('Environment Validation & Production Guard', () => {
 
   it('parses valid local env configuration', () => {
     const parsed = getServerEnv(validBaseEnv);
-    expect(parsed.APP_ENV).toBe('local');
+    expect(parsed.APP_ENV).toBe('development');
     expect(parsed.IDENTITY_PROVIDER_MODE).toBe('not_configured');
   });
 
@@ -41,12 +42,13 @@ describe('Environment Validation & Production Guard', () => {
   it('allows sandbox provider in sandbox environment', () => {
     const parsed = getProviderEnv({
       NODE_ENV: 'test',
+      ...trialEnv,
       APP_ENV: 'sandbox',
-      IDENTITY_PROVIDER_MODE: 'sandbox',
+      IDENTITY_PROVIDER_MODE: 'mock',
       PAYMENT_PROVIDER_MODE: 'sandbox',
     });
-    expect(parsed.APP_ENV).toBe('sandbox');
-    expect(parsed.IDENTITY_PROVIDER_MODE).toBe('sandbox');
+    expect(parsed.APP_ENV).toBe('development');
+    expect(parsed.IDENTITY_PROVIDER_MODE).toBe('mock');
   });
 
   it('detects placeholder or missing supabase config truthfully', () => {

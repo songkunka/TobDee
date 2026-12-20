@@ -1,0 +1,30 @@
+{
+  "reserve_quota_slot": [
+    "p_attempt_number",
+    "p_pseudonym_id",
+    "p_quota_id",
+    "p_survey_id",
+    "p_survey_version_id"
+  ],
+  "has_role": [
+    "required_role",
+    "target_user_id"
+  ],
+  "post_double_entry_tx": [
+    "p_created_by",
+    "p_entries",
+    "p_idempotency_key",
+    "p_metadata_json",
+    "p_mode",
+    "p_reference_id",
+    "p_reference_type",
+    "p_tx_type"
+  ],
+  "release_expired_quota_reservations": [],
+  "execute_pdpa_erasure": [
+    "p_admin_id",
+    "p_ledger_retention_years",
+    "p_request_id",
+    "p_user_id"
+  ]
+}

@@ -1,3 +1,4 @@
+import { useTrialEnv } from './trial-env';
 import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SurveyList } from '@/app/(app)/surveys/SurveyList';
@@ -20,10 +21,7 @@ const call = (body: object) => POST(new Request('http://localhost/test',
 
 describe('respondent sandbox', () => {
   beforeEach(() => {
-    vi.stubEnv('APP_ENV', 'sandbox');
-    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'sandbox');
-    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://localhost:54321');
-    vi.stubEnv('IDENTITY_PROVIDER_MODE', 'mock');
+    useTrialEnv();
     getUser.mockResolvedValue({ data: { user: { id: 'actor' } } });
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.clearAllMocks(); });

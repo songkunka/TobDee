@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { isSupabaseConfigured } from '@/lib/env';
+import { isSupabaseConfigured, runtimePolicy } from '@/lib/env';
 import { recordAuditEvent } from '@/lib/audit';
 import { respondentProfileSchema } from '@/features/profile/schemas';
 
@@ -19,6 +19,7 @@ export async function updateRespondentProfileAction(
     return { error: 'ยังไม่ได้ตั้งค่าการเชื่อมต่อฐานข้อมูล Supabase' };
   }
 
+  if (!runtimePolicy().accountWrites) return { error: 'ระบบปิดการแก้ไขโปรไฟล์ในสภาพแวดล้อมนี้' };
   const parsed = respondentProfileSchema.safeParse({
     displayName: formData.get('displayName'),
     ageBand: formData.get('ageBand'),

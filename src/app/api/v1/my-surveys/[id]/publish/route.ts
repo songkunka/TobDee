@@ -14,6 +14,7 @@ async function handle(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (request.method !== 'GET' && !publicationSandbox()) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const { id: projectId } = await context.params;
   const supabase = await createSupabaseServerClient();
   const adminClient = createSupabaseAdminClient();

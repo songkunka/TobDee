@@ -1,3 +1,4 @@
+import { runtimePolicy } from '@/lib/env';
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
 import {
@@ -11,6 +12,7 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ docId: string }> },
 ) {
+  if (!runtimePolicy().sandboxWrites) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const { docId } = await context.params;
   const supabase = await createSupabaseServerClient();
   const adminClient = createSupabaseAdminClient();

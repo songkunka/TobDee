@@ -1,14 +1,9 @@
 import { NextResponse } from 'next/server';
-import { getPublicAppEnv, isSupabaseConfigured } from '@/lib/env';
-import { getProviderSummary } from '@/features/identity/adapter';
+import { runtimePolicy } from '@/lib/env';
 
-export async function GET() {
-  return NextResponse.json({
-    ok: true,
-    service: 'tobdee',
-    appEnv: getPublicAppEnv(),
-    supabaseConfigured: isSupabaseConfigured(),
-    providers: getProviderSummary(),
-    timestamp: new Date().toISOString(),
-  });
+export const dynamic = 'force-dynamic';
+
+export function GET() {
+  return NextResponse.json({ ok: true, service: 'tobdee', ...runtimePolicy(), timestamp: new Date().toISOString() },
+    { headers: { 'Cache-Control': 'no-store' } });
 }
