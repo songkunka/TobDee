@@ -33,10 +33,11 @@ export function ChipSelect({
     if (!trimmed) return options;
     return options.filter(
       (opt) =>
+        selected.includes(opt.value) ||
         opt.label.toLowerCase().includes(trimmed) ||
         opt.value.toLowerCase().includes(trimmed),
     );
-  }, [options, query]);
+  }, [options, query, selected]);
 
   const handleToggle = (value: string) => {
     const isSelected = selected.includes(value);
@@ -60,6 +61,7 @@ export function ChipSelect({
         <div className="mx-auto max-w-md">
           <input
             type="search"
+            onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={searchPlaceholder}
@@ -69,7 +71,7 @@ export function ChipSelect({
         </div>
       )}
 
-      <div className="flex flex-wrap justify-center gap-2.5">
+      <div className="flex flex-wrap gap-2.5">
         {filtered.map((opt) => {
           const isSelected = selected.includes(opt.value);
           return (
@@ -77,8 +79,9 @@ export function ChipSelect({
               key={opt.value}
               type="button"
               aria-pressed={isSelected}
+              disabled={!!maxSelect && !isSelected && selected.length >= maxSelect}
               onClick={() => handleToggle(opt.value)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-[var(--tb-text-primary)]/20 ${
+              className={`min-h-11 rounded-full border px-4 py-2 disabled:opacity-60 disabled:cursor-not-allowed text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-[var(--tb-text-primary)]/20 ${
                 isSelected
                   ? "border-[var(--tb-control-selected)] bg-[var(--tb-control-selected)] text-[var(--tb-control-selected-text)]"
                   : "border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] text-[var(--tb-text-primary)] hover:border-[var(--tb-text-secondary)]"
@@ -97,8 +100,8 @@ export function ChipSelect({
       </div>
 
       {multiple && maxSelect && (
-        <p className="text-center text-xs text-[var(--tb-text-secondary)]">
-          เลือกแล้ว {selected.length} / {maxSelect} รายการ
+        <p role="status" className="text-sm text-[var(--tb-text-secondary)]">
+          เลือกแล้ว {selected.length} จาก {maxSelect} รายการ{selected.length >= maxSelect && " · ยกเลิกตัวเลือกเดิมก่อนเลือกเพิ่ม"}
         </p>
       )}
     </div>

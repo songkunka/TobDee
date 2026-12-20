@@ -152,7 +152,7 @@ export default async function DashboardPage() {
               />
             </div>
             <p className="text-xs text-[var(--tb-text-secondary)]">
-              เลือกตอบแบบสอบถามที่เหมาะกับคุณเพื่อสะสม Reward หรือสร้างแบบสอบถามของคุณเองได้จากบัญชีเดียว
+              สำรวจหัวข้อที่สนใจและดูเวลาที่ใช้ ตอนนี้ยังตอบผ่านเว็บไม่ได้
             </p>
           </div>
         </div>
@@ -170,13 +170,13 @@ export default async function DashboardPage() {
         <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] p-4 sm:flex-row sm:items-center">
           <div className="space-y-0.5">
             <p className="text-sm font-semibold">
-              เตรียมบัญชีให้พร้อมรับ Reward เต็มรูปแบบ
+              ข้อมูลบัญชีของคุณ
             </p>
             <p className="text-xs text-[var(--tb-text-secondary)]">
               {completion.percent < 100
                 ? `โปรไฟล์การจับคู่ของคุณครบ ${completion.percent}% `
                 : 'โปรไฟล์ครบถ้วนแล้ว '}
-              {!isKycVerified && '· กรุณายืนยันตัวตน (KYC 18+) ก่อนเริ่มตอบแบบสอบถามและถอนเงิน'}
+              {!isKycVerified && '· ยังไม่เปิดให้ยืนยันตัวตนจริง'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -193,7 +193,7 @@ export default async function DashboardPage() {
                 href="/kyc"
                 className="rounded-xl bg-[var(--tb-brand-accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
               >
-                ยืนยันตัวตน (KYC)
+                ดูสถานะ KYC
               </Link>
             )}
           </div>
@@ -206,7 +206,7 @@ export default async function DashboardPage() {
           href="/wallet"
           className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 transition hover:border-[var(--tb-text-secondary)]"
         >
-          <p className="text-xs text-[var(--tb-text-secondary)]">ยอด Reward คงเหลือ</p>
+          <p className="text-xs text-[var(--tb-text-secondary)]">ยอดรางวัลทดลอง</p>
           <p className="mt-2 text-2xl font-bold">
             {(availableSatang / 100).toFixed(2)} <span className="text-sm font-normal">THB</span>
           </p>
@@ -238,9 +238,9 @@ export default async function DashboardPage() {
       <section className="space-y-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold">แบบสอบถามแนะนำและที่เปิดรับ</h2>
+            <h2 className="text-base font-bold">แบบสอบถามที่เผยแพร่ล่าสุด</h2>
             <p className="text-xs text-[var(--tb-text-secondary)]">
-              เลือกทำแบบสอบถามเพื่อรับค่าตอบแทนเข้ากระเป๋าเงินของคุณ
+              ดูรายละเอียดได้เท่านั้น รางวัลที่แสดงเป็นยอดทดลอง
             </p>
           </div>
           <Link
@@ -264,9 +264,9 @@ export default async function DashboardPage() {
                 reward_satang_snapshot?: number;
                 status?: string;
               }>;
-              const pubVer = versions.find((v) => v.status === 'PUBLISHED') ?? versions[0];
-              const rewardThb = ((pubVer?.reward_satang_snapshot ?? 0) / 100).toFixed(0);
-              const mins = pubVer?.estimated_minutes ?? 5;
+              const pubVer = versions.find((v) => v.status === 'PUBLISHED');
+              const rewardThb = ((pubVer?.reward_satang_snapshot ?? 0) / 100).toFixed(2);
+              const mins = pubVer?.estimated_minutes;
 
               return (
                 <Link
@@ -277,9 +277,9 @@ export default async function DashboardPage() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] text-[var(--tb-text-secondary)]">
-                        {categoryLabel(p.category)} · ~{mins} นาที
+                        {categoryLabel(p.category)}{mins != null && ' · ประมาณ ' + mins + ' นาที'}
                       </span>
-                      <StatusBadge label={`+${rewardThb} THB`} tone="success" />
+                      {pubVer?.reward_satang_snapshot != null && <StatusBadge label={rewardThb + " THB (Sandbox)"} tone="success" />}
                     </div>
                     <p className="mt-1.5 text-sm font-semibold">{p.title}</p>
                     {p.description && (
@@ -313,7 +313,7 @@ export default async function DashboardPage() {
           </p>
         ) : recentHistory.length === 0 ? (
           <p className="text-xs text-[var(--tb-text-secondary)]">
-            ยังไม่มีประวัติการตอบแบบสอบถาม เริ่มทำแบบสอบถามแรกของคุณได้เลย
+            ยังไม่มีประวัติการตอบแบบสอบถาม
           </p>
         ) : (
           <div className="divide-y divide-[var(--tb-border)]">
@@ -332,30 +332,6 @@ export default async function DashboardPage() {
             ))}
           </div>
         )}
-      </section>
-
-      {/* 6. Subtle Create Survey CTA */}
-      <section className="flex flex-col justify-between gap-3 rounded-2xl border border-dashed border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-sm font-semibold">ต้องการเก็บข้อมูลหรือทำแบบสอบถามเอง?</p>
-          <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-            คุณสามารถสร้างแบบสอบถาม กำหนดกลุ่มเป้าหมาย และตรวจสอบด้วย AI ได้ด้วยบัญชี TobDee เดิมทันที
-          </p>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <Link
-            href="/my-surveys"
-            className="rounded-xl border border-[var(--tb-border)] px-3.5 py-2 text-xs font-medium hover:bg-[var(--tb-surface-subtle)]"
-          >
-            แบบสอบถามของฉัน
-          </Link>
-          <Link
-            href="/my-surveys/create"
-            className="rounded-xl border border-[var(--tb-brand-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--tb-brand-accent)] hover:bg-[var(--tb-surface-subtle)]"
-          >
-            + สร้างแบบสอบถาม
-          </Link>
-        </div>
       </section>
     </div>
   );

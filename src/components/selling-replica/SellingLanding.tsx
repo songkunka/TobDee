@@ -1,51 +1,42 @@
-'use client';
-
-import React, { useEffect, useRef } from 'react';
-import './styles/tobdee-landing.css';
+import { EnvStatusBanner } from '@/components/brand/EnvStatusBanner';
 import { AppBand } from './components/AppBand';
-import { CommissionSection } from './components/CommissionSection';
 import { HeroSection } from './components/HeroSection';
-import { PainSection } from './components/PainSection';
-import { PlatformSection } from './components/PlatformSection';
 import { ProfileShowcase } from './components/ProfileShowcase';
 import { TopNav } from './components/TopNav';
+import { questions } from './data/tobdeeLanding';
+import './styles/tobdee-landing.css';
 
 export function SellingLanding() {
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-
-    const targets = root.querySelectorAll('.tb-reveal');
-    const obs = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            obs.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.12 },
-    );
-
-    targets.forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
-  }, []);
-
   return (
-    <div id="top" ref={rootRef} className="tb-landing-root">
+    <div id="top" className="tb-landing-root">
+      <a className="tb-skip" href="#main">ข้ามไปเนื้อหาหลัก</a>
+      <EnvStatusBanner />
       <TopNav />
-
-      <main>
+      <main id="main" tabIndex={-1}>
         <HeroSection />
         <ProfileShowcase />
-        <PainSection />
-        <CommissionSection />
-        <PlatformSection />
         <AppBand />
+        <section className="tb-container tb-faq" id="faq" aria-labelledby="faq-title">
+          <h2 id="faq-title">คำถามที่พบบ่อย</h2>
+          <div>
+            {questions.map(({ title, answer }, index) => (
+              <details key={title} open={index === 0}>
+                <summary>{title}</summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
       </main>
+      <footer className="tb-footer">
+        <div className="tb-container flex flex-wrap items-center justify-between gap-x-6">
+          <a href="#top" className="font-bold">ตอบดี (TobDee) ↑</a>
+          <div className="flex flex-wrap gap-x-6">
+            <a href="/terms">ข้อกำหนดการใช้บริการ</a>
+            <a href="/privacy">ประกาศความเป็นส่วนตัว</a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -3,7 +3,8 @@ import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
 import { getAuthenticatedContext } from '@/features/auth/service';
-import { StatusBadge } from '@/components/profile-ui/StatusBadge';
+import { LoadError } from '@/components/profile-ui/WorkspaceUI';
+import { SurveyList } from './SurveyList';
 import { RESEARCH_CATEGORY_OPTIONS } from '@/modules/profiles/options';
 
 export const dynamic = 'force-dynamic';
@@ -60,8 +61,9 @@ export default async function UnifiedSurveysPage() {
 
   let openSurveys: PublishedProjectRow[] = [];
   const adminClient = createSupabaseAdminClient();
-  if (adminClient) {
-    const { data: projects } = await adminClient
+  if (!adminClient) return <LoadError label="แบบสอบถาม" />;
+  {
+    const { data: projects, error } = await adminClient
       .from('research_projects')
       .select(
         'id, owner_id, title, description, category, published_at, surveys(id, survey_versions(id, version_number, estimated_minutes, reward_satang_snapshot, currency, status))',
@@ -69,7 +71,9 @@ export default async function UnifiedSurveysPage() {
       .eq('status', 'PUBLISHED')
       .order('published_at', { ascending: false });
 
-    openSurveys = (projects ?? []) as unknown as PublishedProjectRow[];
+    if (error) return <LoadError label="แบบสอบถาม" />;
+    openSurveys = ((projects ?? []) as unknown as PublishedProjectRow[])
+      .filter(p => p.surveys?.survey_versions?.some(v => v.status === 'PUBLISHED'));
   }
 
   const isKycVerified = identity?.status === 'verified';
@@ -121,53 +125,19 @@ export default async function UnifiedSurveysPage() {
         <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-8 text-center">
           <p className="text-sm font-medium">ยังไม่มีแบบสอบถามที่เปิดรับในขณะนี้</p>
           <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            เมื่อมีแบบสอบถามใหม่ที่ตรงกับโปรไฟล์ของคุณ ระบบจะแสดงที่นี่ทันที
+            เมื่อมีรายการเผยแพร่ คุณจะดูรายละเอียดได้ที่นี่
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {openSurveys.map((p) => {
-            const isOwn = p.owner_id === ctx.userId;
-            const versions = p.surveys?.survey_versions ?? [];
-            const pubVer = versions.find((v) => v.status === 'PUBLISHED') ?? versions[0];
-            const rewardThb = ((pubVer?.reward_satang_snapshot ?? 0) / 100).toFixed(0);
-            const mins = pubVer?.estimated_minutes ?? 5;
-
-            return (
-              <div
-                key={p.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-[var(--tb-text-secondary)]">
-                      {categoryLabel(p.category)} · ~{mins} นาที
-                    </span>
-                    <StatusBadge label={`+${rewardThb} THB`} tone="success" />
-                  </div>
-                  <h2 className="text-sm font-semibold">{p.title}</h2>
-                  {p.description && (
-                    <p className="line-clamp-2 text-xs text-[var(--tb-text-secondary)]">
-                      {p.description}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between pt-2">
-                  {isOwn ? (
-                    <span className="text-xs font-medium text-[var(--tb-text-secondary)]">
-                      แบบสอบถามของคุณ (ไม่สามารถตอบเองได้)
-                    </span>
-                  ) : (
-                    <span className="text-xs font-medium text-[var(--tb-brand-accent)]">
-                      พร้อมเข้าร่วมผ่าน API `/api/v1/surveys/{p.surveys?.id}/start`
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <SurveyList items={openSurveys.map(p => {
+          const version = p.surveys?.survey_versions.filter(v => v.status === 'PUBLISHED')
+            .sort((a, b) => b.version_number - a.version_number)[0];
+          return {
+            id: p.id, title: p.title, description: p.description, category: categoryLabel(p.category),
+            minutes: version?.estimated_minutes ?? null, reward: version?.reward_satang_snapshot ?? null,
+            own: p.owner_id === ctx.userId,
+          };
+        })} />
       )}
     </div>
   );

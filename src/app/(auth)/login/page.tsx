@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { TobDeeWordmark } from '@/components/selling-replica/components/Icons';
+import '@/components/profile-ui/workspace.css';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { sanitizeNextPath } from '@/features/auth/schemas';
 import { getAuthenticatedContext, resolvePostAuthRoute } from '@/features/auth/service';
 
+export const metadata = { title: 'เข้าสู่ระบบหรือสมัครสมาชิก | ตอบดี (TobDee)' };
 export const dynamic = 'force-dynamic';
 
 interface LoginPageProps {
@@ -23,23 +25,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <div
-      className="flex min-h-screen flex-col items-center px-4 py-6 text-[#1d2b26]"
-      style={{
-        fontFamily:
-          'var(--font-noto-sans-thai), "Google Sans", "Noto Sans Thai", system-ui, -apple-system, sans-serif',
-        background:
-          'radial-gradient(circle at 50% 35%, #ffffff 0%, #fafcfb 52%, #e6efeb 100%)',
-      }}
-    >
-      <header className="flex w-full justify-center pt-2">
-        <Link href="/" aria-label="หน้าแรก TobDee" className="inline-flex items-center">
+    <div className="td-work td-login flex flex-col items-center px-4 py-8">
+      <header className="flex w-full justify-center pt-1">
+        <Link href="/" aria-label="หน้าแรก ตอบดี TobDee" className="inline-flex items-center">
           <TobDeeWordmark />
         </Link>
       </header>
 
-      <main className="my-auto w-full max-w-[400px] py-8 pb-10">
-        <section className="w-full rounded-[24px] border border-[#d4e3dc] bg-white px-7 py-8 shadow-[0_14px_36px_rgba(29,43,38,0.08)]">
+      <main className="my-auto w-full max-w-[440px] py-8">
+        <section className="w-full td-panel">
           <LoginForm
             nextPath={nextPath}
             configReason={params.reason}
