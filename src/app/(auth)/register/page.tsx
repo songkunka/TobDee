@@ -1,5 +1,8 @@
-import { redirect } from 'next/navigation';
+import { AuthScreen } from '@/components/auth/AuthScreen';
 
-export default function RegisterRedirectPage() {
-  redirect('/login?mode=register');
+export const metadata = { title: 'สมัครสมาชิก | ตอบดี (TobDee)' };
+export const dynamic = 'force-dynamic';
+
+export default function RegisterPage() {
+  return <AuthScreen params={{ mode: 'register' }} />;
 }

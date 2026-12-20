@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getRenderSession } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
 import { Empty, LoadError } from '@/components/profile-ui/WorkspaceUI';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
@@ -35,10 +35,7 @@ interface PublishedProjectRow {
 }
 
 export default async function RespondentSurveysPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await getRenderSession();
   if (!user) redirect('/login?next=/respondent/surveys');
 
   const { data: rp, error: profileError } = await supabase

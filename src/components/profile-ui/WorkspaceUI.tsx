@@ -44,7 +44,7 @@ export function LoadError({ label }: { label: string }) {
 
 export function Empty({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
   return (
-    <div className="td-panel td-empty">
+    <div role="status" className="td-panel td-empty">
       <Icon name={icon} size={36} />
       <p className="font-semibold">{title}</p>
       <div className="td-muted">{children}</div>

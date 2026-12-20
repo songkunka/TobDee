@@ -1,6 +1,6 @@
 import { LoadError, Empty } from '@/components/profile-ui/WorkspaceUI';
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getRenderSession } from '@/lib/supabase/server';
 import { StatusBadge } from '@/components/profile-ui/StatusBadge';
 import { RESEARCH_CATEGORY_OPTIONS } from '@/modules/profiles/options';
 
@@ -21,10 +21,7 @@ function categoryLabel(category: string) {
 }
 
 export default async function ResearcherProjectsPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await getRenderSession();
   if (!user) redirect('/login?next=/researcher/projects');
 
   const { data: projects, error } = await supabase

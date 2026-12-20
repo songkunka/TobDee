@@ -1,16 +1,13 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getRenderSession } from '@/lib/supabase/server';
 import { evaluateSelfDeclaredAgeEligibility } from '@/modules/profiles/completion';
 import { LoadError } from '@/components/profile-ui/WorkspaceUI';
 
 export const dynamic = 'force-dynamic';
 
 export default async function RespondentKycPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await getRenderSession();
   if (!user) redirect('/login?next=/respondent/kyc');
 
   const { data: profile, error } = await supabase.from('respondent_profiles')

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getRenderSession } from '@/lib/supabase/server';
 import { LoadError } from '@/components/profile-ui/WorkspaceUI';
 import { calculateRespondentCompletion, evaluateSelfDeclaredAgeEligibility } from '@/modules/profiles/completion';
 import {
@@ -24,10 +24,7 @@ function labelOf(
 }
 
 export default async function RespondentProfilePage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await getRenderSession();
   if (!user) redirect('/login?next=/respondent/profile');
 
   const { data: rp, error } = await supabase

@@ -61,7 +61,14 @@ export function ProfileShell({ role, navItems, displayName, isBackOffice, childr
         <nav className="td-nav" aria-label={'เมนู' + label}>
           {navItems.slice(0, 3).map(itemLink)}
           <div className="td-wide td-secondary">{secondary}</div>
-          <details key={pathname} className="td-small">
+          <details key={pathname} className="td-small"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && event.currentTarget.open) {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector('summary')?.focus();
+              }
+            }}
+          >
             <summary><Icon name="more" />เพิ่มเติม</summary>
             <div className="td-more">{secondary}</div>
           </details>

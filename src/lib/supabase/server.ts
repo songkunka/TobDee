@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { getServerEnv } from '@/lib/env';
@@ -30,3 +31,10 @@ export async function createSupabaseServerClient() {
     },
   });
 }
+
+// Share the verified user only within the current server render (layout and page).
+export const getRenderSession = cache(async () => {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  return { supabase, user };
+});

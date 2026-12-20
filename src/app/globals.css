@@ -63,13 +63,9 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 3px solid var(--ci-orange);
+    outline: 3px solid #106551;
     outline-offset: 2px;
   }
-}
-
-.font-accent {
-  font-family: var(--font-accent), cursive;
 }
 
 /* Existing Workspace / Brand CI Button & Card Styles */

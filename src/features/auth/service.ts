@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClient, getRenderSession } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
 import type { AppRole } from '@/features/auth/schemas';
 import {
@@ -24,10 +24,7 @@ export async function getAuthenticatedContext(): Promise<AuthenticatedContext | 
     return null;
   }
 
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await getRenderSession();
 
   if (!user) {
     return null;

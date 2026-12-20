@@ -23,6 +23,7 @@ export function WorkspaceNav({ workspaceLabel, items }: WorkspaceNavProps) {
         return (
           <Link
             key={item.href}
+            aria-current={isActive ? 'page' : undefined}
             href={item.href}
             className={`td-nav-item ${isActive ? 'active' : ''}`}
           >
