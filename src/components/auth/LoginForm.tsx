@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { authCallbackUrl } from '@/lib/routing';
 import Link from 'next/link';
 import {
   loginAction,
@@ -63,7 +64,7 @@ export function LoginForm({
     try {
       setOauthPending(true);
       const supabase = createSupabaseBrowserClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+      const redirectTo = authCallbackUrl(window.location.origin, nextPath);
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo },
@@ -133,7 +134,7 @@ export function LoginForm({
         </div>
 
         <p className="mt-4 text-center">
-          ยังไม่มีบัญชี? <Link href="/register" className="td-link">สมัครสมาชิก</Link>
+          ยังไม่มีบัญชี? <Link href={"/register?next=" + encodeURIComponent(nextPath)} className="td-link">สมัครสมาชิก</Link>
         </p>
         <p className="mt-3 text-center text-sm leading-relaxed text-[#4b6359] [text-wrap:balance]">
           อ่าน{' '}
@@ -323,6 +324,7 @@ export function LoginForm({
         </form>
       ) : (
         <form action={registerFormAction} className="space-y-3.5">
+          <input type="hidden" name="next" value={nextPath} />
           <h1 className="text-[22px] font-bold tracking-tight text-[#1d2b26]">
             สร้างบัญชีใหม่
           </h1>

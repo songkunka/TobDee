@@ -53,6 +53,8 @@ export async function GET(
       "id, pseudonym_id, status, attempt_number, duration_seconds, started_at, submitted_at, quality_flags(id, reason_code, metadata_json, created_at), response_answers(question_id, answer_json)",
     )
     .eq("survey_id", survey.id)
+    .not("submitted_at", "is", null)
+    .neq("status", "WITHDRAWN")
     .order("started_at", { ascending: false })
     .limit(500);
 

@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/profile-ui/StatusBadge";
-import { apiRequest } from "@/lib/api/client";
+import { ProjectSetup } from "./ProjectSetup";
 
 export interface ProjectDetail {
   id: string;
@@ -24,91 +24,21 @@ export interface AnalyticsData {
   averageDurationSeconds: number;
   statusCounts: Record<string, number>;
   qualityFlagCounts: Record<string, number>;
-  completionProgress: {
-    targetTotal: number;
-    filledTotal: number;
-    percent: number;
-  };
-}
-
-export interface ProjectWalletData {
-  availableSatang: number;
-  reservedSatang: number;
 }
 
 interface ManageSurveyProjectClientProps {
   projectId: string;
   initialProject: ProjectDetail | null;
   initialAnalytics: AnalyticsData | null;
-  initialWallet: ProjectWalletData | null;
 }
 
 export function ManageSurveyProjectClient({
   projectId,
   initialProject,
   initialAnalytics,
-  initialWallet,
 }: ManageSurveyProjectClientProps) {
-  const [loading, setLoading] = useState(false);
-  const [project, setProject] = useState<ProjectDetail | null>(initialProject);
-  const [analytics, setAnalytics] = useState<AnalyticsData | null>(initialAnalytics);
-  const [wallet, setWallet] = useState<ProjectWalletData | null>(initialWallet);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const loadAll = useCallback(async () => {
-    setLoading(true);
-    const [projRes, analyticsRes, walletRes] = await Promise.all([
-      apiRequest<{ project: ProjectDetail }>(`/api/v1/my-surveys/${projectId}`),
-      apiRequest<AnalyticsData>(`/api/v1/my-surveys/${projectId}/analytics`),
-      apiRequest<ProjectWalletData>(`/api/v1/my-surveys/${projectId}/wallet`),
-    ]);
-
-    if (projRes.ok) setProject(projRes.data.project);
-    if (analyticsRes.ok) setAnalytics(analyticsRes.data);
-    if (walletRes.ok) setWallet(walletRes.data);
-    setLoading(false);
-  }, [projectId]);
-
-  async function runAiReview() {
-    setBusy(true);
-    setActionMessage(null);
-    const res = await apiRequest(`/api/v1/my-surveys/${projectId}/ai-review`, {
-      method: "POST",
-      body: JSON.stringify({}),
-    });
-    setBusy(false);
-    setActionMessage(
-      res.ok
-        ? "ส่งตรวจ AI Questionnaire & Ethics Screening เรียบร้อยแล้ว"
-        : "ไม่สามารถเรียก AI Screening ได้ในขณะนี้",
-    );
-    await loadAll();
-  }
-
-  async function runPublish() {
-    setBusy(true);
-    setActionMessage(null);
-    const res = await apiRequest(`/api/v1/my-surveys/${projectId}/publish`, {
-      method: "POST",
-      body: JSON.stringify({}),
-    });
-    setBusy(false);
-    setActionMessage(
-      res.ok
-        ? "ดำเนินการเผยแพร่ / ส่งตรวจตามขั้นตอนเรียบร้อยแล้ว"
-        : "ยังไม่ผ่านเงื่อนไขการเผยแพร่ (ต้องมีคำถาม กลุ่มเป้าหมาย งบประมาณ และผ่านเกณฑ์จริยธรรม)",
-    );
-    await loadAll();
-  }
-
-  if (loading) {
-    return (
-      <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 text-xs text-[var(--tb-text-secondary)]">
-        กำลังโหลดข้อมูลโครงการ...
-      </div>
-    );
-  }
+  const project = initialProject;
+  const analytics = initialAnalytics;
 
   if (!project) {
     return (
@@ -130,7 +60,7 @@ export function ManageSurveyProjectClient({
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold">{project.title}</h1>
-            <StatusBadge label={project.status} tone="neutral" />
+
             <StatusBadge label={`Risk: ${project.risk_level}`} tone="warning" />
           </div>
           <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
@@ -156,67 +86,13 @@ export function ManageSurveyProjectClient({
         </div>
       </div>
 
-      {actionMessage && (
-        <div className="rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] px-4 py-3 text-xs">
-          {actionMessage}
-        </div>
-      )}
+      <section className="td-feature">
+        <h2>แบบสอบถาม</h2>
+        <p>เขียนคำถาม จัดลำดับ และลองตอบในมุมผู้ตอบได้เอง บันทึกร่างได้โดยยังไม่เผยแพร่</p>
+        <Link className="td-primary" href={`/my-surveys/${projectId}/edit`}>สร้างหรือแก้ไขแบบสอบถาม →</Link>
+      </section>
 
-      {/* Analytics & Project Wallet Summary */}
-      <div className="grid gap-4 sm:grid-cols-4">
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-4">
-          <p className="text-xs text-[var(--tb-text-secondary)]">คำตอบทั้งหมด</p>
-          <p className="mt-1.5 text-2xl font-bold">{analytics?.totalResponses ?? 0}</p>
-        </div>
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-4">
-          <p className="text-xs text-[var(--tb-text-secondary)]">ความคืบหน้า Quota</p>
-          <p className="mt-1.5 text-2xl font-bold">
-            {analytics?.completionProgress.percent ?? 0}%
-          </p>
-          <p className="text-[11px] text-[var(--tb-text-secondary)]">
-            {analytics?.completionProgress.filledTotal ?? 0} / {analytics?.completionProgress.targetTotal ?? 0} คน
-          </p>
-        </div>
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-4">
-          <p className="text-xs text-[var(--tb-text-secondary)]">งบโครงการคงเหลือ</p>
-          <p className="mt-1.5 text-2xl font-bold">
-            {(((wallet?.availableSatang ?? 0) / 100)).toFixed(2)} ฿
-          </p>
-        </div>
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-4">
-          <p className="text-xs text-[var(--tb-text-secondary)]">งบที่สำรองไว้ (Reserved)</p>
-          <p className="mt-1.5 text-2xl font-bold">
-            {(((wallet?.reservedSatang ?? 0) / 100)).toFixed(2)} ฿
-          </p>
-        </div>
-      </div>
-
-      {/* Creator Workflow Actions */}
-      <div className="space-y-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-        <h2 className="text-base font-bold">เครื่องมือจัดการโครงการ (Survey Creator Workspace)</h2>
-        <p className="text-xs text-[var(--tb-text-secondary)]">
-          รองรับ Survey Builder, Target Audience, Reward Config, AI Questionnaire Checker, AI Ethics Screening, เอกสารจริยธรรม และ Analytics ครบทุกฟังก์ชันภายใต้บัญชีเดิม
-        </p>
-        <div className="flex flex-wrap gap-2 pt-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={runAiReview}
-            className="rounded-xl border border-[var(--tb-border)] px-4 py-2 text-xs font-medium hover:bg-[var(--tb-surface-subtle)] disabled:opacity-50"
-          >
-            เรียกใช้ AI Checker &amp; Ethics Screening
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={runPublish}
-            className="rounded-xl bg-[var(--tb-brand-accent)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-          >
-            ตรวจสอบเงื่อนไข &amp; เผยแพร่แบบสอบถาม
-          </button>
-        </div>
-      </div>
-
+      <ProjectSetup key={projectId} projectId={projectId}/>
       {/* Status & Quality Breakdown */}
       {analytics && (
         <div className="grid gap-4 sm:grid-cols-2">

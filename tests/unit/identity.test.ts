@@ -24,13 +24,14 @@ describe('Identity Provider Adapter', () => {
     expect(status.canVerifyRealMoneyTasks).toBe(false);
   });
 
-  it('enables real-money verification only when thaid mode is configured', () => {
+  it('does not treat a configured ThaID name as a live adapter', () => {
     process.env.APP_ENV = 'production';
     process.env.IDENTITY_PROVIDER_MODE = 'thaid';
     process.env.PAYMENT_PROVIDER_MODE = 'live';
     process.env.AI_PROVIDER_MODE = 'live';
     const status = getIdentityProviderStatus();
     expect(status.provider).toBe('thaid');
-    expect(status.canVerifyRealMoneyTasks).toBe(true);
+    expect(status.canVerifyRealMoneyTasks).toBe(false);
+    expect(status.canStartMock).toBe(false);
   });
 });

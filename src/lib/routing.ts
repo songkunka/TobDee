@@ -1,3 +1,4 @@
+import { areaOf, sharedPath } from './workspace';
 import type { AppRole } from '@/features/auth/schemas';
 
 export const BACK_OFFICE_ROLES: AppRole[] = [
@@ -12,16 +13,37 @@ export interface RouteDecisionInput {
   preferredNext?: string | null;
 }
 
-const AUTH_ENTRY_PATHS = ['/login', '/register', '/choose-role', '/auth/callback'];
+const RETURN_PAGES = new Set([
+  '/dashboard', '/surveys', '/wallet', '/history', '/kyc', '/privacy-settings',
+  '/admin', '/profile', '/my-surveys', '/profile/researcher', '/profile/respondent',
+  '/respondent', '/respondent/home', '/respondent/kyc', '/respondent/privacy',
+  '/respondent/profile', '/respondent/surveys', '/respondent/wallet',
+  '/researcher', '/researcher/billing', '/researcher/home', '/researcher/profile',
+  '/researcher/projects', '/onboarding/respondent', '/onboarding/researcher',
+]);
 
-function isUsablePreferredNext(
-  preferredNext: string | null | undefined,
-): preferredNext is string {
-  if (!preferredNext) return false;
-  if (!preferredNext.startsWith('/') || preferredNext.startsWith('//')) {
-    return false;
+// Only application pages can be a return target. Keep nested next limited to onboarding.
+export function onboardingTarget(value: unknown) {
+  return value === '/surveys' || value === '/my-surveys/create' ? value : null;
+}
+
+export function sanitizeNextPath(value: unknown): string {
+  if (typeof value !== 'string') return '/dashboard';
+  const [path, query] = value.split('?');
+  const params = new URLSearchParams(query);
+  const shared = sharedPath(path, params.get('from'));
+  if (shared !== path) return shared;
+  if (path === '/onboarding') {
+    const target = onboardingTarget(params.get('next'));
+    return target ? '/onboarding?next=' + target : path;
   }
-  return !AUTH_ENTRY_PATHS.some((prefix) => preferredNext.startsWith(prefix));
+  return RETURN_PAGES.has(value) || areaOf(value) === 'collect' ? value : '/dashboard';
+}
+
+export function authCallbackUrl(origin: string, next: string) {
+  const url = new URL('/auth/callback', origin);
+  url.searchParams.set('next', sanitizeNextPath(next));
+  return url.href;
 }
 
 export function decidePostAuthRoute({
@@ -30,7 +52,8 @@ export function decidePostAuthRoute({
 }: RouteDecisionInput): string {
   const isBackOffice = roles.some((role) => BACK_OFFICE_ROLES.includes(role));
 
-  if (isUsablePreferredNext(preferredNext)) {
+  if (preferredNext) {
+    preferredNext = sanitizeNextPath(preferredNext);
     if (preferredNext.startsWith('/admin')) {
       return isBackOffice ? preferredNext : '/dashboard';
     }

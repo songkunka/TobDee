@@ -1,3 +1,4 @@
+import { publicationSandbox } from '@/modules/surveys/sandbox';
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
@@ -23,6 +24,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!publicationSandbox()) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED,503);
   const { id: projectId } = await context.params;
   const supabase = await createSupabaseServerClient();
   const adminClient = createSupabaseAdminClient();
@@ -59,13 +61,20 @@ export async function POST(
 
   const { data: project } = await adminClient
     .from("research_projects")
-    .select("id, status, requires_ethics_approval")
+    .select("id, owner_id, status, requires_ethics_approval")
     .eq("id", projectId)
     .maybeSingle();
 
   if (!project) {
     return apiError(ERROR_CODES.NOT_FOUND, 404);
   }
+
+  if (project.owner_id === user.id) return apiError(ERROR_CODES.FORBIDDEN, 403);
+  const {data: survey} = await adminClient.from('surveys').select('id').eq('project_id',projectId).maybeSingle();
+  const {data: current} = survey ? await adminClient.from('survey_versions').select('id,status,is_locked')
+    .eq('survey_id',survey.id).order('version_number',{ascending:false}).limit(1).maybeSingle() : {data:null};
+  if (!current || current.id !== parsed.data.survey_version_id || current.status !== 'DRAFT' || current.is_locked)
+    return apiError(ERROR_CODES.VALIDATION_FAILED,409);
 
   const targetStatus: ProjectStatus =
     parsed.data.decision === "APPROVED_FOR_PLATFORM"
@@ -106,10 +115,11 @@ export async function POST(
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
-  await adminClient
+  const {data: changed,error: failed} = await adminClient
     .from("research_projects")
     .update({ status: targetStatus, updated_at: new Date().toISOString() })
-    .eq("id", projectId);
+    .eq("id", projectId).eq("status",project.status).select("id").maybeSingle();
+  if (failed || !changed) return apiError(ERROR_CODES.INTERNAL_ERROR,409);
 
   await recordAuditLog({
     actorId: user.id,

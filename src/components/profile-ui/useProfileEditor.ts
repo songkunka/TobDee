@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { suggestedYear } from '@/modules/profiles/answers';
 import { apiRequest } from '@/lib/api/client';
 
 export function useProfileEditor<T extends object>(empty: T) {
   const url = '/api/v1/profile';
+  const [yearSuggestion, setYearSuggestion] = useState<number | null>(null);
   const [ageLocked, setAgeLocked] = useState(false);
   const [original, setOriginal] = useState<T | null>(null);
   const [draft, setDraft] = useState<T>(empty);
@@ -16,11 +18,12 @@ export function useProfileEditor<T extends object>(empty: T) {
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      const result = await apiRequest<{ profile: T | null; kyc?: { isVerified: boolean } }>(url);
+      const result = await apiRequest<{ profile: T | null; verifiedSuggestion?: unknown; kyc?: { isVerified: boolean } }>(url);
       if (cancelled) return;
       if (result.ok) {
         // Never merge a browser-wide preview draft into a signed-in user's profile.
         const profile = result.data.profile;
+        setYearSuggestion(result.meta?.isMock === false ? suggestedYear(result.data.verifiedSuggestion) : null);
         setAgeLocked(!!result.data.kyc?.isVerified);
         setOriginal(profile);
         setDraft(profile ?? empty);
@@ -58,7 +61,7 @@ export function useProfileEditor<T extends object>(empty: T) {
     window.location.replace(destination);
   }
 
-  return { ageLocked, original, draft, loading, failed, saving, error, setError, change, save };
+  return { yearSuggestion, ageLocked, original, draft, loading, failed, saving, error, setError, change, save };
 }
 
 // Only fields explicitly included by the form can be written. Keep unedited nulls and arrays intact.

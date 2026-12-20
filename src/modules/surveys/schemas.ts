@@ -20,20 +20,11 @@ export const createProjectSchema = z
     researcher_type: z.enum(ALLOWED_PROJECT_RESEARCHER_TYPES).default("individual"),
     institution_name: z.string().trim().max(200).nullable().optional(),
     advisor_name: z.string().trim().max(200).nullable().optional(),
-    allow_multiple_responses: z.boolean().default(false),
-    max_responses_per_respondent: z.number().int().min(1).max(20).default(1),
+    allow_multiple_responses: z.literal(false).default(false),
+    max_responses_per_respondent: z.literal(1).default(1),
     response_cooldown_hours: z.number().int().min(0).max(8760).nullable().optional(),
   })
-  .strict()
-  .superRefine((val, ctx) => {
-    if (!val.allow_multiple_responses && val.max_responses_per_respondent > 1) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["max_responses_per_respondent"],
-        message: "max_responses_per_respondent must be 1 when allow_multiple_responses is false",
-      });
-    }
-  });
+  .strict();
 
 export const updateProjectSchema = z
   .object({

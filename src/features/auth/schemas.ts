@@ -36,10 +36,4 @@ export const loginSchema = z.object({
   nextPath: z.string().optional().default('/dashboard'),
 });
 
-export function sanitizeNextPath(nextPath: string | undefined): string {
-  if (!nextPath) return '/dashboard';
-  if (nextPath.startsWith('/') && !nextPath.startsWith('//')) {
-    return nextPath;
-  }
-  return '/dashboard';
-}
+export { sanitizeNextPath } from '@/lib/routing';

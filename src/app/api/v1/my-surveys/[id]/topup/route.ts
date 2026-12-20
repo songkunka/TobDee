@@ -1,3 +1,4 @@
+import { publicationSandbox } from '@/modules/surveys/sandbox';
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
@@ -22,6 +23,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!publicationSandbox()) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const { id: projectId } = await context.params;
   const supabase = await createSupabaseServerClient();
   const adminClient = createSupabaseAdminClient();
@@ -37,8 +39,8 @@ export async function POST(
     return apiError(ERROR_CODES.UNAUTHENTICATED, 401);
   }
 
-  const idempotencyKey = request.headers.get("Idempotency-Key")?.trim();
-  if (!idempotencyKey) {
+  const key = request.headers.get("Idempotency-Key")?.trim();
+  if (!key || key.length > 100) {
     return apiError(ERROR_CODES.VALIDATION_FAILED, 400, {
       reason: "idempotency_key_header_required",
     });
@@ -63,6 +65,7 @@ export async function POST(
     });
   }
 
+  const idempotencyKey = projectId + ":" + parsed.data.amount_satang + ":" + key;
   const { payment } = createProviders();
   const intent = await payment.createTopupIntent({
     projectId,
@@ -71,7 +74,8 @@ export async function POST(
     idempotencyKey,
   });
 
-  await adminClient.from("payment_transactions").upsert(
+  if (!intent.isMock || intent.mode !== "sandbox") return apiError(ERROR_CODES.FORBIDDEN, 403);
+  const { error: paymentError } = await adminClient.from("payment_transactions").upsert(
     {
       provider: payment.providerName,
       external_ref: intent.externalRef,
@@ -81,9 +85,10 @@ export async function POST(
       status: intent.status,
       mode: intent.mode,
     },
-    { onConflict: "idempotency_key" },
+    { onConflict: "idempotency_key", ignoreDuplicates: true },
   );
 
+  if (paymentError) return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   const txId = await postLedgerTransaction(adminClient, {
     idempotencyKey: `topup:${idempotencyKey}`,
     txType: "PROJECT_TOPUP",
