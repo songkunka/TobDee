@@ -17,11 +17,11 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       <section className="rounded-2xl border-l-[5px] border-[var(--ci-orange)] bg-[var(--ci-navy)] p-6 text-white">
-        <p className="text-xs font-extrabold tracking-widest text-[#e5ebff]">
+        <p className="text-xs font-extrabold tracking-widest text-[var(--td-on-navy)]">
           BACK OFFICE · LEAST PRIVILEGE
         </p>
         <h1 className="mt-1 text-2xl font-bold">พื้นที่ผู้ดูแลระบบและตรวจสอบ</h1>
-        <p className="mt-2 text-sm text-[#e5ebff]">
+        <p className="mt-2 text-sm text-[var(--td-on-navy)]">
           เข้าถึงได้เฉพาะบัญชีที่ได้รับสิทธิ์ admin, reviewer หรือ finance_operator เท่านั้น
         </p>
       </section>

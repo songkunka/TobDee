@@ -1,3 +1,4 @@
+import { DeeDee } from '@/components/brand/DeeDee';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Icon, LoadError } from '@/components/profile-ui/WorkspaceUI';
@@ -250,7 +251,7 @@ export default async function UnifiedProfilePage({
           <div className="pf-progress">
             <div className="pf-progress-row">
               <span>ความครบถ้วนของข้อมูลเสริม</span>
-              <strong>{completion.percent}%</strong>
+              <strong>{profileSetupDone && <DeeDee pose="thumb" placement="inline" />} {completion.percent}%</strong>
             </div>
             <div className="pf-bar" aria-hidden="true">
               <span style={{ width: `${completion.percent}%` }} />

@@ -36,7 +36,8 @@ export function WorkspaceShell({
           href={navItems[0]?.href ?? '/admin'}
           className="inline-flex shrink-0 items-center"
         >
-          <BrandLogo variant="lockup" className="h-[40px] w-auto object-contain sm:h-[48px]" />
+          <BrandLogo variant="symbol" className="h-10 w-10 object-contain sm:hidden" />
+          <BrandLogo className="hidden h-12 w-auto sm:block" />
         </Link>
 
         <div className="flex items-center gap-3 sm:gap-4">

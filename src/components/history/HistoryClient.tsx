@@ -1,5 +1,6 @@
 "use client";
 
+import { DeeDee } from '@/components/brand/DeeDee';
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/profile-ui/WorkspaceUI";
@@ -128,7 +129,7 @@ export function HistoryClient({
         <div role="alert">{loadError} <button className="td-link" onClick={loadHistory}>ลองใหม่อีกครั้ง</button></div>
       ) : !history.length ? (
         <div className="history-empty">
-          <span aria-hidden="true" />
+          <DeeDee pose="read" placement="history" />
           <h2>ยังไม่มีประวัติการตอบ</h2>
           <p>เมื่อเริ่มตอบแล้ว คุณจะติดตามสถานะและดูผลตรวจได้ที่นี่</p>
           <Link className="history-action" href="/surveys">เลือกแบบสอบถาม <Icon name="arrow" size={18} /></Link>
@@ -150,6 +151,7 @@ export function HistoryClient({
             </label>
           </div>
           {!days.size && <div className="history-empty" role="status">
+            <DeeDee pose="search" placement="empty" />
             <p>ไม่พบรายการที่ตรงกับตัวกรอง</p>
             <button className="td-link" onClick={() => { setFilter("all"); setQuery(""); }}>แสดงทั้งหมด</button>
           </div>}
@@ -199,6 +201,8 @@ export function HistoryClient({
       <dialog ref={dialog} aria-label="รายละเอียดการตอบ" className="history-detail">
         <button className="history-close" aria-label="ปิด" onClick={() => dialog.current?.close()}>×</button>
         {item && selected ? <>
+          {item.status === 'PAID' && Number(item.reward_satang_snapshot) > 0 && <DeeDee pose="reward" placement="empty" />}
+          {item.status === 'SUBMITTED' && <DeeDee pose="heart" placement="empty" />}
           <h2>{selected.title}</h2>
           <span data-group={selected.group}>{selected.label}</span>
           <p>เริ่มทำ {localDateTime(item.started_at)}</p>

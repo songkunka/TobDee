@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { TobDeeWordmark } from '@/components/selling-replica/components/Icons';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import './workspace.css';
 
 export function OnboardingShell({ children, rightAction }: {
@@ -9,7 +9,7 @@ export function OnboardingShell({ children, rightAction }: {
     <div className="td-work">
       <header className="td-bar">
         <div className="td-width">
-          <TobDeeWordmark />
+          <BrandLogo />
           {rightAction}
         </div>
       </header>

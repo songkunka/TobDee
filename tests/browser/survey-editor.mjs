@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 
 const bundle = await build({
   stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
+    import './src/components/brand/palette.css';
     import {createRoot} from 'react-dom/client';
     import {ManageSurveyProjectClient} from './src/components/surveys/ManageSurveyProjectClient';
     import {CreateSurveyBuilder, SurveyEditor} from './src/components/surveys/SurveyEditor';
@@ -79,6 +80,9 @@ try {
     const actions = [];
     await page.route('**/*', async route => {
       const req = route.request();
+      if (req.url() === 'http://localhost/brand/deedee/04-news.webp' && req.resourceType() === 'image') {
+        return route.fulfill({path: 'public/brand/deedee/04-news.webp', contentType: 'image/webp'});
+      }
       if (req.url() === 'http://localhost/api/v1/surveys/project/start') {
         const {action} = req.postDataJSON();
         actions.push(action);
@@ -287,9 +291,14 @@ try {
     await field('ตรวจเงื่อนไขและงบประมาณแล้ว').check();
     await button('เผยแพร่โครงการ').press('Enter');
     await expect(page.getByText('เผยแพร่โครงการแล้ว',{exact:true})).toBeVisible();
+    const news = page.locator('[data-deedee="news"]');
+    await expect(news).toBeVisible();
+    await news.scrollIntoViewIfNeeded();
+    await news.evaluate(image => image.decode());
     await fits();
     await page.reload();
     await expect(page.getByText(/โครงการเผยแพร่แล้ว/)).toBeVisible();
+    await expect(news).toHaveCount(0);
 
     await page.goto(url);
     denied = true;

@@ -1,55 +1,5 @@
 import React from 'react';
 
-export const TobDeeMark: React.FC<{ size?: number; inverted?: boolean; className?: string }> = ({
-  size = 32,
-  inverted = false,
-  className = '',
-}) => (
-  <svg
-    aria-hidden="true"
-    width={size}
-    height={size}
-    viewBox="0 0 40 40"
-    fill="none"
-    className={className}
-  >
-    <rect
-      x="2"
-      y="2"
-      width="36"
-      height="36"
-      rx="11"
-      fill={inverted ? '#20A477' : '#147A63'}
-    />
-    <path
-      d="M11 13.5C11 12.1 12.1 11 13.5 11H28.5C29.3 11 29.9 11.9 29.4 12.6C27.9 14.8 25.4 16 22.7 16H21.5V27.5C21.5 28.9 20.4 30 19 30C17.6 30 16.5 28.9 16.5 27.5V16H13.5C12.1 16 11 14.9 11 13.5Z"
-      fill="#FFFFFF"
-    />
-    <circle cx="27.5" cy="25.5" r="3" fill="#A5E3D6" />
-  </svg>
-);
-
-export const TobDeeWordmark: React.FC<{ inverted?: boolean; className?: string }> = ({
-  inverted = false,
-  className = '',
-}) => (
-  <span
-    className={`inline-flex items-center gap-2 select-none no-underline ${className}`}
-    style={{ color: inverted ? '#FFFFFF' : '#1D2B26', textDecoration: 'none' }}
-  >
-    <TobDeeMark size={30} inverted={inverted} />
-    <span className="flex flex-col leading-none">
-      <span className="text-[17px] font-bold tracking-tight">TobDee</span>
-      <span
-        className="text-[10px] font-semibold tracking-wide"
-        style={{ color: inverted ? '#A5E3D6' : '#147A63' }}
-      >
-        ตอบดี
-      </span>
-    </span>
-  </span>
-);
-
 export const StarIcon: React.FC<{ size?: number; color?: string; className?: string }> = ({
   size = 14,
   color = 'currentColor',

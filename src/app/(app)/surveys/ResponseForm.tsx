@@ -1,5 +1,6 @@
 'use client';
 
+import { DeeDee } from '@/components/brand/DeeDee';
 import { useState } from 'react';
 import { AnswerField } from '@/components/surveys/AnswerField';
 import { useConfirmation } from '@/components/surveys/ConfirmDialog';
@@ -123,7 +124,9 @@ export function ResponseForm({ survey, version, consentVersion, consent, initial
           </div>
         </>
       )}
-      <p role="status">{busy ? 'กำลังดำเนินการ…' : notice ||
+      <p role="status">
+        {!busy && !notice && attempt?.state === 'submitted' && <DeeDee pose="success" placement="submitted" />}
+        {busy ? 'กำลังดำเนินการ…' : notice ||
         (attempt && attempt.state !== 'draft' && attempt.state !== 'ready' ? messages[attempt.state] : '')}</p>
     </fieldset>
   );

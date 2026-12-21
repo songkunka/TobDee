@@ -1,3 +1,5 @@
+import { DeeDee } from '@/components/brand/DeeDee';
+
 export default function AppLoading() {
   return (
     <div
@@ -11,9 +13,9 @@ export default function AppLoading() {
       {/* Top header / welcome card skeleton */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
-          <div className="h-14 w-14 shrink-0 animate-pulse rounded-full bg-[var(--tb-surface-subtle)] motion-reduce:animate-none" />
-          <div className="space-y-2">
-            <div className="h-6 w-48 animate-pulse rounded-lg bg-[var(--tb-surface-subtle)] motion-reduce:animate-none" />
+          <DeeDee pose="read" placement="loading" />
+          <div className="min-w-0 space-y-2">
+            <div className="h-6 w-48 max-w-full animate-pulse rounded-lg bg-[var(--tb-surface-subtle)] motion-reduce:animate-none" />
             <div className="h-3.5 w-72 max-w-full animate-pulse rounded bg-[var(--tb-surface-subtle)] motion-reduce:animate-none" />
           </div>
         </div>

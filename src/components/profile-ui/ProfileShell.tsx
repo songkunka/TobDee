@@ -5,7 +5,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { activeProjectIdOf, areaOf, homes, sharedPath, workPath, type Area } from '@/lib/workspace';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { logoutAction } from '@/features/auth/actions';
-import { TobDeeWordmark } from '@/components/selling-replica/components/Icons';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { Icon, type IconName } from './WorkspaceUI';
 import './workspace.css';
 import './respondent.css';
@@ -159,7 +159,7 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
       <a className="td-skip" href="#workspace">ข้ามไปเนื้อหาหลัก</a>
       <header className="td-bar" data-compact={compactHeader ? 'true' : 'false'}>
         <div className="td-width">
-          <Link className="td-header-brand" href={homes[area]}><TobDeeWordmark /><span className="sr-only">หน้าแรก</span></Link>
+          <Link className="td-header-brand" href={homes[area]}><BrandLogo className="h-7 w-auto sm:h-9" /><span className="sr-only">หน้าแรก</span></Link>
           {compactHeader ? (
             <h1>{headerTitle}</h1>
           ) : returnLabel ? (
@@ -178,7 +178,7 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
       <div className="td-width td-layout" data-compact={compactHeader ? 'true' : 'false'}>
         <nav className="td-nav" data-area={area} aria-label={answering ? 'เมนูตอบ' : 'เมนูเก็บข้อมูล'}>
           <Link className="td-rail-brand" href={homes[area]}>
-            <span aria-hidden="true" />TobDee
+            <BrandLogo inverted className="h-10 w-auto" />
           </Link>
           {menus[area].map(itemLink)}
           {answering ? <div className="td-wide td-rail-rest">

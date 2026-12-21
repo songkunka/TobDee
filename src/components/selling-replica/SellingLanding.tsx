@@ -1,7 +1,9 @@
+import { DeeDee } from '@/components/brand/DeeDee';
 import { PolicyLinks } from '@/components/layout/PolicyLinks';
 import { AppBand } from './components/AppBand';
 import { HeroSection } from './components/HeroSection';
-import { ArrowUpIcon, TobDeeWordmark } from './components/Icons';
+import { ArrowUpIcon } from './components/Icons';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { ProfileShowcase } from './components/ProfileShowcase';
 import { TopNav } from './components/TopNav';
 import { questions } from './data/tobdeeLanding';
@@ -17,7 +19,10 @@ export function SellingLanding() {
         <ProfileShowcase />
         <AppBand />
         <section className="tb-container tb-faq" id="faq" aria-labelledby="faq-title">
-          <h2 id="faq-title">คำถามที่พบบ่อย</h2>
+          <div className="tb-faq-title">
+            <h2 id="faq-title">คำถามที่พบบ่อย</h2>
+            <DeeDee pose="hello" placement="faq" />
+          </div>
           <div>
             {questions.map(({ title, answer }, index) => (
               <details key={title} open={index === 0}>
@@ -32,7 +37,7 @@ export function SellingLanding() {
         <div className="tb-container tb-footer-bar">
           <div className="tb-footer-meta">
             <a href="#top" className="tb-brand" aria-label="ตอบดี (TobDee) กลับไปด้านบน">
-              <TobDeeWordmark />
+              <BrandLogo />
             </a>
             <span className="tb-footer-copy">© 2026 TobDee</span>
           </div>

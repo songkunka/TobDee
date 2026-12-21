@@ -37,7 +37,22 @@ test('email login has visible labels, keyboard focus and validation', async ({ p
   await expect(page.getByRole('main').getByRole('alert')).toContainText('ยังไม่พร้อม');
 });
 
-test('green tab and touch icons persist after reload', async ({ page }) => {
+test('TD logos load on public and auth pages', async ({ page }) => {
+  for (const path of ['/', '/login', '/register', '/terms']) {
+    await page.goto(path);
+    const variant = path === '/login' || path === '/register' ? 'stacked' : 'primary';
+    const logos = page.locator(`img[src="/brand/td-${variant}.svg"]:visible`);
+    await expect(logos.first()).toBeVisible();
+    for (const logo of await logos.all()) {
+      await logo.scrollIntoViewIfNeeded();
+      await expect(logo).toHaveAttribute('alt', 'ตอบดี (TobDee)');
+      await expect.poll(() => logo.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test('TD tab and touch icons persist after reload', async ({ page }) => {
   await page.goto('/');
   for (const size of [16, 32, 48, 180, 192, 512]) {
     const icon = page.locator(`link[rel*="icon"][sizes="${size}x${size}"]`);
@@ -47,5 +62,5 @@ test('green tab and touch icons persist after reload', async ({ page }) => {
     expect((await response.body()).readUInt32BE(16)).toBe(size);
   }
   await page.reload();
-  await expect(page.locator('link[rel="icon"][sizes="any"]')).toHaveAttribute('href', '/brand/tobdee-green.svg');
+  await expect(page.locator('link[rel="icon"][sizes="any"]')).toHaveAttribute('href', '/brand/td-icon.svg');
 });

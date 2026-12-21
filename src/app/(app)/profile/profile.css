@@ -31,7 +31,7 @@
     height: 60px;
     border-radius: 18px;
     flex: none;
-    background: linear-gradient(135deg, #34337b 0%, var(--indigo, #4846ab) 100%);
+    background: var(--td-feature);
     color: white;
     font-size: 21px;
     font-weight: 700;
@@ -77,12 +77,12 @@
   }
 
   .pf-btn-primary {
-    background: var(--indigo, #4846ab);
+    background: var(--td-emerald);
     color: white;
   }
 
   .pf-btn-primary:hover {
-    background: #373591;
+    background: var(--td-emerald-hover);
     transform: translateY(-1px);
   }
 
@@ -92,21 +92,21 @@
   }
 
   .pf-btn-secondary {
-    background: #f6f7fc;
+    background: var(--td-canvas);
     color: var(--tb-text-primary);
     border: 1px solid var(--tb-border);
   }
 
   .pf-btn-secondary:hover {
-    background: #eceffa;
-    border-color: #c5c8eb;
+    background: var(--td-tint);
+    border-color: var(--td-tint-line);
     transform: translateY(-1px);
   }
 
   /* Verification tracker card */
   .pf-verify {
-    background: #f7f8ff;
-    border: 1px solid #d5d8f4;
+    background: var(--td-tint);
+    border: 1px solid var(--td-tint-line);
     border-radius: 20px;
     padding: 22px 26px;
     display: grid;
@@ -139,8 +139,8 @@
     height: 44px;
     border-radius: 13px;
     flex: none;
-    background: #e6e8fc;
-    color: var(--indigo, #4846ab);
+    background: var(--td-tint);
+    color: var(--td-emerald);
   }
 
   .pf-verify-done .pf-verify-icon {
@@ -167,7 +167,7 @@
     min-height: 42px;
     padding: 0 18px;
     border-radius: 11px;
-    background: var(--indigo, #4846ab);
+    background: var(--td-emerald);
     color: white;
     font-size: 14px;
     font-weight: 600;
@@ -180,7 +180,7 @@
   }
 
   .pf-verify-cta:hover {
-    background: #34337b;
+    background: var(--td-emerald-hover);
     transform: translateY(-1px);
   }
 
@@ -296,7 +296,7 @@
     font-weight: 600;
     padding: 4px 10px;
     border-radius: 999px;
-    background: #f2f4fa;
+    background: var(--td-canvas);
     color: var(--tb-text-secondary);
   }
 
@@ -307,7 +307,7 @@
     flex: none;
     font-size: 13.5px;
     font-weight: 600;
-    color: var(--indigo, #4846ab);
+    color: var(--td-emerald);
     padding: 5px 10px;
     margin: -5px -10px 0 0;
     border-radius: 999px;
@@ -315,7 +315,7 @@
   }
 
   .pf-edit-link:hover {
-    background: #eef0fe;
+    background: var(--td-tint);
     transform: translateX(2px);
   }
 
@@ -349,7 +349,7 @@
   }
 
   .pf-field-empty {
-    color: #8894a8 !important;
+    color: var(--td-field) !important;
     font-weight: 500 !important;
   }
 
@@ -374,8 +374,8 @@
     border-radius: 999px;
     font-size: 13px;
     font-weight: 600;
-    background: #eef0fe;
-    color: #363487;
+    background: var(--td-tint);
+    color: var(--td-emerald-hover);
   }
 
   .pf-tag-mint {
@@ -412,7 +412,7 @@
     display: block;
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #147a63 0%, #20b484 100%);
+    background: linear-gradient(90deg, var(--td-emerald) 0%, #20b484 100%);
   }
 
   .pf-sublink {
@@ -423,15 +423,15 @@
     margin-top: auto;
     padding: 13px 15px;
     border-radius: 14px;
-    background: #f7f8fc;
+    background: var(--td-canvas);
     border: 1px solid var(--tb-border);
     color: var(--tb-text-primary);
     transition: background-color .18s, border-color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
   }
 
   .pf-sublink:hover {
-    background: #eff1fb;
-    border-color: #c5c8eb;
+    background: var(--td-tint);
+    border-color: var(--td-tint-line);
     transform: translateX(2px);
   }
 
@@ -442,7 +442,7 @@
   }
 
   .pf-sublink-left svg {
-    color: var(--indigo, #4846ab);
+    color: var(--td-emerald);
     flex: none;
   }
 
@@ -467,7 +467,7 @@
 
   .pf-sublink:hover > svg {
     transform: rotate(-90deg) translateY(3px);
-    color: var(--indigo, #4846ab);
+    color: var(--td-emerald);
   }
 
   @media (max-width: 68rem) {

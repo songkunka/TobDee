@@ -1,5 +1,6 @@
 'use client';
 
+import { DeeDee } from '@/components/brand/DeeDee';
 import { sharedPath, areaOf } from '@/lib/workspace';
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -97,7 +98,10 @@ function OnboardingForm() {
     <OnboardingShell rightAction={<Link className="td-link" href={destination}>ย้อนกลับ</Link>}>
       {loading ? <Loading /> : failed ? <LoadError label="โปรไฟล์" /> : (
         <form className="td-form space-y-5" onSubmit={e => { e.preventDefault(); submit(); }}>
-          <h1>{completed ? 'แก้ไข' : 'ตั้งค่า'}โปรไฟล์ผู้ตอบ</h1>
+          <h1 className="relative">
+            {!completed && !ageLocked && <DeeDee pose="survey" placement="intro" />}
+            {completed ? 'แก้ไข' : 'ตั้งค่า'}โปรไฟล์ผู้ตอบ
+          </h1>
           <fieldset disabled={saving || ageLocked} className="td-panel space-y-4">
             <h2>วัน/เดือน/ปีเกิด (ค.ศ.)</h2>
             <p className="td-muted">เว็บไซต์เปิดรับเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไป และต้องตรงกับข้อมูลบนบัตรประชาชนเมื่อยืนยันตัวตนก่อนทำแบบสอบถาม</p>

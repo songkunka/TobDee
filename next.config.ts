@@ -5,7 +5,7 @@ const nextConfig = (phase: string): NextConfig => ({
   distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
   async headers() {
     return [{
-      source: "/brand/tobdee-green:asset(.*)",
+      source: "/brand/td-icon:asset(.*)",
       headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
     }];
   },

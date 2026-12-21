@@ -13,15 +13,15 @@ export const dynamic = 'force-dynamic';
 function ProfileSetupVisual({ done }: { done: boolean }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 240 120" fill="none">
-      <rect x="26" y="14" width="166" height="92" rx="14" fill="#ffffff" stroke="#d5dcf0" strokeWidth="1.6" />
-      <circle cx="62" cy="52" r="16" fill="#eef0fe" />
-      <circle cx="62" cy="48" r="5.5" fill="#4846ab" />
-      <path d="M51 62c2.2-4.6 6-6.5 11-6.5s8.8 1.9 11 6.5" stroke="#4846ab" strokeWidth="2.6" strokeLinecap="round" />
-      <rect x="90" y="37" width="74" height="7" rx="3.5" fill="#20273b" />
+      <rect x="26" y="14" width="166" height="92" rx="14" fill="#ffffff" stroke="var(--td-line)" strokeWidth="1.6" />
+      <circle cx="62" cy="52" r="16" fill="var(--td-tint)" />
+      <circle cx="62" cy="48" r="5.5" fill="var(--td-emerald)" />
+      <path d="M51 62c2.2-4.6 6-6.5 11-6.5s8.8 1.9 11 6.5" stroke="var(--td-emerald)" strokeWidth="2.6" strokeLinecap="round" />
+      <rect x="90" y="37" width="74" height="7" rx="3.5" fill="var(--td-ink)" />
       <rect x="90" y="51" width="54" height="5.5" rx="2.75" fill="#98a4be" />
-      <rect x="46" y="79" width="44" height="14" rx="7" fill="#eef0fe" />
+      <rect x="46" y="79" width="44" height="14" rx="7" fill="var(--td-tint)" />
       <rect x="97" y="79" width="54" height="14" rx="7" fill="#e3f6ef" />
-      <circle cx="196" cy="78" r="22" fill={done ? '#147a63' : '#4846ab'} stroke="#ffffff" strokeWidth="4" />
+      <circle cx="196" cy="78" r="22" fill={done ? 'var(--td-emerald)' : 'var(--td-navy)'} stroke="#ffffff" strokeWidth="4" />
       {done ? (
         <path d="M188.5 78.2l5 5 10-10.2" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
       ) : (
@@ -34,19 +34,19 @@ function ProfileSetupVisual({ done }: { done: boolean }) {
 function IdCardVisual({ done }: { done: boolean }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 240 120" fill="none">
-      <rect x="20" y="16" width="168" height="88" rx="14" fill="#ffffff" stroke="#d5dcf0" strokeWidth="1.6" />
-      <rect x="20" y="16" width="168" height="20" rx="14" fill="#eef0fe" />
-      <rect x="20" y="26" width="168" height="10" fill="#eef0fe" />
-      <rect x="34" y="23" width="58" height="5.5" rx="2.75" fill="#4846ab" fillOpacity="0.7" />
+      <rect x="20" y="16" width="168" height="88" rx="14" fill="#ffffff" stroke="var(--td-line)" strokeWidth="1.6" />
+      <rect x="20" y="16" width="168" height="20" rx="14" fill="var(--td-tint)" />
+      <rect x="20" y="26" width="168" height="10" fill="var(--td-tint)" />
+      <rect x="34" y="23" width="58" height="5.5" rx="2.75" fill="var(--td-emerald)" fillOpacity="0.7" />
       <rect x="34" y="46" width="40" height="44" rx="8" fill="#e6f5ef" />
-      <circle cx="54" cy="61" r="8.5" fill="#147a63" />
-      <path d="M41 85c2.2-6.2 6.8-9 13-9s10.8 2.8 13 9" fill="#147a63" />
-      <rect x="86" y="50" width="76" height="6.5" rx="3.25" fill="#20273b" />
+      <circle cx="54" cy="61" r="8.5" fill="var(--td-emerald)" />
+      <path d="M41 85c2.2-6.2 6.8-9 13-9s10.8 2.8 13 9" fill="var(--td-emerald)" />
+      <rect x="86" y="50" width="76" height="6.5" rx="3.25" fill="var(--td-ink)" />
       <rect x="86" y="64" width="56" height="5.5" rx="2.75" fill="#98a4be" />
       <rect x="86" y="76" width="66" height="5.5" rx="2.75" fill="#c5cde0" />
       <path
         d="M198 44l18 6.8v14.5c0 11.4-7.6 21-18 24.8-10.4-3.8-18-13.4-18-24.8V50.8L198 44Z"
-        fill={done ? '#147a63' : '#4846ab'}
+        fill={done ? 'var(--td-emerald)' : 'var(--td-navy)'}
         stroke="#ffffff"
         strokeWidth="3.5"
       />

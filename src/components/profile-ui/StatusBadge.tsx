@@ -8,7 +8,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral:
     "bg-[var(--tb-surface-subtle)] text-[var(--tb-text-secondary)] border-[var(--tb-border)]",
   accent:
-    "bg-[#176b60]/10 text-[var(--tb-brand-accent)] border-[#176b60]/25",
+    "bg-[var(--td-emerald)]/10 text-[var(--tb-brand-accent)] border-[var(--td-emerald)]/25",
   success: "bg-[#16834a]/10 text-[var(--tb-success)] border-[#16834a]/25",
   warning: "bg-[#a96a13]/10 text-[var(--tb-warning)] border-[#a96a13]/25",
   danger: "bg-[#c43d3d]/10 text-[var(--tb-danger)] border-[#c43d3d]/25",

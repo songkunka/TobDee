@@ -1,5 +1,6 @@
 'use client';
 
+import { DeeDee } from '@/components/brand/DeeDee';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { memo, useRef, useState } from 'react';
@@ -68,9 +69,12 @@ export function SurveyList({ items, profileComplete = true }: { items: Survey[];
         <div className="survey-line survey-head" aria-hidden="true">
           <span>หัวข้อแบบสอบถาม</span><span>เวลาที่ใช้</span><span>ยอดเข้ากระเป๋าเงิน</span>
         </div>
-        {!rows.some(matches) && <p role="status">{items.length
-          ? 'ไม่พบแบบสอบถาม ลองเปลี่ยนคำค้นหรือหมวดหมู่'
-          : 'ยังไม่มีแบบสอบถามที่เปิดรับในขณะนี้'}</p>}
+        {!rows.some(matches) && <p role="status">
+          <DeeDee pose={items.length ? 'search' : 'rest'} placement="surveyList" />
+          {items.length
+            ? 'ไม่พบแบบสอบถาม ลองเปลี่ยนคำค้นหรือหมวดหมู่'
+            : 'ยังไม่มีแบบสอบถามที่เปิดรับในขณะนี้'}
+        </p>}
         {/* Keep drafts mounted when filtering or sorting. */}
         {rows.map(item => <SurveyRow key={item.id} item={item} hidden={!matches(item)} profileComplete={profileComplete} />)}
       </div>

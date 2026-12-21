@@ -1,3 +1,4 @@
+import { DeeDee } from '@/components/brand/DeeDee';
 import { illustration } from '@/components/surveys/illustration';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -80,7 +81,10 @@ export default async function DashboardPage() {
           <strong>{historyError ? '—' : history?.count ?? 0}</strong> ชุด</Link>
       </div>
       {!profile.error && completion.percent < 100 && (
-        <Link className="db-complete" href="/onboarding">เติมโปรไฟล์เพื่อจับคู่แบบสอบถาม · ครบแล้ว {completion.percent}% →</Link>
+        <Link className="db-complete" href="/onboarding">
+          เติมโปรไฟล์เพื่อจับคู่แบบสอบถาม · ครบแล้ว {completion.percent}% →
+          <DeeDee pose="point" placement="prompt" />
+        </Link>
       )}
       <section className="db-panel">
         <div className="db-heading"><h2>แบบสอบถามล่าสุด</h2><Link href="/surveys">ดูทั้งหมด →</Link></div>

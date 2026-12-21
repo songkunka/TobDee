@@ -1,13 +1,13 @@
 .tb-landing-root {
-  --tb-ci-primary: #147a63;
-  --tb-ci-primary-hover: #106551;
+  --tb-ci-primary: var(--td-emerald);
+  --tb-ci-primary-hover: var(--td-emerald-hover);
   --tb-ci-accent: #20a477;
-  --tb-ci-mint-light: #e6efeb;
-  --tb-ci-mint-glow: #a5e3d6;
-  --tb-ci-surface: #fafcfb;
-  --tb-ci-ink: #1d2b26;
-  --tb-ci-muted: #4b6359;
-  --tb-ci-border: #d4e3dc;
+  --tb-ci-mint-light: var(--td-tint);
+  --tb-ci-mint-glow: var(--td-mint);
+  --tb-ci-surface: var(--td-canvas);
+  --tb-ci-ink: var(--td-ink);
+  --tb-ci-muted: var(--td-muted);
+  --tb-ci-border: var(--td-line);
 
   min-height: 100vh;
   color: var(--tb-ci-ink);
@@ -192,12 +192,12 @@
   }
 
   .tb-step-card:hover {
-    border-color: #9ec5b5;
+    border-color: var(--td-tint-line);
     transform: translateY(-2px);
   }
 
   .tb-step-reward {
-    background: linear-gradient(180deg, #fffdf7 0%, #fafcfb 100%);
+    background: linear-gradient(180deg, #fffdf7 0%, var(--td-canvas) 100%);
     border-color: #ecd9a4;
   }
 
@@ -254,7 +254,7 @@
 
   .tb-collect {
     color: white;
-    background: linear-gradient(135deg, #0d5846 0%, var(--tb-ci-primary-hover) 55%, var(--tb-ci-primary) 100%);
+    background: var(--td-feature);
     padding-block: clamp(2.75rem, 4.5vw, 4rem);
   }
 
@@ -274,7 +274,7 @@
   .tb-collect-lead {
     margin-top: .85rem;
     max-width: 34rem;
-    color: #d8efe6;
+    color: var(--td-tint-hover);
     font-size: 1.02rem;
     line-height: 1.65;
   }
@@ -360,6 +360,10 @@
     display: grid;
     grid-template-columns: 1fr 2fr;
     gap: 2rem;
+  }
+  .tb-faq-title { position: relative; }
+  @media (22rem < width <= 60rem) {
+    .tb-faq-title h2 { max-width: calc(100% - 60px); }
   }
 
   details { border-bottom: 1px solid var(--tb-ci-border); }

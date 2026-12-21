@@ -1,13 +1,13 @@
 .td-work {
-  --tb-background: #f6faf8;
-  --tb-surface-subtle: #edf5f1;
-  --tb-text-primary: #1d2b26;
-  --tb-text-secondary: #4b6359;
-  --tb-border: #d4e3dc;
-  --tb-brand-accent: #106551;
-  --tb-control-selected: #147a63;
+  --tb-background: var(--td-canvas);
+  --tb-surface-subtle: var(--td-tint);
+  --tb-text-primary: var(--td-ink);
+  --tb-text-secondary: var(--td-muted);
+  --tb-border: var(--td-line);
+  --tb-brand-accent: var(--td-emerald-hover);
+  --tb-control-selected: var(--td-emerald);
   --tb-warning: #82520c;
-  --tb-success: #106551;
+  --tb-success: var(--td-emerald-hover);
   --tb-danger: #a32c24;
   min-height: 100vh;
   color: var(--tb-text-primary);
@@ -45,10 +45,10 @@
   .td-row { flex-wrap: wrap; }
   .td-account { display: flex; align-items: center; min-width: 0; gap: 1rem; font-size: .9375rem; }
   .td-account > :first-child { max-width: 18rem; }
-  .td-switch { display: flex; padding: .2rem; background: #e6efeb; border-radius: 2rem; }
+  .td-switch { display: flex; padding: .2rem; background: var(--td-tint); border-radius: 2rem; }
   .td-switch a { justify-content: center; min-width: 4rem; padding-inline: .9rem; border-radius: 2rem; font-weight: 600; color: inherit; text-decoration: none; transition: background-color .18s, color .18s; }
   .td-switch a:not([aria-current]):hover { color: var(--tb-brand-accent); background: rgba(255, 255, 255, .6); }
-  .td-switch a[aria-current] { background: var(--tb-brand-accent); color: white; }
+  .td-switch a[aria-current] { background: var(--td-emerald); color: white; }
   .td-secondary > p { padding: 0 .9rem .45rem; font-size: .875rem; }
   .td-layout { display: grid; grid-template-columns: 15.25rem minmax(0,1fr); gap: 3rem; padding-block: 2rem 5rem; }
   .td-nav { align-self: start; font-weight: 500; }
@@ -69,11 +69,11 @@
   }
   .td-nav form button { color: var(--tb-text-secondary); }
   .td-nav summary::-webkit-details-marker { display: none; }
-  .td-nav :is(a, button, summary):hover { background: #e6efeb; transform: translateX(2px); }
+  .td-nav :is(a, button, summary):hover { background: var(--td-tint); transform: translateX(2px); }
   .td-nav a[aria-current], .td-nav details[open] summary, .td-nav details:has([aria-current]) summary {
-    color: var(--tb-brand-accent);
+    color: white;
     font-weight: 700;
-    background: #dcefe7;
+    background: var(--td-emerald);
   }
   .td-secondary { border-top: 1px solid var(--tb-border); padding-top: 1rem; margin-top: 1rem; }
   .td-small { display: none; }
@@ -96,11 +96,11 @@
   }
   .td-primary:hover { background: var(--tb-brand-accent); transform: translateY(-1px); }
   .td-primary:active, .td-outline:active { transform: scale(.98); }
-  .td-outline { border: 1px solid #72958a; background: white; color: var(--tb-brand-accent); }
+  .td-outline { border: 1px solid var(--td-field); background: white; color: var(--tb-brand-accent); }
   .td-outline:hover { background: var(--tb-surface-subtle); transform: translateY(-1px); }
   .td-link { color: var(--tb-brand-accent); text-decoration: underline; text-underline-offset: .22em; }
   .td-link:hover { color: var(--tb-text-primary); }
-  .td-primary:disabled { background: #596b64; }
+  .td-primary:disabled { background: var(--td-muted); }
   .td-panel, .td-feature {
     background: white;
     border: 1px solid var(--tb-border);
@@ -127,7 +127,7 @@
     min-width: 0;
     width: 100%;
     border-radius: .75rem;
-    border: 1px solid #82998f;
+    border: 1px solid var(--td-field);
     background: white;
     font-weight: 400;
     min-height: 46px;
@@ -149,9 +149,9 @@
   .td-role:has(:checked) { border-color: var(--tb-control-selected); background: var(--tb-surface-subtle); }
   .td-role input, .td-form input[type=checkbox] { flex: none; width: 1.25rem; height: 1.25rem; }
   .td-role strong { display: block; }
-  &.td-login { background: linear-gradient(145deg, white, #e6efeb); }
+  &.td-login { background: linear-gradient(145deg, white, var(--td-tint)); }
   &.td-login input:not([type=checkbox]) { font-size: 1rem; }
-  &.td-login input::placeholder { color: #4b6359; }
+  &.td-login input::placeholder { color: var(--td-muted); }
   &.td-login button { min-height: 44px; height: auto; padding-block: .6rem; }
   &.td-login button[aria-pressed=true] { color: var(--tb-brand-accent); font-weight: 700; }
   @media (max-width: 56rem) {

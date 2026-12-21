@@ -1,25 +1,26 @@
 @import "tailwindcss";
+@import "../components/brand/palette.css";
 
 :root {
-  /* TobDee Brand CI Tokens (used in workspaces & brand accents) */
-  --ci-orange: #f37321;
-  --ci-orange-accessible: #bd4509;
-  --ci-orange-hover: #a83d08;
-  --ci-navy: #00247d;
-  --ci-ink: #132e65;
-  --ci-cream: #fdf7f0;
-  --ci-surface: #ffffff;
-  --ci-line: #ebdfd2;
-  --ci-muted: #626779;
-  --ci-peach-tint: #ffead8;
+  /* Compatibility aliases for existing workspace controls */
+  --ci-orange: var(--td-mint);
+  --ci-orange-accessible: var(--td-emerald);
+  --ci-orange-hover: var(--td-emerald-hover);
+  --ci-navy: var(--td-navy);
+  --ci-ink: var(--td-ink);
+  --ci-cream: var(--td-canvas);
+  --ci-surface: var(--td-surface);
+  --ci-line: var(--td-line);
+  --ci-muted: var(--td-muted);
+  --ci-peach-tint: var(--td-tint);
   --ci-blue-tint: #e7edf9;
 
   /* Fastwork-inspired Monochrome Minimal Tokens (Landing & Auth) */
-  --fw-canvas: #f7f7f7;
-  --fw-surface: #ffffff;
-  --fw-ink: #111827;
-  --fw-muted: #6b7280;
-  --fw-border: #e5e7eb;
+  --fw-canvas: var(--td-canvas);
+  --fw-surface: var(--td-surface);
+  --fw-ink: var(--td-ink);
+  --fw-muted: var(--td-muted);
+  --fw-border: var(--td-line);
 
   /* Semantic Status Colors */
   --status-success-bg: #e7f6ec;
@@ -30,15 +31,15 @@
   --status-error-text: #b42318;
 
   /* TobDee Profile & Onboarding Design Tokens */
-  --tb-background: #f7f7f7;
-  --tb-surface: #ffffff;
-  --tb-surface-subtle: #f1f1f1;
-  --tb-text-primary: #171717;
-  --tb-text-secondary: #555e59;
-  --tb-border: #e7e7e7;
-  --tb-control-selected: #171717;
+  --tb-background: var(--td-canvas);
+  --tb-surface: var(--td-surface);
+  --tb-surface-subtle: var(--td-tint);
+  --tb-text-primary: var(--td-ink);
+  --tb-text-secondary: var(--td-muted);
+  --tb-border: var(--td-line);
+  --tb-control-selected: var(--td-emerald);
   --tb-control-selected-text: #ffffff;
-  --tb-brand-accent: #176b60;
+  --tb-brand-accent: var(--td-emerald-hover);
   --tb-success: #116738;
   --tb-warning: #854e08;
   --tb-danger: #c43d3d;
@@ -64,7 +65,7 @@
   select:focus-visible,
   summary:focus-visible,
   textarea:focus-visible {
-    outline: 3px solid #106551;
+    outline: 3px solid var(--td-emerald-hover);
     outline-offset: 2px;
   }
 }
@@ -103,7 +104,7 @@
   gap: 8px;
   background-color: #ffffff;
   color: var(--ci-navy);
-  border: 1px solid #e4c5af;
+  border: 1px solid var(--td-line);
   border-radius: 9px;
   font-weight: 650;
   font-size: 14px;
@@ -114,7 +115,7 @@
 }
 
 .btn-outline:hover {
-  background-color: #fffaf4;
+  background-color: var(--td-tint);
   border-color: var(--ci-orange-accessible);
 }
 
@@ -144,9 +145,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background-color: var(--fw-ink);
+  background-color: var(--td-emerald);
   color: #ffffff;
-  border: 1px solid var(--fw-ink);
+  border: 1px solid var(--td-emerald);
   border-radius: 9999px;
   font-weight: 600;
   font-size: 14px;
@@ -157,7 +158,7 @@
 }
 
 .btn-pill-dark:hover {
-  background-color: #1f2937;
+  background-color: var(--td-emerald-hover);
 }
 
 .btn-pill-dark:active {
@@ -215,7 +216,7 @@
 
 .fw-input:focus {
   background-color: #ffffff;
-  border-color: var(--fw-ink);
+  border-color: var(--td-emerald);
 }
 
 .ci-card {
@@ -226,7 +227,7 @@
 
 .ci-input {
   background-color: #ffffff;
-  border: 1px solid #e5d4c5;
+  border: 1px solid var(--td-line);
   border-radius: 8px;
   padding: 10px 12px;
   width: 100%;
@@ -235,12 +236,12 @@
 }
 
 .ci-notice {
-  background-color: #fff2e5;
-  border: 1px solid #f3dcc6;
+  background-color: var(--td-tint);
+  border: 1px solid var(--td-tint-line);
   border-radius: 9px;
   padding: 12px 14px;
   font-size: 13px;
-  color: #75513a;
+  color: var(--td-forest);
 }
 
 /* Workspace responsive shell matching TobDee CI breakpoints (>900px, <=900px, <=600px) */
@@ -251,7 +252,10 @@
 }
 
 .td-sidebar {
-  background: #ffffff;
+  --ci-ink: white;
+  --ci-muted: var(--td-on-navy);
+  --ci-line: var(--td-navy-line);
+  background: var(--td-navy);
   border-right: 1px solid var(--ci-line);
   padding: 22px 14px;
   display: flex;
@@ -272,13 +276,15 @@
 }
 
 .td-nav-item:hover {
-  background: var(--ci-peach-tint);
-  color: var(--ci-orange-accessible);
+  background: var(--td-navy-raised);
+  color: white;
 }
 
+.td-nav-item:focus-visible { outline-color: var(--td-mint); }
+
 .td-nav-item.active {
-  background: var(--ci-peach-tint);
-  color: var(--ci-orange-accessible);
+  background: var(--td-emerald);
+  color: white;
   box-shadow: inset 3px 0 var(--ci-orange);
 }
 
@@ -336,7 +342,7 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a {
 nav[aria-label="ข้อกำหนดและนโยบาย"] a {
   transition: color .18s;
 }
-nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { color: #106551; text-decoration: none; }
+nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { color: var(--td-emerald-hover); text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }

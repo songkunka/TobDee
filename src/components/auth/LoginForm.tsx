@@ -44,7 +44,7 @@ function SocialIcon({ provider }: { provider: SocialProvider }) {
     );
   }
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="#1d2b26" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--td-ink)" aria-hidden="true">
       <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
     </svg>
   );
@@ -131,14 +131,14 @@ export function LoginForm({
     return (
       <div>
         <header className="text-center">
-          <h1 className="text-[24px] font-bold tracking-tight text-[#1d2b26]">เข้าสู่ระบบตอบดี</h1>
-          <p className="mt-1.5 text-sm text-[#4b6359]">
+          <h1 className="text-[24px] font-bold tracking-tight text-[var(--td-ink)]">เข้าสู่ระบบตอบดี</h1>
+          <p className="mt-1.5 text-sm text-[var(--td-muted)]">
             ใช้บัญชีเดียวสำหรับตอบแบบสอบถามและสร้างโครงการ
           </p>
         </header>
 
         {socialNotice && (
-          <div role="alert" className="mt-4 rounded-xl border border-[#d4e3dc] bg-[#f4f8f6] px-3.5 py-2.5 text-sm text-[#1d2b26]">
+          <div role="alert" className="mt-4 rounded-xl border border-[var(--td-line)] bg-[#f4f8f6] px-3.5 py-2.5 text-sm text-[var(--td-ink)]">
             {socialNotice}
           </div>
         )}
@@ -157,7 +157,7 @@ export function LoginForm({
                     setSocialNotice(null);
                     setActiveSocial(expanded ? null : id);
                   }}
-                  className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-full border border-[#d4e3dc] bg-white px-4 text-sm font-semibold text-[#1d2b26] transition hover:border-[#9ec5b5] hover:bg-[#f4faf7] disabled:opacity-60"
+                  className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-full border border-[var(--td-line)] bg-white px-4 text-sm font-semibold text-[var(--td-ink)] transition hover:border-[var(--td-tint-line)] hover:bg-[#f4faf7] disabled:opacity-60"
                 >
                   <SocialIcon provider={id} />
                   <span>{loading ? `กำลังเชื่อมต่อไป ${label}...` : `เข้าสู่ระบบด้วย ${label}`}</span>
@@ -170,7 +170,7 @@ export function LoginForm({
                       void handleSocialOAuth(id);
                     }}
                   >
-                    <p className="text-[#394f46]">
+                    <p className="text-[var(--td-ink)]">
                       {label} จะให้คุณเลือกบัญชีและตรวจสอบข้อมูลที่แชร์กับตอบดี ระบบจะสร้างบัญชีให้อัตโนมัติเมื่อใช้งานครั้งแรก
                     </p>
                     <AccountChecks />
@@ -184,9 +184,9 @@ export function LoginForm({
           })}
 
           <div className="relative flex items-center py-2" aria-hidden="true">
-            <span className="h-px flex-1 bg-[#dce9e3]" />
-            <span className="px-3 text-xs font-medium text-[#5c7368]">หรือ</span>
-            <span className="h-px flex-1 bg-[#dce9e3]" />
+            <span className="h-px flex-1 bg-[var(--td-line)]" />
+            <span className="px-3 text-xs font-medium text-[var(--td-muted)]">หรือ</span>
+            <span className="h-px flex-1 bg-[var(--td-line)]" />
           </div>
 
           <button
@@ -207,19 +207,19 @@ export function LoginForm({
           </button>
         </div>
 
-        <p className="mt-5 text-center text-sm text-[#4b6359]">
+        <p className="mt-5 text-center text-sm text-[var(--td-muted)]">
           ยังไม่มีบัญชี?{' '}
-          <Link href={"/register?next=" + encodeURIComponent(nextPath)} className="font-semibold text-[#106551] underline underline-offset-4 hover:text-[#147a63]">
+          <Link href={"/register?next=" + encodeURIComponent(nextPath)} className="font-semibold text-[var(--td-emerald-hover)] underline underline-offset-4 hover:text-[var(--td-emerald)]">
             สมัครสมาชิก
           </Link>
         </p>
-        <p className="mt-4 border-t border-[#e8f0ec] pt-4 text-center text-xs leading-relaxed text-[#5c7368] [text-wrap:balance]">
+        <p className="mt-4 border-t border-[#e8f0ec] pt-4 text-center text-xs leading-relaxed text-[var(--td-muted)] [text-wrap:balance]">
           การเข้าสู่ระบบถือว่าคุณรับทราบ{' '}
-          <Link href="/terms" className="font-semibold text-[#1d2b26] underline underline-offset-2">
+          <Link href="/terms" className="font-semibold text-[var(--td-ink)] underline underline-offset-2">
             ข้อกำหนดการใช้บริการ
           </Link>{' '}
           และ{' '}
-          <Link href="/privacy" className="font-semibold text-[#1d2b26] underline underline-offset-2">
+          <Link href="/privacy" className="font-semibold text-[var(--td-ink)] underline underline-offset-2">
             นโยบายความเป็นส่วนตัว
           </Link>{' '}
           ของตอบดี
@@ -230,7 +230,7 @@ export function LoginForm({
 
   return (
     <div className="space-y-4">
-      <div className="flex rounded-full bg-[#e6efeb] p-1">
+      <div className="flex rounded-full bg-[var(--td-tint)] p-1">
         <button
           type="button"
           aria-pressed={authMode === 'login'}
@@ -238,8 +238,8 @@ export function LoginForm({
           onClick={() => selectMode('login')}
           className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
             authMode === 'login'
-              ? 'bg-white text-[#1d2b26] shadow-sm'
-              : 'text-[#4b6359] hover:text-[#1d2b26]'
+              ? 'bg-white text-[var(--td-ink)] shadow-sm'
+              : 'text-[var(--td-muted)] hover:text-[var(--td-ink)]'
           }`}
         >
           เข้าสู่ระบบ
@@ -251,8 +251,8 @@ export function LoginForm({
           onClick={() => selectMode('register')}
           className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
             authMode === 'register'
-              ? 'bg-white text-[#1d2b26] shadow-sm'
-              : 'text-[#4b6359] hover:text-[#1d2b26]'
+              ? 'bg-white text-[var(--td-ink)] shadow-sm'
+              : 'text-[var(--td-muted)] hover:text-[var(--td-ink)]'
           }`}
         >
           สมัครสมาชิก
@@ -261,7 +261,7 @@ export function LoginForm({
 
       {unavailable && (
         <div
-          className="rounded-xl border border-[#d4e3dc] bg-[#f4f8f6] px-3.5 py-2.5 text-sm text-[#394f46]"
+          className="rounded-xl border border-[var(--td-line)] bg-[#f4f8f6] px-3.5 py-2.5 text-sm text-[var(--td-ink)]"
           role="alert"
         >
           ไม่สามารถเชื่อมต่อระบบบัญชีได้ในขณะนี้ กรุณาลองใหม่ภายหลัง
@@ -272,7 +272,7 @@ export function LoginForm({
         <form action={loginFormAction} className="space-y-4">
           <input type="hidden" name="next" value={nextPath} />
 
-          <h1 className="text-[22px] font-bold tracking-tight text-[#1d2b26]">
+          <h1 className="text-[22px] font-bold tracking-tight text-[var(--td-ink)]">
             เข้าสู่ระบบด้วยอีเมล
           </h1>
 
@@ -285,7 +285,7 @@ export function LoginForm({
             </div>
           )}
 
-          <label className="block text-sm font-medium text-[#374151]">
+          <label className="block text-sm font-medium text-[var(--td-ink)]">
             <span className="mb-1.5 block">อีเมลที่ใช้สมัคร</span>
             <input
               type="email"
@@ -296,11 +296,11 @@ export function LoginForm({
               value={emailValue}
               onChange={(e) => setEmailValue(e.target.value)}
               placeholder="name@example.com"
-              className="h-11 w-full rounded-xl border border-[#70847b] bg-white px-3.5 text-sm text-[#1d2b26] focus:border-[#147a63]"
+              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
           </label>
 
-          <label className="block text-sm font-medium text-[#374151]">
+          <label className="block text-sm font-medium text-[var(--td-ink)]">
             <span className="mb-1.5 block">รหัสผ่าน</span>
             <input
               type="password"
@@ -310,7 +310,7 @@ export function LoginForm({
               value={passwordValue}
               onChange={(e) => setPasswordValue(e.target.value)}
               placeholder="กรอกรหัสผ่านของคุณ"
-              className="h-11 w-full rounded-xl border border-[#70847b] bg-white px-3.5 text-sm text-[#1d2b26] focus:border-[#147a63]"
+              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
           </label>
 
@@ -320,8 +320,8 @@ export function LoginForm({
               disabled={pending || unavailable || dobBlocked}
               className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-white transition ${
                 !pending && !unavailable && !dobBlocked
-                  ? 'bg-[#147a63] hover:bg-[#106551]'
-                  : 'cursor-not-allowed bg-[#596b64]'
+                  ? 'bg-[var(--td-emerald)] hover:bg-[var(--td-emerald-hover)]'
+                  : 'cursor-not-allowed bg-[var(--td-muted)]'
               }`}
             >
               {isLoginPending ? 'กำลังตรวจสอบ...' : 'เข้าสู่ระบบ'}
@@ -331,7 +331,7 @@ export function LoginForm({
       ) : (
         <form action={registerFormAction} className="space-y-3.5">
           <input type="hidden" name="next" value={nextPath} />
-          <h1 className="text-[22px] font-bold tracking-tight text-[#1d2b26]">
+          <h1 className="text-[22px] font-bold tracking-tight text-[var(--td-ink)]">
             สร้างบัญชีใหม่
           </h1>
 
@@ -353,7 +353,7 @@ export function LoginForm({
             </div>
           )}
 
-          <label className="block text-sm font-medium text-[#374151]">
+          <label className="block text-sm font-medium text-[var(--td-ink)]">
             <span className="mb-1.5 block">ชื่อที่แสดง (ใช้นามแฝงได้ 2–100 ตัวอักษร)</span>
             <input
               type="text"
@@ -365,11 +365,11 @@ export function LoginForm({
               value={regName}
               onChange={(e) => setRegName(e.target.value)}
               placeholder="เช่น ใบชา"
-              className="h-11 w-full rounded-xl border border-[#70847b] bg-white px-3.5 text-sm text-[#1d2b26] focus:border-[#147a63]"
+              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
           </label>
 
-          <label className="block text-sm font-medium text-[#374151]">
+          <label className="block text-sm font-medium text-[var(--td-ink)]">
             <span className="mb-1.5 block">วัน/เดือน/ปีเกิด (ค.ศ.)</span>
             <input
               type="date"
@@ -379,9 +379,9 @@ export function LoginForm({
               max={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(new Date())}
               value={regBirthDate}
               onChange={(e) => setRegBirthDate(e.target.value)}
-              className="h-11 w-full rounded-xl border border-[#70847b] bg-white px-3.5 text-sm text-[#1d2b26] focus:border-[#147a63]"
+              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
-            <span className="mt-1 block text-xs text-[#4b6359]">
+            <span className="mt-1 block text-xs text-[var(--td-muted)]">
               เปิดรับเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไป และต้องตรงกับข้อมูลบนบัตรประชาชนเมื่อยืนยันตัวตน
             </span>
           </label>
@@ -397,7 +397,7 @@ export function LoginForm({
             </div>
           )}
 
-          <label className="block text-sm font-medium text-[#374151]">
+          <label className="block text-sm font-medium text-[var(--td-ink)]">
             <span className="mb-1.5 block">อีเมล</span>
             <input
               type="email"
@@ -407,11 +407,11 @@ export function LoginForm({
               value={emailValue}
               onChange={(e) => setEmailValue(e.target.value)}
               placeholder="name@example.com"
-              className="h-11 w-full rounded-xl border border-[#70847b] bg-white px-3.5 text-sm text-[#1d2b26] focus:border-[#147a63]"
+              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
           </label>
 
-          <label className="block text-sm font-medium text-[#374151]">
+          <label className="block text-sm font-medium text-[var(--td-ink)]">
             <span className="mb-1.5 block">รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)</span>
             <input
               type="password"
@@ -422,7 +422,7 @@ export function LoginForm({
               value={passwordValue}
               onChange={(e) => setPasswordValue(e.target.value)}
               placeholder="ตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร"
-              className="h-11 w-full rounded-xl border border-[#70847b] bg-white px-3.5 text-sm text-[#1d2b26] focus:border-[#147a63]"
+              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
           </label>
 
@@ -434,8 +434,8 @@ export function LoginForm({
               disabled={pending || unavailable || dobBlocked}
               className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-white transition ${
                 !pending && !unavailable && !dobBlocked
-                  ? 'bg-[#147a63] hover:bg-[#106551]'
-                  : 'cursor-not-allowed bg-[#596b64]'
+                  ? 'bg-[var(--td-emerald)] hover:bg-[var(--td-emerald-hover)]'
+                  : 'cursor-not-allowed bg-[var(--td-muted)]'
               }`}
             >
               {isRegisterPending ? 'กำลังสร้างบัญชี...' : 'สร้างบัญชี'}
@@ -448,7 +448,7 @@ export function LoginForm({
           type="button"
           disabled={pending}
           onClick={showOptions}
-          className="w-full rounded-full bg-[#e6efeb] text-sm font-semibold text-[#1d2b26] hover:bg-[#d4e3dc]"
+          className="w-full rounded-full bg-[var(--td-tint)] text-sm font-semibold text-[var(--td-ink)] hover:bg-[var(--td-line)]"
         >
           เลือกวิธีเข้าสู่ระบบ
         </button>
@@ -459,7 +459,7 @@ export function LoginForm({
 
 function AccountChecks() {
   return (
-    <fieldset className="space-y-2 text-sm text-[#394f46]">
+    <fieldset className="space-y-2 text-sm text-[var(--td-ink)]">
       <legend className="font-semibold">โปรดอ่านและเลือกทั้งสองข้อเพื่อดำเนินการต่อ</legend>
       {[
         ['acceptTerms', 'ฉันยอมรับข้อกำหนดการใช้บริการ', '/terms', 'อ่านข้อกำหนด'],
@@ -467,11 +467,11 @@ function AccountChecks() {
       ].map(([name, label, href, action]) => (
         <div key={name}>
           <label className="flex min-h-9 items-center gap-3">
-            <input type="checkbox" name={name} required className="size-5 shrink-0 accent-[#106551]" />
+            <input type="checkbox" name={name} required className="size-5 shrink-0 accent-[var(--td-emerald-hover)]" />
             {label}
           </label>
           <Link href={href} target="_blank" rel="noopener noreferrer"
-            className="ml-8 inline-block py-1 font-medium text-[#105846] underline">
+            className="ml-8 inline-block py-1 font-medium text-[var(--td-emerald-hover)] underline">
             {action} (เปิดแท็บใหม่)
           </Link>
         </div>

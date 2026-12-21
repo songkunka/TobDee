@@ -1,5 +1,6 @@
 'use client';
 
+import { DeeDee } from '@/components/brand/DeeDee';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
@@ -154,9 +155,7 @@ export function MySurveysClient({ projects }: { projects: MySurveyProjectItem[] 
       {/* Project List or Empty State */}
       {projects.length === 0 ? (
         <div className="ms-empty">
-          <span className="ms-empty-icon" aria-hidden="true">
-            <Icon name="projects" size={28} />
-          </span>
+          <DeeDee pose="survey" placement="empty" />
           <h2>เริ่มสร้างแบบสอบถามแรกของคุณ</h2>
           <p>
             สร้างคำถาม กำหนดกลุ่มเป้าหมายและค่าตอบแทน เพื่อเริ่มเก็บข้อมูลคุณภาพได้ทันที
@@ -167,9 +166,7 @@ export function MySurveysClient({ projects }: { projects: MySurveyProjectItem[] 
         </div>
       ) : filtered.length === 0 ? (
         <div className="ms-empty">
-          <span className="ms-empty-icon" aria-hidden="true">
-            <Icon name="search" size={26} />
-          </span>
+          <DeeDee pose="search" placement="empty" />
           <h2>ไม่พบแบบสอบถามที่ตรงกับเงื่อนไข</h2>
           <p>ลองเปลี่ยนตัวกรองสถานะหรือคำค้นหาใหม่อีกครั้ง</p>
           <button

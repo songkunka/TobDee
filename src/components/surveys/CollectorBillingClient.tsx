@@ -154,7 +154,7 @@ export function CollectorBillingClient({
                           {p.requiredSatang > 0 ? formatBaht(p.requiredSatang) : '–'}
                         </div>
                         {shortfall > 0 && p.status !== 'PUBLISHED' && (
-                          <div className="cp-hint" style={{ color: '#4846ab' }}>
+                          <div className="cp-hint" style={{ color: 'var(--td-emerald)' }}>
                             ยังขาด {formatBaht(shortfall)}
                           </div>
                         )}

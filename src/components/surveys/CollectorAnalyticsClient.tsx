@@ -1,5 +1,6 @@
 'use client';
 
+import { DeeDee } from '@/components/brand/DeeDee';
 import Link from 'next/link';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import {
@@ -117,9 +118,7 @@ export function CollectorAnalyticsClient({
 
         {projects.length === 0 ? (
           <div className="cp-empty">
-            <span className="cp-empty-icon" aria-hidden="true">
-              <Icon name="analytics" size={26} />
-            </span>
+            <DeeDee pose="sit" placement="empty" />
             <h3>ยังไม่มีข้อมูลสถิติ</h3>
             <p>เมื่อคุณสร้างแบบสอบถามและเริ่มเปิดรับคำตอบ ข้อมูลสถิติและความคืบหน้าจะแสดงที่นี่</p>
             <Link href="/my-surveys/create" className="cp-btn-primary">

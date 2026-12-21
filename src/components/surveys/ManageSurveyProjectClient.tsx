@@ -1,5 +1,6 @@
 'use client';
 
+import { DeeDee } from '@/components/brand/DeeDee';
 import Link from 'next/link';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import { ProjectSectionHeader } from './ProjectSectionHeader';
@@ -278,7 +279,7 @@ export function ManageSurveyProjectClient({
               </div>
             </div>
             {Object.keys(analytics.qualityFlagCounts).length === 0 ? (
-              <p className="cp-hint">ไม่พบรายการแจ้งเตือนคุณภาพข้อมูล</p>
+              <p className="cp-hint">ไม่พบรายการแจ้งเตือนคุณภาพข้อมูล<DeeDee pose="sleep" placement="inline" /></p>
             ) : (
               <div className="space-y-3">
                 {Object.entries(analytics.qualityFlagCounts).map(([code, count]) => (

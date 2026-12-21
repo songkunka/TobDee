@@ -742,7 +742,7 @@ function FormBuilderCore({
                     {version && <span>· ฉบับที่ {version.version_number}</span>}
                   </div>
                   {locked && (
-                    <span style={{ color: '#4846ab', fontWeight: 600 }}>
+                    <span style={{ color: 'var(--td-emerald)', fontWeight: 600 }}>
                       ฉบับนี้ถูกล็อกแล้ว บันทึกเพื่อสร้างร่างรุ่นใหม่
                     </span>
                   )}

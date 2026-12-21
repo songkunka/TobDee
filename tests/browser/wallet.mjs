@@ -3,6 +3,7 @@ import { chromium, expect } from '@playwright/test';
 
 const bundle = await build({
   stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
+    import './src/components/brand/palette.css';
     import {createRoot} from 'react-dom/client';
     import {WalletClient} from './src/components/wallet/WalletClient';
     createRoot(document.querySelector('main')).render(
@@ -31,6 +32,8 @@ try {
       return route.abort();
     });
     await page.goto('http://localhost/wallet');
+    await expect(page.locator('.wallet-balance')).toHaveCSS('background-color', 'rgb(23, 36, 58)');
+    await expect(page.locator('.wallet-history [aria-pressed="true"]')).toHaveCSS('background-color', 'rgb(20, 122, 99)');
     const dialog = page.getByRole('dialog');
     const button = (name) => dialog.getByRole('button', {name, exact:true});
     const withdraw = page.locator('.wallet-balance button');

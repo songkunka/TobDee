@@ -1,15 +1,24 @@
-import { TobDeeMark, TobDeeWordmark } from '@/components/selling-replica/components/Icons';
+import Image from 'next/image';
 
 interface BrandLogoProps {
-  variant?: 'lockup' | 'symbol' | 'mark';
+  variant?: 'lockup' | 'symbol' | 'stacked';
+  inverted?: boolean;
   className?: string;
 }
 
-export function BrandLogo({ variant = 'lockup', className = '' }: BrandLogoProps) {
-  if (variant === 'lockup') return <TobDeeWordmark className={className} />;
+export function BrandLogo({ variant = 'lockup', inverted = false, className }: BrandLogoProps) {
+  const symbol = variant === 'symbol';
+  const stacked = variant === 'stacked';
+  const asset = symbol ? 'symbol' : stacked ? 'stacked' : inverted ? 'reverse' : 'primary';
+
   return (
-    <span role="img" aria-label="ตอบดี">
-      <TobDeeMark className={className} />
-    </span>
+    <Image
+      src={`/brand/td-${asset}.svg`}
+      alt="ตอบดี (TobDee)"
+      width={symbol ? 40 : stacked ? 135 : 126}
+      height={symbol ? 40 : stacked ? 99 : 36}
+      className={className ?? 'select-none'}
+      unoptimized
+    />
   );
 }

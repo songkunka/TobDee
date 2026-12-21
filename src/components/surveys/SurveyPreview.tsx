@@ -36,7 +36,7 @@ export function SurveyPreview({
   return (
     <div className="td-form space-y-5">
       <div className="gf-header-card">
-        <span style={{ fontSize: 12.5, fontWeight: 700, color: '#4846ab' }}>
+        <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--td-emerald)' }}>
           มุมมองผู้ตอบแบบสอบถาม
         </span>
         <h2 style={{ fontSize: '1.45rem', margin: 0 }}>{title || 'แบบสอบถาม'}</h2>
@@ -49,8 +49,8 @@ export function SurveyPreview({
             marginTop: 6,
             padding: '12px 14px',
             borderRadius: 12,
-            background: '#f7f8fd',
-            border: '1px solid #e4e7f5',
+            background: 'var(--td-canvas)',
+            border: '1px solid var(--td-line)',
           }}
         >
           <h3 style={{ fontSize: 13.5, margin: '0 0 4px' }}>ข้อความขอความยินยอม</h3>

@@ -1,0 +1,76 @@
+.art {
+  pointer-events: none;
+  user-select: none;
+  flex: none;
+  object-fit: contain;
+  aspect-ratio: 1;
+  height: auto;
+  display: block;
+}
+
+.art.faq, .art.auth, .art.footer, .art.intro {
+  position: absolute;
+}
+
+.faq { width: 112px; top: 4rem; left: 0; }
+@media (max-width: 60rem) {
+  .faq { width: 50px; top: 50%; right: 0; left: auto; transform: translateY(-50%); }
+}
+@media (max-width: 22rem) {
+  .art.faq { display: none; }
+}
+
+.auth {
+  width: clamp(50px, 16vw, 86px);
+  right: 5%;
+  bottom: calc(100% - 3px);
+}
+@media (max-width: 20rem) {
+  .art.auth { display: none; }
+}
+section:has([role='alert']) > .art.auth { display: none; }
+
+.footer { width: 54px; right: 0; bottom: 12px; }
+@media (max-width: 82rem) {
+  .art.footer { display: none; }
+}
+
+.intro { width: 56px; right: 0; bottom: -8px; }
+@media (max-width: 30rem) {
+  .art.intro { display: none; }
+}
+
+.art.prompt, .art.inline {
+  display: inline-block;
+  vertical-align: middle;
+  margin: -10px 0 -10px 10px;
+  width: 42px;
+}
+.art.inline { width: 32px; margin-block: -5px; }
+@media (max-width: 40rem) {
+  .art.prompt { display: none; }
+}
+
+.empty, .history, .surveyList, .lost { margin-inline: auto; }
+.empty { width: 68px; }
+.history { width: 146px; margin-bottom: 16px; }
+.surveyList { width: 68px; margin-bottom: 6px; }
+.art.submitted { display: inline-block; width: 56px; vertical-align: middle; margin-right: 10px; }
+.loading { width: 56px; }
+.lost { width: clamp(120px, 35vw, 172px); }
+@media (max-width: 40rem) {
+  .art.submitted { display: block; margin: 0 auto 8px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .submitted { animation: celebrate 320ms ease-out; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .empty[data-deedee='survey'] { transition: transform .18s ease; }
+  :global(.ms-empty):has(a:is(:hover, :focus-visible)) > .empty { transform: rotate(-3deg); }
+}
+@keyframes celebrate {
+  0% { transform: scale(.92); }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}

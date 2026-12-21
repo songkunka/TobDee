@@ -1,5 +1,6 @@
 'use client';
 
+import { DeeDee } from '@/components/brand/DeeDee';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import {
@@ -105,7 +106,7 @@ export function ProjectResponsesClient({
   );
 
   return (
-    <div className="cp-view">
+    <div className="cp-view cp-responses">
       <ProjectSectionHeader project={project} active="responses" />
 
       <section className="cp-card">
@@ -152,9 +153,11 @@ export function ProjectResponsesClient({
 
         {responses.length === 0 ? (
           <div className="cp-empty">
-            <span className="cp-empty-icon" aria-hidden="true">
-              <Icon name="responses" size={26} />
-            </span>
+            {project.status === 'PUBLISHED' ? <DeeDee pose="rest" placement="empty" /> : (
+              <span className="cp-empty-icon" aria-hidden="true">
+                <Icon name="responses" size={26} />
+              </span>
+            )}
             <h3>ยังไม่มีคำตอบที่ส่งเข้ามา</h3>
             <p>
               เมื่อโครงการเผยแพร่และมีผู้เข้าร่วมตอบแบบสอบถาม รายการคำตอบแบบนามแฝงจะแสดงที่นี่ทันที
@@ -162,6 +165,7 @@ export function ProjectResponsesClient({
           </div>
         ) : filtered.length === 0 ? (
           <div className="cp-empty">
+            <DeeDee pose="search" placement="empty" />
             <h3>ไม่พบคำตอบที่ตรงกับตัวกรอง</h3>
             <p>ลองเลือกแสดงคำตอบทั้งหมดหรือล้างคำค้นหา</p>
           </div>

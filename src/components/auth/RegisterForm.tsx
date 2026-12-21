@@ -29,7 +29,7 @@ export function RegisterForm() {
         </div>
       )}
 
-      <label className="block text-xs font-semibold text-[#374151]">
+      <label className="block text-xs font-semibold text-[var(--td-ink)]">
         <span className="mb-1.5 block pl-2">ชื่อที่ใช้แสดง</span>
         <input
           type="text"
@@ -42,7 +42,7 @@ export function RegisterForm() {
         />
       </label>
 
-      <label className="block text-xs font-semibold text-[#374151]">
+      <label className="block text-xs font-semibold text-[var(--td-ink)]">
         <span className="mb-1.5 block pl-2">อีเมล</span>
         <input
           type="email"
@@ -54,7 +54,7 @@ export function RegisterForm() {
         />
       </label>
 
-      <label className="block text-xs font-semibold text-[#374151]">
+      <label className="block text-xs font-semibold text-[var(--td-ink)]">
         <span className="mb-1.5 block pl-2">รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)</span>
         <input
           type="password"
@@ -67,33 +67,33 @@ export function RegisterForm() {
         />
       </label>
 
-      <div className="space-y-2.5 rounded-2xl border border-[#e5e7eb] bg-[#f7f7f7] p-4 text-xs">
-        <label className="flex items-start gap-2.5 text-[#111827]">
+      <div className="space-y-2.5 rounded-2xl border border-[var(--td-line)] bg-[var(--td-canvas)] p-4 text-xs">
+        <label className="flex items-start gap-2.5 text-[var(--td-ink)]">
           <input
             type="checkbox"
             name="acceptTerms"
             required
-            className="mt-0.5 h-4 w-4 accent-[#111827]"
+            className="mt-0.5 h-4 w-4 accent-[var(--td-emerald)]"
           />
           <span>
             ฉันยอมรับ{' '}
-            <Link href="/terms" className="font-semibold text-[#111827] underline">
+            <Link href="/terms" className="font-semibold text-[var(--td-ink)] underline">
               ข้อกำหนดการใช้งาน
             </Link>{' '}
             <span className="text-[var(--status-error-text)]">*</span>
           </span>
         </label>
 
-        <label className="flex items-start gap-2.5 text-[#111827]">
+        <label className="flex items-start gap-2.5 text-[var(--td-ink)]">
           <input
             type="checkbox"
             name="acknowledgePrivacy"
             required
-            className="mt-0.5 h-4 w-4 accent-[#111827]"
+            className="mt-0.5 h-4 w-4 accent-[var(--td-emerald)]"
           />
           <span>
             ฉันรับทราบ{' '}
-            <Link href="/privacy" className="font-semibold text-[#111827] underline">
+            <Link href="/privacy" className="font-semibold text-[var(--td-ink)] underline">
               ประกาศความเป็นส่วนตัว
             </Link>{' '}
             <span className="text-[var(--status-error-text)]">*</span>
@@ -107,9 +107,9 @@ export function RegisterForm() {
         {isPending ? 'กำลังสร้างบัญชี...' : 'สร้างบัญชีและดำเนินการต่อ'}
       </button>
 
-      <div className="pt-2 text-center text-xs text-[#6b7280]">
+      <div className="pt-2 text-center text-xs text-[var(--td-muted)]">
         มีบัญชีอยู่แล้ว?{' '}
-        <Link href="/login" className="font-semibold text-[#111827] underline">
+        <Link href="/login" className="font-semibold text-[var(--td-ink)] underline">
           เข้าสู่ระบบ
         </Link>
       </div>

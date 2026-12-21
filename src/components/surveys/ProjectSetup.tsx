@@ -1,5 +1,6 @@
 'use client';
 
+import { DeeDee } from '@/components/brand/DeeDee';
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api/client';
 import { GENDER_OPTIONS, PROVINCE_OPTIONS } from '@/modules/profiles/options';
@@ -36,6 +37,8 @@ const docStatus: Record<string, string> = {
   EXPIRED: 'หมดอายุ',
   REJECTED: 'ไม่ผ่าน',
 };
+
+const publishedMessage = 'เผยแพร่โครงการแล้ว';
 
 const money = (n: number) =>
   (n / 100).toLocaleString('th-TH', {
@@ -113,6 +116,9 @@ export function ProjectSetup({ projectId }: { projectId: string }) {
           className={message ? 'cp-notice cp-notice-success' : 'cp-notice'}
         >
           {busy || (!data && !error) ? 'กำลังตรวจสอบสถานะล่าสุด…' : message}
+          {!busy && !error && message === publishedMessage && data?.versionPublished && (
+            <DeeDee pose="news" placement="inline" />
+          )}
         </div>
       )}
 
@@ -374,7 +380,7 @@ function Settings({
           </strong>
           {cost ? (
             <>
-              <p style={{ margin: 0, fontSize: 13.5, color: '#4b556b' }}>
+              <p style={{ margin: 0, fontSize: 13.5, color: 'var(--td-muted)' }}>
                 รางวัล {money(cost.respondentRewardSatang)} + ค่าบริการ {d.bps / 100}% (
                 {money(cost.platformFeeSatang)}) ต่อคน
               </p>
@@ -619,7 +625,7 @@ function Settings({
                 onClick={() =>
                   run(
                     () => post('publish', { ...snapshot, action: 'publish' }),
-                    'เผยแพร่โครงการแล้ว',
+                    publishedMessage,
                   )
                 }
               >
