@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { areaOf, homes, sharedPath, workPath, type Area } from '@/lib/workspace';
+import { activeProjectIdOf, areaOf, homes, sharedPath, workPath, type Area } from '@/lib/workspace';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { logoutAction } from '@/features/auth/actions';
 import { TobDeeWordmark } from '@/components/selling-replica/components/Icons';
@@ -31,8 +31,10 @@ const menus: Record<Area, NavItem[]> = {
     { key: 'history', label: 'ประวัติการตอบ', short: 'ประวัติ', href: '/history' },
   ],
   collect: [
-    { key: 'projects', label: 'โครงการของฉัน', short: 'โครงการ', href: '/my-surveys' },
-    { key: 'create', label: 'สร้างโครงการ', href: '/my-surveys/create' },
+    { key: 'projects', label: 'แบบสอบถามของฉัน', short: 'แบบสอบถาม', href: '/my-surveys' },
+    { key: 'create', label: 'สร้างแบบสอบถาม', short: 'สร้างใหม่', href: '/my-surveys/create' },
+    { key: 'analytics', label: 'ผลลัพธ์และสถิติ', short: 'สถิติ', href: '/my-surveys/analytics' },
+    { key: 'wallet', label: 'งบประมาณ', short: 'งบประมาณ', href: '/my-surveys/billing' },
   ],
 };
 const rewards: NavItem = { key: 'wallet', label: 'กระเป๋าเงิน', href: '/wallet' };
@@ -41,6 +43,16 @@ const account: NavItem[] = [
   { key: 'privacy', label: 'ความเป็นส่วนตัว', href: '/privacy-settings' },
   { key: 'kyc', label: 'สถานะยืนยันตัวตน', href: '/kyc' },
 ];
+
+function projectSubMenu(projectId: string): NavItem[] {
+  const base = `/my-surveys/${encodeURIComponent(projectId)}`;
+  return [
+    { key: 'overview', label: 'ภาพรวม', short: 'ภาพรวม', href: base },
+    { key: 'create', label: 'ออกแบบคำถาม', short: 'คำถาม', href: `${base}/edit` },
+    { key: 'responses', label: 'คำตอบที่ได้รับ', short: 'คำตอบ', href: `${base}/responses` },
+    { key: 'settings', label: 'ตั้งค่าและเผยแพร่', short: 'ตั้งค่า', href: `${base}/settings` },
+  ];
+}
 
 // Only this tab writes these keys, on navigation. The URL always wins over storage.
 const subscribe = () => () => {};
@@ -67,7 +79,22 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
   const area = areaOf(task) ?? 'answer';
   const otherPage = useOtherPage(userId, area, task);
   const answering = area === 'answer';
-  const compactHeader = answering && menus.answer.concat(rewards).some(item => item.href === pathname);
+  const activeProjectId = !answering ? activeProjectIdOf(pathname) : null;
+  const projectNav = activeProjectId ? projectSubMenu(activeProjectId) : [];
+
+  const compactHeader = answering
+    ? menus.answer.concat(rewards).some(item => item.href === pathname)
+    : menus.collect.some(item => item.href === pathname) && pathname !== '/my-surveys/create';
+
+  const headerTitle =
+    pathname === '/surveys' ? 'แบบสอบถาม'
+      : pathname === '/history' ? 'ประวัติการตอบ'
+        : pathname === '/wallet' ? rewards.label
+          : pathname === '/my-surveys' ? 'แบบสอบถามของฉัน'
+            : pathname === '/my-surveys/analytics' ? 'ผลลัพธ์และสถิติ'
+              : pathname === '/my-surveys/billing' ? 'งบประมาณ'
+                : 'ภาพรวมของฉัน';
+
   const profile = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     function closeOutside(event: Event) {
@@ -81,13 +108,14 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
       document.removeEventListener('focusin', closeOutside);
     };
   }, []);
+
   const itemLink = ({ key, label, href, short }: NavItem) => {
-    const project = key === 'projects' && pathname.startsWith('/my-surveys/') && pathname !== '/my-surveys/create';
+    const projectParent = key === 'projects' && Boolean(activeProjectId);
     const target = sharedPath(href, task);
     return (
-      <Link key={key} href={target}
+      <Link key={href} href={target}
         prefetch={target.includes('?') ? false : undefined}
-        aria-current={pathname === href ? 'page' : project ? 'location' : undefined}>
+        aria-current={pathname === href ? 'page' : projectParent ? 'location' : undefined}>
         <Icon name={key} />
         {short ? <><span className="td-wide">{label}</span><span className="td-small">{short}</span></> : label}
       </Link>
@@ -106,28 +134,52 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
   );
   const secondary = <>{answering && itemLink(rewards)}{accountLinks}</>;
 
+  const returnLabel =
+    pathname !== task
+      ? task === '/my-surveys/create'
+        ? 'กลับไปสร้างแบบสอบถาม'
+        : task === '/my-surveys/analytics'
+          ? 'กลับไปผลลัพธ์และสถิติ'
+          : task === '/my-surveys/billing'
+            ? 'กลับไปงบประมาณ'
+            : task.endsWith('/edit')
+              ? 'กลับไปแก้ไขแบบสอบถาม'
+              : task.endsWith('/responses')
+                ? 'กลับไปคำตอบที่ได้รับ'
+                : task.endsWith('/settings')
+                  ? 'กลับไปตั้งค่าและเผยแพร่'
+                  : task.startsWith('/my-surveys/')
+                    ? 'กลับไปที่แบบสอบถาม'
+                    : 'กลับไป' +
+                      [...menus[area], rewards].find((item) => item.href === task)?.label
+      : null;
+
   return (
-    <div className={answering ? 'td-work td-respondent' : 'td-work'}>
+    <div className="td-work td-respondent">
       <a className="td-skip" href="#workspace">ข้ามไปเนื้อหาหลัก</a>
-      <header className="td-bar">
+      <header className="td-bar" data-compact={compactHeader ? 'true' : 'false'}>
         <div className="td-width">
           <Link className="td-header-brand" href={homes[area]}><TobDeeWordmark /><span className="sr-only">หน้าแรก</span></Link>
-          {compactHeader && <h1>{pathname === '/surveys' ? 'แบบสอบถาม' :
-            pathname === '/history' ? 'ประวัติการตอบ' : pathname === '/wallet' ? rewards.label : 'ภาพรวมของฉัน'}</h1>}
+          {compactHeader ? (
+            <h1>{headerTitle}</h1>
+          ) : returnLabel ? (
+            <Link className="td-back-link" href={task}>
+              ← {returnLabel}
+            </Link>
+          ) : null}
           <div className="td-account">
-            {!answering && <span className="td-wide truncate">{displayName}</span>}
             <nav className="td-switch" aria-label="สลับพื้นที่">
-              <Link href={answering ? task : otherPage} aria-current={answering ? 'true' : undefined}>{answering ? 'ผู้ตอบ' : 'ตอบ'}</Link>
-              <Link href={answering ? otherPage : task} aria-current={!answering ? 'true' : undefined}>{answering ? 'ผู้เก็บข้อมูล' : 'เก็บข้อมูล'}</Link>
+              <Link href={answering ? task : otherPage} aria-current={answering ? 'true' : undefined}>ผู้ตอบ</Link>
+              <Link href={answering ? otherPage : task} aria-current={!answering ? 'true' : undefined}>ผู้เก็บข้อมูล</Link>
             </nav>
           </div>
         </div>
       </header>
-      <div className="td-width td-layout">
+      <div className="td-width td-layout" data-compact={compactHeader ? 'true' : 'false'}>
         <nav className="td-nav" data-area={area} aria-label={answering ? 'เมนูตอบ' : 'เมนูเก็บข้อมูล'}>
-          {answering && <Link className="td-rail-brand" href="/dashboard">
+          <Link className="td-rail-brand" href={homes[area]}>
             <span aria-hidden="true" />TobDee
-          </Link>}
+          </Link>
           {menus[area].map(itemLink)}
           {answering ? <div className="td-wide td-rail-rest">
             {itemLink(rewards)}
@@ -145,27 +197,58 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
               </summary>
               {accountLinks}
             </details>
-          </div> : <div className="td-wide">{secondary}</div>}
-          <details key={pathname + task} className="td-small"
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && event.currentTarget.open) {
-                event.currentTarget.open = false;
-                event.currentTarget.querySelector('summary')?.focus();
-              }
-            }}
-          >
-            <summary><Icon name="more" />{answering ? 'เพิ่มเติม' : 'บัญชี'}</summary>
-            <div className="td-more">{secondary}</div>
-          </details>
+          </div> : (
+            <div className="td-wide td-rail-rest">
+              {projectNav.length > 0 && (
+                <div className="td-nav-section" role="group" aria-label="จัดการแบบสอบถามนี้">
+                  <p className="td-nav-section-title">จัดการแบบสอบถามนี้</p>
+                  {projectNav.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={pathname === item.href ? 'page' : undefined}
+                    >
+                      <Icon name={item.key} size={19} />
+                      <span>{item.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              {isBackOffice && (
+                <div className="td-nav-footer">
+                  <Link href="/admin"><Icon name="privacy" />ผู้ดูแลระบบ</Link>
+                </div>
+              )}
+            </div>
+          )}
+          {answering && (
+            <details key={pathname + task} className="td-small"
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && event.currentTarget.open) {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector('summary')?.focus();
+                }
+              }}
+            >
+              <summary><Icon name="more" />เพิ่มเติม</summary>
+              <div className="td-more">{secondary}</div>
+            </details>
+          )}
         </nav>
         <main id="workspace" tabIndex={-1} className="min-w-0">
-          {pathname !== task && (
-            <Link className="td-link" href={task}>
-              ← {task === '/my-surveys/create' ? 'กลับไปสร้างโครงการ'
-                : task.endsWith('/edit') ? 'กลับไปแก้ไขแบบสอบถาม'
-                : task.startsWith('/my-surveys/') ? 'กลับไปที่โครงการ'
-                : 'กลับไป' + [...menus[area], rewards].find(item => item.href === task)?.label}
-            </Link>
+          {projectNav.length > 0 && (
+            <nav className="td-project-mobile-nav" aria-label="เมนูภายในโครงการ">
+              {projectNav.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={pathname === item.href ? 'page' : undefined}
+                >
+                  <Icon name={item.key} size={16} />
+                  <span>{item.short ?? item.label}</span>
+                </Link>
+              ))}
+            </nav>
           )}
           {children}
         </main>

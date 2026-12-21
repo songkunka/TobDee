@@ -20,6 +20,16 @@ const paths = {
   create: 'M13 5H4v15h15v-9M10 14l1-4 8-8 3 3-8 8Z',
   history: 'M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v6l4 2',
   arrow: 'M4 12h16m-6-6 6 6-6 6',
+  analytics: 'M4 20h16M7 16v-5m5 5V7m5 9v-8',
+  responses: 'M4 5h16v14H4zM4 13h4l2 2h4l2-2h4',
+  settings: 'M4 7h16M4 17h16M9 4v6M15 14v6',
+  overview: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  duplicate: 'M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
+  section: 'M4 5h16v5H4zM4 14h16v5H4z',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  download: 'M12 4v12m0 0-4-4m4 4 4-4M4 20h16',
+  trash: 'M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  plus: 'M12 5v14M5 12h14',
 };
 
 export type IconName = keyof typeof paths;

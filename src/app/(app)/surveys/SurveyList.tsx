@@ -32,7 +32,7 @@ function localTime(value: string) {
   return new Date(value).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' });
 }
 
-export function SurveyList({ items }: { items: Survey[] }) {
+export function SurveyList({ items, profileComplete = true }: { items: Survey[]; profileComplete?: boolean }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [order, setOrder] = useState('latest');
@@ -72,7 +72,7 @@ export function SurveyList({ items }: { items: Survey[] }) {
           ? 'ไม่พบแบบสอบถาม ลองเปลี่ยนคำค้นหรือหมวดหมู่'
           : 'ยังไม่มีแบบสอบถามที่เปิดรับในขณะนี้'}</p>}
         {/* Keep drafts mounted when filtering or sorting. */}
-        {rows.map(item => <SurveyRow key={item.id} item={item} hidden={!matches(item)} />)}
+        {rows.map(item => <SurveyRow key={item.id} item={item} hidden={!matches(item)} profileComplete={profileComplete} />)}
       </div>
     </div>
   );
@@ -94,7 +94,15 @@ function SurveyInfo({ item, compact = false }: { item: Survey; compact?: boolean
   </span>;
 }
 
-const SurveyRow = memo(function SurveyRow({ item, hidden }: { item: Survey; hidden: boolean }) {
+const SurveyRow = memo(function SurveyRow({
+  item,
+  hidden,
+  profileComplete,
+}: {
+  item: Survey;
+  hidden: boolean;
+  profileComplete: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [attempt, setAttempt] = useState<Attempt>();
   const [expanded, setExpanded] = useState(false);
@@ -103,7 +111,7 @@ const SurveyRow = memo(function SurveyRow({ item, hidden }: { item: Survey; hidd
 
   async function selectSurvey() {
     if (checking || item.own) return;
-    if (!item.trial) return dialog.current?.showModal();
+    if (!profileComplete || !item.trial) return dialog.current?.showModal();
     if (attempt) return setExpanded(!expanded);
     setChecking(true);
     setFailed(false);
@@ -135,10 +143,24 @@ const SurveyRow = memo(function SurveyRow({ item, hidden }: { item: Survey; hidd
       <dialog ref={dialog} className="survey-kyc" aria-labelledby={'kyc-' + item.id} aria-describedby={'reason-' + item.id}>
         <button type="button" className="survey-close" aria-label="ปิด" onClick={() => dialog.current?.close()}>×</button>
         <span className="survey-icon"><Icon name="privacy" size={27} /></span>
-        <h2 id={'kyc-' + item.id}>ยืนยันตัวตนเพื่อเริ่มตอบ</h2>
-        <p id={'reason-' + item.id}>กรุณายืนยันตัวตนก่อนตอบแบบสอบถามนี้ เพื่อให้ผู้เข้าร่วมแต่ละคนตอบได้เพียงครั้งเดียว</p>
+        <h2 id={'kyc-' + item.id}>กรุณายืนยันตัวตนให้ครบก่อนเริ่มตอบ</h2>
+        <p id={'reason-' + item.id}>
+          คุณยังดำเนินการไม่ครบทั้ง 2 ขั้นตอน กรุณาตั้งค่าโปรไฟล์และยืนยันตัวตนด้วยบัตรประชาชนให้ครบก่อนเริ่มทำแบบสอบถาม
+        </p>
+        <ul className="survey-req-list">
+          <li data-done={profileComplete}>
+            <span aria-hidden="true">{profileComplete ? '✓' : '1'}</span>
+            <span>ตั้งค่าโปรไฟล์ ({profileComplete ? 'เสร็จแล้ว' : 'ยังไม่ครบ'})</span>
+          </li>
+          <li data-done={false}>
+            <span aria-hidden="true">2</span>
+            <span>ยืนยันตัวตนด้วยบัตรประชาชน (ยังไม่ยืนยัน)</span>
+          </li>
+        </ul>
         <SurveyInfo item={item} compact />
-        <Link className="survey-action" href="/kyc?from=/surveys" prefetch={false}>ยืนยันตัวตน <Icon name="arrow" size={18} /></Link>
+        <Link className="survey-action" href="/kyc?from=/surveys" prefetch={false}>
+          ไปหน้ายืนยันตัวตน <Icon name="arrow" size={18} />
+        </Link>
       </dialog>
       {attempt && item.trial && <div hidden={!expanded} className="pb-5">
         <p className="whitespace-pre-line">{item.description}</p>

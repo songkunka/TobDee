@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { evaluateBirthDateEligibility } from '@/modules/profiles/completion';
 
 export const BACK_OFFICE_ROLES = [
   'admin',
@@ -19,6 +20,25 @@ export const registerSchema = z.object({
     .trim()
     .min(2, 'กรุณากรอกชื่ออย่างน้อย 2 ตัวอักษร')
     .max(100, 'ชื่อต้องไม่เกิน 100 ตัวอักษร'),
+  birthDate: z
+    .string()
+    .trim()
+    .superRefine((value, ctx) => {
+      const check = evaluateBirthDateEligibility(value);
+      if (!check.valid) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'กรุณาระบุวัน/เดือน/ปีเกิด (ค.ศ.) ให้ถูกต้อง',
+        });
+        return;
+      }
+      if (!check.eligible) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'ขออภัย เว็บไซต์นี้เปิดให้บริการเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไปเท่านั้น',
+        });
+      }
+    }),
   email: z.string().trim().email('รูปแบบอีเมลไม่ถูกต้อง'),
   password: z.string().min(8, 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'),
   acceptTerms: z.literal(true, {

@@ -22,14 +22,21 @@ export default async function ManageSurveyProjectPage({
   const supabase = await createSupabaseServerClient();
   const adminClient = createSupabaseAdminClient();
 
-  const { data: projectRow } = await supabase
-    .from('research_projects')
-    .select(
-      'id, title, description, objective, category, researcher_type, institution_name, advisor_name, status, risk_level, requires_ethics_approval',
-    )
-    .eq('id', projectId)
-    .eq('owner_id', ctx.userId)
-    .maybeSingle();
+  const [{ data: projectRow }, { data: wallet }] = await Promise.all([
+    supabase
+      .from('research_projects')
+      .select(
+        'id, title, description, objective, category, researcher_type, institution_name, advisor_name, status, risk_level, requires_ethics_approval',
+      )
+      .eq('id', projectId)
+      .eq('owner_id', ctx.userId)
+      .maybeSingle(),
+    supabase
+      .from('project_wallets')
+      .select('available_satang, reserved_satang')
+      .eq('project_id', projectId)
+      .maybeSingle(),
+  ]);
 
   if (!projectRow) {
     return (
@@ -43,20 +50,64 @@ export default async function ManageSurveyProjectPage({
 
   const initialProject = projectRow as ProjectDetail;
 
-  const {data:survey} = adminClient ? await adminClient.from('surveys').select('id').eq('project_id',projectId).maybeSingle() : {data:null};
-  let initialAnalytics: AnalyticsData | null = null;
+  const { data: survey } = adminClient
+    ? await adminClient
+        .from('surveys')
+        .select('id')
+        .eq('project_id', projectId)
+        .maybeSingle()
+    : { data: null };
+
+  let questionCount = 0;
+  if (survey) {
+    const { data: latestVersion } = await supabase
+      .from('survey_versions')
+      .select('survey_sections(questions(id))')
+      .eq('survey_id', survey.id)
+      .order('version_number', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const sections =
+      (latestVersion?.survey_sections as Array<{
+        questions?: Array<{ id: string }>;
+      }> | null) ?? [];
+    questionCount = sections.reduce(
+      (sum, s) => sum + (s.questions?.length ?? 0),
+      0,
+    );
+  }
+
+  let initialAnalytics: AnalyticsData | null = {
+    totalResponses: 0,
+    averageDurationSeconds: 0,
+    statusCounts: {},
+    qualityFlagCounts: {},
+    questionCount,
+    quotaTarget: 0,
+    quotaFilled: 0,
+    availableSatang: Number(wallet?.available_satang ?? 0),
+    reservedSatang: Number(wallet?.reserved_satang ?? 0),
+  };
 
   if (survey && adminClient) {
-    const [{ data: responses }, { data: flags }] = await Promise.all([
-      adminClient
-        .from('survey_responses')
-        .select('id, status, duration_seconds')
-        .eq('survey_id', survey.id),
-      adminClient
-        .from('quality_flags')
-        .select('reason_code, survey_responses!inner(survey_id)')
-        .eq('survey_responses.survey_id', survey.id),
-    ]);
+    const [{ data: responses }, { data: flags }, { data: quotas }] =
+      await Promise.all([
+        adminClient
+          .from('survey_responses')
+          .select('id, status, duration_seconds')
+          .eq('survey_id', survey.id)
+          .not('submitted_at', 'is', null)
+          .neq('status', 'WITHDRAWN'),
+        adminClient
+          .from('quality_flags')
+          .select('reason_code, survey_responses!inner(survey_id)')
+          .eq('survey_responses.survey_id', survey.id),
+        adminClient
+          .from('quotas')
+          .select('target_count, completed_count')
+          .eq('survey_id', survey.id),
+      ]);
 
     const statusCounts: Record<string, number> = {};
     let durationSum = 0;
@@ -77,12 +128,23 @@ export default async function ManageSurveyProjectPage({
       qualityFlagCounts[code] = (qualityFlagCounts[code] ?? 0) + 1;
     }
 
-    if (responses && flags) initialAnalytics = {
+    initialAnalytics = {
       totalResponses: (responses ?? []).length,
       averageDurationSeconds:
         durationCount > 0 ? Math.round(durationSum / durationCount) : 0,
       statusCounts,
       qualityFlagCounts,
+      questionCount,
+      quotaTarget: (quotas ?? []).reduce(
+        (acc, q) => acc + Number(q.target_count ?? 0),
+        0,
+      ),
+      quotaFilled: (quotas ?? []).reduce(
+        (acc, q) => acc + Number(q.completed_count ?? 0),
+        0,
+      ),
+      availableSatang: Number(wallet?.available_satang ?? 0),
+      reservedSatang: Number(wallet?.reserved_satang ?? 0),
     };
   }
 

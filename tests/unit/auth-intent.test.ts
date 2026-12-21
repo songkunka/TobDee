@@ -29,9 +29,10 @@ vi.mock('next/navigation', () => ({
   redirect: (path: string) => { throw new Error('redirect ' + path); },
 }));
 
-function form(next: string) {
+function form(next: string, birthDate = '2000-05-15') {
   const data = new FormData();
   data.set('displayName', 'Test');
+  data.set('birthDate', birthDate);
   data.set('email', user.email);
   data.set('password', 'test-only');
   data.set('acceptTerms', 'on');
@@ -57,6 +58,12 @@ describe.each(['/my-surveys/create', '/surveys'])('intent %s', next => {
   it('returns a new user with an immediate session', async () => {
     auth.signUp.mockResolvedValue({ data: { user, session: {} } });
     await expect(registerAction(undefined, form(next))).rejects.toThrow('redirect ' + next);
+  });
+
+  it('blocks registration when date of birth is under 18', async () => {
+    const res = await registerAction(undefined, form(next, '2012-01-01'));
+    expect(res.error).toContain('18 ปี');
+    expect(auth.signUp).not.toHaveBeenCalled();
   });
 
   it('round trips the email confirmation link for a new user', async () => {

@@ -333,7 +333,10 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a {
   min-height: 44px;
   text-underline-offset: .25em;
 }
-nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { text-decoration: underline; }
+nav[aria-label="ข้อกำหนดและนโยบาย"] a {
+  transition: color .18s;
+}
+nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { color: #106551; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }

@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured, runtimePolicy } from '@/lib/env';
 import { sanitizeNextPath } from '@/features/auth/schemas';
 import { resolvePostAuthRoute } from '@/features/auth/service';
+import { evaluateBirthDateEligibility } from '@/modules/profiles/completion';
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -39,6 +40,17 @@ export async function GET(request: Request) {
           id: data.user.id,
           display_name: displayName.slice(0, 100),
         });
+        const dob = evaluateBirthDateEligibility(data.user.user_metadata?.birth_date);
+        if (dob.valid && dob.eligible && dob.birthYear) {
+          await supabase.from('respondent_profiles').upsert(
+            {
+              user_id: data.user.id,
+              birth_year: dob.birthYear,
+              age_confirmed_18_plus: true,
+            },
+            { onConflict: 'user_id' },
+          );
+        }
       }
 
       const destination = await resolvePostAuthRoute(data.user.id, safeNext);

@@ -1,7 +1,7 @@
 'use client';
 
 import { sharedPath, areaOf } from '@/lib/workspace';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { onboardingTarget } from '@/lib/routing';
 import Link from 'next/link';
@@ -9,7 +9,10 @@ import { OnboardingShell } from '@/components/profile-ui/OnboardingShell';
 import { LoadError, Loading } from '@/components/profile-ui/WorkspaceUI';
 import { changedFields, useProfileEditor } from '@/components/profile-ui/useProfileEditor';
 import { Choice, Province, Multiple, FormActions } from '@/components/profile-ui/ProfileFields';
-import { evaluateSelfDeclaredAgeEligibility } from '@/modules/profiles/completion';
+import {
+  evaluateBirthDateEligibility,
+  evaluateSelfDeclaredAgeEligibility,
+} from '@/modules/profiles/completion';
 import {
   EDUCATION_OPTIONS, GENDER_OPTIONS, INCOME_RANGE_OPTIONS, INTEREST_OPTIONS,
   OCCUPATION_OPTIONS, REGION_OPTIONS,
@@ -46,32 +49,48 @@ function OnboardingForm() {
   const next = onboardingTarget(params.get('next'));
   const { draft, original, yearSuggestion, ageLocked, change, failed, saving, loading, error, setError, save } =
     useProfileEditor(empty);
+  const [birthDateInput, setBirthDateInput] = useState('');
   const completed = !!original?.onboarding_completed_at;
   const destination = next ?? (completed || areaOf(from) ? profile : '/dashboard');
+  const dobCheck = birthDateInput ? evaluateBirthDateEligibility(birthDateInput) : null;
+  const dobBlocked = Boolean(dobCheck && (!dobCheck.valid || !dobCheck.eligible));
 
   function submit() {
-    const age = evaluateSelfDeclaredAgeEligibility(draft.birth_year, draft.age_confirmed_18_plus);
-    if (!age.eligible && !ageLocked) {
-      setError('กรุณาตรวจปีเกิด ค.ศ. และยืนยันว่ามีอายุอย่างน้อย ' + age.minimumAge + ' ปี');
-      return;
+    if (!ageLocked) {
+      if (birthDateInput) {
+        const check = evaluateBirthDateEligibility(birthDateInput);
+        if (!check.valid) {
+          setError('กรุณาระบุวัน/เดือน/ปีเกิด (ค.ศ.) ให้ถูกต้อง');
+          return;
+        }
+        if (!check.eligible) {
+          setError('ขออภัย เว็บไซต์นี้เปิดให้บริการเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไปเท่านั้น');
+          return;
+        }
+      } else {
+        const age = evaluateSelfDeclaredAgeEligibility(draft.birth_year, true);
+        if (!age.eligible) {
+          setError('ขออภัย เว็บไซต์นี้เปิดให้บริการเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไปเท่านั้น กรุณาระบุวัน/เดือน/ปีเกิด (ค.ศ.)');
+          return;
+        }
+      }
     }
     if (original?.display_alias?.trim() && !draft.display_alias?.trim()) {
       setError('กรุณาระบุนามแฝงใหม่ หรือใช้นามแฝงเดิม');
       return;
     }
+    const effectiveBirthYear = dobCheck?.birthYear ?? draft.birth_year;
     const patch = changedFields(original ?? empty, {
       ...(draft.display_alias?.trim() && { display_alias: draft.display_alias.trim() }),
       gender: draft.gender, region: draft.region, province: draft.province,
       education_level: draft.education_level, income_range: draft.income_range,
       occupations: draft.occupations, interests: draft.interests,
     });
-    // The server validates these fields as a pair.
-    if (!ageLocked && (!completed || draft.birth_year !== original?.birth_year ||
-        draft.age_confirmed_18_plus !== original?.age_confirmed_18_plus)) {
-      patch.birth_year = draft.birth_year;
-      patch.age_confirmed_18_plus = draft.age_confirmed_18_plus;
+    if (!ageLocked && effectiveBirthYear && (!completed || effectiveBirthYear !== original?.birth_year || !original?.age_confirmed_18_plus)) {
+      patch.birth_year = effectiveBirthYear;
+      patch.age_confirmed_18_plus = true;
     }
-    void save({ ...patch, ...(!completed && age.eligible && { onboarding_completed: true }) }, destination);
+    void save({ ...patch, ...(!completed && { onboarding_completed: true }) }, destination);
   }
 
   return (
@@ -80,24 +99,42 @@ function OnboardingForm() {
         <form className="td-form space-y-5" onSubmit={e => { e.preventDefault(); submit(); }}>
           <h1>{completed ? 'แก้ไข' : 'ตั้งค่า'}โปรไฟล์ผู้ตอบ</h1>
           <fieldset disabled={saving || ageLocked} className="td-panel space-y-4">
-            <h2>อายุ · จำเป็นก่อนตอบ</h2>
-            <p className="td-muted">ใช้ปีเกิดและคำยืนยันของคุณเพื่อตรวจเกณฑ์ 18 ปีขึ้นไป ไม่ต้องกรอกวันเกิด เลขบัตร หรือส่งรูปบัตร</p>
+            <h2>วัน/เดือน/ปีเกิด (ค.ศ.)</h2>
+            <p className="td-muted">เว็บไซต์เปิดรับเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไป และต้องตรงกับข้อมูลบนบัตรประชาชนเมื่อยืนยันตัวตนก่อนทำแบบสอบถาม</p>
             {yearSuggestion && !ageLocked && !original?.birth_year && !draft.birth_year && (
               <button type="button" className="td-outline" onClick={() => change({ birth_year: yearSuggestion })}>
-                ยินยอมให้เติมเฉพาะปีเกิดที่ผู้ให้บริการยืนยัน เพื่อตรวจแก้ก่อนบันทึก
+                ใช้ปีเกิดจากระบบยืนยันตัวตน ({yearSuggestion})
               </button>
             )}
-            <label className="td-field">ปีเกิด (ค.ศ.)
-              <input type="number" inputMode="numeric" min={1900} max={new Date().getUTCFullYear()}
-                value={draft.birth_year ?? ''} required
-                onChange={e => change({ birth_year: e.target.value ? Number(e.target.value) : null })} />
+            <label className="td-field">วัน/เดือน/ปีเกิด (ค.ศ.)
+              <input
+                type="date"
+                min="1900-01-01"
+                max={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(new Date())}
+                value={birthDateInput}
+                required={!draft.birth_year}
+                onChange={e => {
+                  const val = e.target.value;
+                  setBirthDateInput(val);
+                  const check = evaluateBirthDateEligibility(val);
+                  change({
+                    birth_year: check.birthYear,
+                    age_confirmed_18_plus: check.eligible,
+                  });
+                }}
+              />
             </label>
-            <label className="flex items-center gap-3 min-h-11">
-              <input type="checkbox" required checked={!!draft.age_confirmed_18_plus}
-                onChange={e => change({ age_confirmed_18_plus: e.target.checked })} />
-              ฉันยืนยันว่ามีอายุ 18 ปีขึ้นไป
-            </label>
-            <p className="td-muted">{ageLocked ? 'ข้อมูลอายุถูกล็อกตามสถานะยืนยันตัวตนของบัญชี' : 'ยืนยันอายุผ่านข้อมูลในโปรไฟล์ของคุณ'}</p>
+            {!birthDateInput && draft.birth_year && (
+              <p className="td-muted">ปีเกิดที่บันทึกไว้ปัจจุบัน: ค.ศ. {draft.birth_year}</p>
+            )}
+            {dobBlocked && (
+              <p role="alert" className="text-sm font-medium text-[#991b1b]">
+                {dobCheck?.valid === false
+                  ? 'กรุณาระบุวัน/เดือน/ปีเกิด (ค.ศ.) ให้ถูกต้อง'
+                  : 'ขออภัย เว็บไซต์นี้เปิดให้บริการเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไปเท่านั้น'}
+              </p>
+            )}
+            {ageLocked && <p className="td-muted">ข้อมูลวันเกิดถูกล็อกตามผลการยืนยันตัวตนด้วยบัตรประชาชน</p>}
           </fieldset>
           <fieldset className="space-y-4" disabled={saving}>
             <legend>ข้อมูลเลือกตอบ · ข้ามได้ทั้งหมด</legend>

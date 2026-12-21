@@ -90,16 +90,34 @@ export async function PATCH(
     });
   }
 
+  let ethicsPatch: { requires_ethics_approval?: boolean } = {};
+  if (parsed.data.category) {
+    const { data: policy } = await supabase
+      .from("ethics_policies")
+      .select("requires_ec_irb, is_blocked_in_mvp")
+      .eq("category", parsed.data.category)
+      .maybeSingle();
+
+    if (policy?.is_blocked_in_mvp) {
+      return apiError(ERROR_CODES.ETHICS_REVIEW_REQUIRED, 422, {
+        reason: "category_blocked_in_mvp",
+        category: parsed.data.category,
+      });
+    }
+    ethicsPatch = { requires_ethics_approval: Boolean(policy?.requires_ec_irb) };
+  }
+
   const { data: updated, error } = await supabase
     .from("research_projects")
     .update({
       ...parsed.data,
+      ...ethicsPatch,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)
     .eq("owner_id", user.id)
     .select(
-      "id, title, description, objective, category, status, requires_ethics_approval, updated_at",
+      "id, title, description, objective, category, researcher_type, institution_name, advisor_name, status, requires_ethics_approval, updated_at",
     )
     .single();
 

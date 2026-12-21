@@ -1,0 +1,224 @@
+'use client';
+
+import Link from 'next/link';
+import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import {
+  formatDurationThai,
+  projectStatusMeta,
+} from './collector-meta';
+import './collector-pages.css';
+
+export interface ProjectAnalyticsSummary {
+  id: string;
+  title: string;
+  categoryLabel: string;
+  status: string;
+  totalResponses: number;
+  approvedResponses: number;
+  flaggedCount: number;
+  averageDurationSeconds: number;
+  quotaTarget: number;
+  quotaFilled: number;
+}
+
+export function CollectorAnalyticsClient({
+  projects,
+}: {
+  projects: ProjectAnalyticsSummary[];
+}) {
+  const totalResponses = projects.reduce((sum, p) => sum + p.totalResponses, 0);
+  const totalQuotaTarget = projects.reduce((sum, p) => sum + p.quotaTarget, 0);
+  const totalQuotaFilled = projects.reduce((sum, p) => sum + p.quotaFilled, 0);
+  const totalFlagged = projects.reduce((sum, p) => sum + p.flaggedCount, 0);
+
+  const weightedDuration = projects.reduce(
+    (acc, p) =>
+      p.averageDurationSeconds > 0 && p.totalResponses > 0
+        ? {
+            sum: acc.sum + p.averageDurationSeconds * p.totalResponses,
+            count: acc.count + p.totalResponses,
+          }
+        : acc,
+    { sum: 0, count: 0 },
+  );
+  const overallAvgSec =
+    weightedDuration.count > 0
+      ? Math.round(weightedDuration.sum / weightedDuration.count)
+      : 0;
+
+  const overallPercent =
+    totalQuotaTarget > 0
+      ? Math.min(100, Math.round((totalQuotaFilled / totalQuotaTarget) * 100))
+      : 0;
+
+  return (
+    <div className="cp-view">
+      {/* KPI Summary */}
+      <div className="cp-kpis">
+        <div className="cp-kpi cp-kpi-accent">
+          <div>
+            <small>คำตอบทั้งหมดทุกแบบสอบถาม</small>
+            <strong>{totalResponses.toLocaleString('th-TH')}</strong>
+            <span className="cp-kpi-sub">จาก {projects.length} แบบสอบถาม</span>
+          </div>
+          <span className="cp-kpi-icon" aria-hidden="true">
+            <Icon name="responses" size={21} />
+          </span>
+        </div>
+
+        <div className="cp-kpi">
+          <div>
+            <small>ความคืบหน้าโควตารวม</small>
+            <strong>{overallPercent}%</strong>
+            <span className="cp-kpi-sub">
+              {totalQuotaFilled.toLocaleString('th-TH')} /{' '}
+              {totalQuotaTarget.toLocaleString('th-TH')} คน
+            </span>
+          </div>
+          <span className="cp-kpi-icon cp-kpi-icon-mint" aria-hidden="true">
+            <Icon name="analytics" size={21} />
+          </span>
+        </div>
+
+        <div className="cp-kpi">
+          <div>
+            <small>เวลาตอบเฉลี่ย</small>
+            <strong>{formatDurationThai(overallAvgSec)}</strong>
+            <span className="cp-kpi-sub">คำนวณจากคำตอบที่ส่งแล้ว</span>
+          </div>
+          <span className="cp-kpi-icon" aria-hidden="true">
+            <Icon name="clock" size={21} />
+          </span>
+        </div>
+
+        <div className="cp-kpi">
+          <div>
+            <small>รายการแจ้งเตือนคุณภาพ</small>
+            <strong>{totalFlagged.toLocaleString('th-TH')}</strong>
+            <span className="cp-kpi-sub">ตรวจคัดกรองอัตโนมัติ</span>
+          </div>
+          <span className="cp-kpi-icon" aria-hidden="true">
+            <Icon name="privacy" size={21} />
+          </span>
+        </div>
+      </div>
+
+      {/* Per-Project Breakdown */}
+      <section className="cp-card">
+        <div className="cp-card-head">
+          <div>
+            <h2>สถิติแยกตามแบบสอบถาม</h2>
+            <p>ติดตามความคืบหน้าของแต่ละแบบสอบถาม ดูคำตอบแบบนามแฝง และส่งออกข้อมูลได้ทันที</p>
+          </div>
+          <Link href="/my-surveys/create" className="cp-btn-primary">
+            <Icon name="plus" size={16} /> สร้างแบบสอบถามใหม่
+          </Link>
+        </div>
+
+        {projects.length === 0 ? (
+          <div className="cp-empty">
+            <span className="cp-empty-icon" aria-hidden="true">
+              <Icon name="analytics" size={26} />
+            </span>
+            <h3>ยังไม่มีข้อมูลสถิติ</h3>
+            <p>เมื่อคุณสร้างแบบสอบถามและเริ่มเปิดรับคำตอบ ข้อมูลสถิติและความคืบหน้าจะแสดงที่นี่</p>
+            <Link href="/my-surveys/create" className="cp-btn-primary">
+              + สร้างแบบสอบถามแรก
+            </Link>
+          </div>
+        ) : (
+          <div className="cp-table-wrap">
+            <table className="cp-table">
+              <thead>
+                <tr>
+                  <th>ชื่อแบบสอบถาม</th>
+                  <th>สถานะ</th>
+                  <th>ความคืบหน้าคำตอบ</th>
+                  <th>เวลาเฉลี่ย</th>
+                  <th>คุณภาพข้อมูล</th>
+                  <th style={{ textAlign: 'right' }}>ส่งออกและดูผล</th>
+                </tr>
+              </thead>
+              <tbody>
+                {projects.map((p) => {
+                  const st = projectStatusMeta(p.status);
+                  const pct =
+                    p.quotaTarget > 0
+                      ? Math.min(100, Math.round((p.quotaFilled / p.quotaTarget) * 100))
+                      : 0;
+                  return (
+                    <tr key={p.id}>
+                      <td>
+                        <Link href={`/my-surveys/${p.id}`} className="cp-link-title">
+                          {p.title}
+                        </Link>
+                        <div className="cp-hint">{p.categoryLabel}</div>
+                      </td>
+                      <td>
+                        <span className={`cp-pill cp-pill-${st.tone}`}>{st.label}</span>
+                      </td>
+                      <td style={{ minWidth: 180 }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: 13,
+                            marginBottom: 5,
+                            fontWeight: 600,
+                          }}
+                        >
+                          <span>{p.totalResponses.toLocaleString('th-TH')} คำตอบ</span>
+                          <span className="cp-hint">
+                            {p.quotaTarget > 0 ? `${pct}% ของ ${p.quotaTarget}` : 'ยังไม่ตั้งโควตา'}
+                          </span>
+                        </div>
+                        <div className="cp-bar-track">
+                          <div
+                            className="cp-bar-fill cp-bar-fill-mint"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </td>
+                      <td>{formatDurationThai(p.averageDurationSeconds)}</td>
+                      <td>
+                        {p.flaggedCount > 0 ? (
+                          <span className="cp-pill cp-pill-warning">
+                            แจ้งเตือน {p.flaggedCount} รายการ
+                          </span>
+                        ) : (
+                          <span className="cp-hint">ปกติ</span>
+                        )}
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div className="cp-table-actions">
+                          <Link
+                            href={`/my-surveys/${p.id}/responses`}
+                            className="cp-btn-ghost"
+                          >
+                            ดูคำตอบ
+                          </Link>
+                          <a
+                            href={`/api/v1/my-surveys/${p.id}/export?format=csv`}
+                            className="cp-btn-secondary"
+                          >
+                            CSV
+                          </a>
+                          <a
+                            href={`/api/v1/my-surveys/${p.id}/export?format=xlsx`}
+                            className="cp-btn-secondary"
+                          >
+                            Excel
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -9,6 +9,7 @@ import {
   type AuthActionState,
 } from '@/features/auth/actions';
 import { getSupabasePublicEnv } from '@/lib/supabase/env';
+import { evaluateBirthDateEligibility } from '@/modules/profiles/completion';
 
 interface LoginFormProps {
   nextPath: string;
@@ -66,7 +67,11 @@ export function LoginForm({
 
   // Register extra fields
   const [regName, setRegName] = useState('');
+  const [regBirthDate, setRegBirthDate] = useState('');
   const [activeSocial, setActiveSocial] = useState<SocialProvider | null>(null);
+
+  const dobCheck = regBirthDate ? evaluateBirthDateEligibility(regBirthDate) : null;
+  const dobBlocked = Boolean(dobCheck && (!dobCheck.valid || !dobCheck.eligible));
 
   const [socialNotice, setSocialNotice] = useState<string | null>(null);
   const [oauthPending, setOauthPending] = useState<SocialProvider | null>(null);
@@ -312,9 +317,9 @@ export function LoginForm({
           <div className="space-y-2.5 pt-1">
             <button
               type="submit"
-              disabled={pending || unavailable}
+              disabled={pending || unavailable || dobBlocked}
               className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-white transition ${
-                !pending && !unavailable
+                !pending && !unavailable && !dobBlocked
                   ? 'bg-[#147a63] hover:bg-[#106551]'
                   : 'cursor-not-allowed bg-[#596b64]'
               }`}
@@ -365,6 +370,34 @@ export function LoginForm({
           </label>
 
           <label className="block text-sm font-medium text-[#374151]">
+            <span className="mb-1.5 block">วัน/เดือน/ปีเกิด (ค.ศ.)</span>
+            <input
+              type="date"
+              name="birthDate"
+              required
+              min="1900-01-01"
+              max={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(new Date())}
+              value={regBirthDate}
+              onChange={(e) => setRegBirthDate(e.target.value)}
+              className="h-11 w-full rounded-xl border border-[#70847b] bg-white px-3.5 text-sm text-[#1d2b26] focus:border-[#147a63]"
+            />
+            <span className="mt-1 block text-xs text-[#4b6359]">
+              เปิดรับเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไป และต้องตรงกับข้อมูลบนบัตรประชาชนเมื่อยืนยันตัวตน
+            </span>
+          </label>
+
+          {dobBlocked && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#f5c2c0] bg-[var(--status-error-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--status-error-text)]"
+            >
+              {dobCheck?.valid === false
+                ? 'กรุณาระบุวัน/เดือน/ปีเกิด (ค.ศ.) ให้ถูกต้อง'
+                : 'ขออภัย เว็บไซต์นี้เปิดให้บริการเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไปเท่านั้น'}
+            </div>
+          )}
+
+          <label className="block text-sm font-medium text-[#374151]">
             <span className="mb-1.5 block">อีเมล</span>
             <input
               type="email"
@@ -398,9 +431,9 @@ export function LoginForm({
           <div className="space-y-2.5 pt-1">
             <button
               type="submit"
-              disabled={pending || unavailable}
+              disabled={pending || unavailable || dobBlocked}
               className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-white transition ${
-                !pending && !unavailable
+                !pending && !unavailable && !dobBlocked
                   ? 'bg-[#147a63] hover:bg-[#106551]'
                   : 'cursor-not-allowed bg-[#596b64]'
               }`}

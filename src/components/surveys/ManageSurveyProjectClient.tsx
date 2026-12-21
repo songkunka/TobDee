@@ -1,9 +1,17 @@
-"use client";
+'use client';
 
-import React from "react";
-import Link from "next/link";
-import { StatusBadge } from "@/components/profile-ui/StatusBadge";
-import { ProjectSetup } from "./ProjectSetup";
+import Link from 'next/link';
+import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import { ProjectSectionHeader } from './ProjectSectionHeader';
+import {
+  categoryLabel,
+  formatBaht,
+  formatDurationThai,
+  qualityFlagLabel,
+  researcherTypeLabel,
+  responseStatusMeta,
+} from './collector-meta';
+import './collector-pages.css';
 
 export interface ProjectDetail {
   id: string;
@@ -24,6 +32,11 @@ export interface AnalyticsData {
   averageDurationSeconds: number;
   statusCounts: Record<string, number>;
   qualityFlagCounts: Record<string, number>;
+  questionCount?: number;
+  quotaTarget?: number;
+  quotaFilled?: number;
+  availableSatang?: number;
+  reservedSatang?: number;
 }
 
 interface ManageSurveyProjectClientProps {
@@ -42,91 +55,249 @@ export function ManageSurveyProjectClient({
 
   if (!project) {
     return (
-      <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-8 text-center">
-        <p className="text-sm font-medium">ไม่พบโครงการหรือคุณไม่มีสิทธิ์เข้าถึง</p>
-        <Link href="/my-surveys" className="mt-3 inline-block text-xs text-[var(--tb-brand-accent)] underline">
-          กลับไปแบบสอบถามของฉัน
+      <div className="cp-card cp-empty">
+        <span className="cp-empty-icon" aria-hidden="true">
+          <Icon name="projects" size={26} />
+        </span>
+        <h3>ไม่พบโครงการหรือคุณไม่มีสิทธิ์เข้าถึง</h3>
+        <p>กรุณาตรวจสอบบัญชีของคุณ หรือกลับไปเลือกโครงการจากรายการทั้งหมด</p>
+        <Link href="/my-surveys" className="cp-btn-primary">
+          กลับไปโครงการของฉัน
         </Link>
       </div>
     );
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-        <div>
-          <Link href="/my-surveys" className="text-xs text-[var(--tb-text-secondary)] hover:underline">
-            ← แบบสอบถามของฉัน
-          </Link>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold">{project.title}</h1>
+  const totalResponses = analytics?.totalResponses ?? 0;
+  const avgSeconds = analytics?.averageDurationSeconds ?? 0;
+  const questionCount = analytics?.questionCount ?? 0;
+  const quotaTarget = analytics?.quotaTarget ?? 0;
+  const quotaFilled = analytics?.quotaFilled ?? 0;
+  const quotaPct =
+    quotaTarget > 0 ? Math.min(100, Math.round((quotaFilled / quotaTarget) * 100)) : 0;
+  const availableSatang = analytics?.availableSatang ?? 0;
+  const reservedSatang = analytics?.reservedSatang ?? 0;
+  const isPublished = project.status === 'PUBLISHED' || project.status === 'COMPLETED';
 
-            <StatusBadge label={`Risk: ${project.risk_level}`} tone="warning" />
+  return (
+    <div className="cp-view">
+      <ProjectSectionHeader project={project} active="overview" />
+
+      {/* KPI Strip */}
+      <div className="cp-kpis">
+        <div className="cp-kpi cp-kpi-accent">
+          <div>
+            <small>คำตอบที่ได้รับ</small>
+            <strong>{totalResponses.toLocaleString('th-TH')}</strong>
+            <span className="cp-kpi-sub">
+              {quotaTarget > 0 ? `จากโควตา ${quotaTarget.toLocaleString('th-TH')} คน` : 'ยังไม่ได้กำหนดโควตา'}
+            </span>
           </div>
-          <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            {project.objective}
-            {project.institution_name ? ` · หน่วยงาน: ${project.institution_name}` : ""}
-            {project.advisor_name ? ` · ที่ปรึกษา: ${project.advisor_name}` : ""}
-          </p>
+          <span className="cp-kpi-icon" aria-hidden="true">
+            <Icon name="responses" size={21} />
+          </span>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <a
-            href={`/api/v1/my-surveys/${projectId}/export?format=csv`}
-            className="rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface)] px-3 py-2 text-xs font-medium hover:bg-[var(--tb-surface-subtle)]"
-          >
-            Export CSV
-          </a>
-          <a
-            href={`/api/v1/my-surveys/${projectId}/export?format=xlsx`}
-            className="rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface)] px-3 py-2 text-xs font-medium hover:bg-[var(--tb-surface-subtle)]"
-          >
-            Export Excel (.xlsx)
-          </a>
+        <div className="cp-kpi">
+          <div>
+            <small>ความคืบหน้าโควตา</small>
+            <strong>{quotaPct}%</strong>
+            <span className="cp-kpi-sub">ตอบครบ {quotaFilled.toLocaleString('th-TH')} คน</span>
+          </div>
+          <span className="cp-kpi-icon cp-kpi-icon-mint" aria-hidden="true">
+            <Icon name="analytics" size={21} />
+          </span>
+        </div>
+
+        <div className="cp-kpi">
+          <div>
+            <small>เวลาตอบเฉลี่ย</small>
+            <strong>{formatDurationThai(avgSeconds)}</strong>
+            <span className="cp-kpi-sub">จำนวนคำถาม {questionCount} ข้อ</span>
+          </div>
+          <span className="cp-kpi-icon" aria-hidden="true">
+            <Icon name="clock" size={21} />
+          </span>
+        </div>
+
+        <div className="cp-kpi">
+          <div>
+            <small>งบประมาณโครงการ</small>
+            <strong>{formatBaht(availableSatang + reservedSatang)}</strong>
+            <span className="cp-kpi-sub">
+              พร้อมใช้ {formatBaht(availableSatang)} · กันไว้ {formatBaht(reservedSatang)}
+            </span>
+          </div>
+          <span className="cp-kpi-icon" aria-hidden="true">
+            <Icon name="wallet" size={21} />
+          </span>
         </div>
       </div>
 
-      <section className="td-feature">
-        <h2>แบบสอบถาม</h2>
-        <p>เขียนคำถาม จัดลำดับ และลองตอบในมุมผู้ตอบได้เอง บันทึกร่างได้โดยยังไม่เผยแพร่</p>
-        <Link className="td-primary" href={`/my-surveys/${projectId}/edit`}>สร้างหรือแก้ไขแบบสอบถาม →</Link>
+      {/* Launch Workflow Stepper */}
+      <section className="cp-card">
+        <div className="cp-card-head">
+          <div>
+            <h2>ขั้นตอนการเปิดรับคำตอบ</h2>
+            <p>เตรียมคำถาม ตั้งค่าโครงการ กลุ่มเป้าหมาย และตรวจสอบความพร้อมก่อนเผยแพร่</p>
+          </div>
+        </div>
+
+        <div className="cp-steps">
+          <div className={`cp-step ${questionCount > 0 ? 'cp-step-done' : ''}`}>
+            <span className="cp-step-num">{questionCount > 0 ? '✓' : '1'}</span>
+            <h3>ออกแบบคำถาม</h3>
+            <p>
+              {questionCount > 0
+                ? `สร้างคำถามไว้แล้ว ${questionCount} ข้อ สามารถแก้ไข จัดลำดับ หรือพรีวิวมุมผู้ตอบได้`
+                : 'เพิ่มคำถามหลายข้อ แบ่งส่วน และลองตอบในมุมผู้ตอบแบบ Google Forms'}
+            </p>
+            <Link href={`/my-surveys/${projectId}/edit`} className="cp-step-link">
+              สร้างหรือแก้ไขแบบสอบถาม <Icon name="arrow" size={14} />
+            </Link>
+          </div>
+
+          <div className={`cp-step ${quotaTarget > 0 ? 'cp-step-done' : ''}`}>
+            <span className="cp-step-num">{quotaTarget > 0 ? '✓' : '2'}</span>
+            <h3>ตั้งค่าหมวดหมู่ กลุ่มเป้าหมาย และงบประมาณ</h3>
+            <p>
+              เลือกหมวดหมู่โครงการ บทบาทผู้เก็บข้อมูล คุณสมบัติผู้ตอบ จำนวนโควตา และค่าตอบแทนต่อคน
+            </p>
+            <Link href={`/my-surveys/${projectId}/settings`} className="cp-step-link">
+              ตั้งค่าโครงการและกลุ่มเป้าหมาย <Icon name="arrow" size={14} />
+            </Link>
+          </div>
+
+          <div className={`cp-step ${isPublished ? 'cp-step-done' : ''}`}>
+            <span className="cp-step-num">{isPublished ? '✓' : '3'}</span>
+            <h3>ตรวจสอบความพร้อมและเผยแพร่</h3>
+            <p>
+              {isPublished
+                ? 'โครงการเผยแพร่เรียบร้อยแล้ว ติดตามคำตอบและส่งออกข้อมูลได้ทันที'
+                : 'ตรวจคัดกรองจริยธรรม เติมงบประมาณ และยืนยันเผยแพร่เพื่อเริ่มเก็บข้อมูล'}
+            </p>
+            <Link
+              href={
+                isPublished
+                  ? `/my-surveys/${projectId}/responses`
+                  : `/my-surveys/${projectId}/settings#summary`
+              }
+              className="cp-step-link"
+            >
+              {isPublished ? 'ดูคำตอบที่ได้รับ' : 'ตรวจความพร้อมและเผยแพร่'}{' '}
+              <Icon name="arrow" size={14} />
+            </Link>
+          </div>
+        </div>
       </section>
 
-      <ProjectSetup key={projectId} projectId={projectId}/>
+      {/* Project Summary Card */}
+      <section className="cp-card">
+        <div className="cp-card-head">
+          <div>
+            <h2>รายละเอียดโครงการ</h2>
+            <p>ข้อมูลภาพรวม หมวดหมู่ และหน่วยงานที่แสดงประกอบการพิจารณา</p>
+          </div>
+          <Link href={`/my-surveys/${projectId}/settings#metadata`} className="cp-btn-ghost">
+            แก้ไขข้อมูลโครงการ
+          </Link>
+        </div>
+
+        <dl className="cp-dl">
+          <div>
+            <dt>หมวดหมู่โครงการ</dt>
+            <dd>{categoryLabel(project.category)}</dd>
+          </div>
+          <div>
+            <dt>บทบาทผู้เก็บข้อมูล</dt>
+            <dd>{researcherTypeLabel(project.researcher_type)}</dd>
+          </div>
+          <div>
+            <dt>หน่วยงาน / สถาบัน</dt>
+            <dd>{project.institution_name || 'ไม่ได้ระบุ'}</dd>
+          </div>
+          <div>
+            <dt>อาจารย์ที่ปรึกษา / ผู้รับผิดชอบ</dt>
+            <dd>{project.advisor_name || 'ไม่ได้ระบุ'}</dd>
+          </div>
+          <div className="cp-field-full">
+            <dt>วัตถุประสงค์การเก็บข้อมูล</dt>
+            <dd>{project.objective || '–'}</dd>
+          </div>
+          {project.description && (
+            <div className="cp-field-full">
+              <dt>คำอธิบายสำหรับผู้ตอบ</dt>
+              <dd>{project.description}</dd>
+            </div>
+          )}
+        </dl>
+      </section>
+
       {/* Status & Quality Breakdown */}
       {analytics && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5">
-            <h3 className="text-sm font-semibold">สรุปสถานะคำตอบ</h3>
-            <div className="mt-3 space-y-1.5 text-xs">
-              {Object.keys(analytics.statusCounts).length === 0 ? (
-                <p className="text-[var(--tb-text-secondary)]">ยังไม่มีคำตอบ</p>
-              ) : (
-                Object.entries(analytics.statusCounts).map(([status, count]) => (
-                  <div key={status} className="flex justify-between">
-                    <span>{status}</span>
-                    <span className="font-semibold">{count}</span>
-                  </div>
-                ))
-              )}
+        <div className="cp-grid-2">
+          <section className="cp-card">
+            <div className="cp-card-head">
+              <div>
+                <h2>สรุปสถานะคำตอบ</h2>
+                <p>จำนวนคำตอบแยกตามสถานะการตรวจสอบ</p>
+              </div>
+              <Link href={`/my-surveys/${projectId}/responses`} className="cp-btn-ghost">
+                ดูทั้งหมด
+              </Link>
             </div>
-          </div>
+            {Object.keys(analytics.statusCounts).length === 0 ? (
+              <p className="cp-hint">ยังไม่มีคำตอบในโครงการนี้</p>
+            ) : (
+              <div className="space-y-3">
+                {Object.entries(analytics.statusCounts).map(([status, count]) => {
+                  const st = responseStatusMeta(status);
+                  return (
+                    <div
+                      key={status}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span className={`cp-pill cp-pill-${st.tone}`}>{st.label}</span>
+                      <strong>{count.toLocaleString('th-TH')} รายการ</strong>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
-          <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5">
-            <h3 className="text-sm font-semibold">สรุป Quality Flags</h3>
-            <div className="mt-3 space-y-1.5 text-xs">
-              {Object.keys(analytics.qualityFlagCounts).length === 0 ? (
-                <p className="text-[var(--tb-text-secondary)]">ยังไม่มีรายการ Flag</p>
-              ) : (
-                Object.entries(analytics.qualityFlagCounts).map(([code, count]) => (
-                  <div key={code} className="flex justify-between">
-                    <span>{code}</span>
-                    <span className="font-semibold">{count}</span>
-                  </div>
-                ))
-              )}
+          <section className="cp-card">
+            <div className="cp-card-head">
+              <div>
+                <h2>การคัดกรองคุณภาพคำตอบ</h2>
+                <p>รายการที่ระบบตรวจพบพฤติกรรมการตอบที่ควรตรวจสอบเพิ่มเติม</p>
+              </div>
             </div>
-          </div>
+            {Object.keys(analytics.qualityFlagCounts).length === 0 ? (
+              <p className="cp-hint">ไม่พบรายการแจ้งเตือนคุณภาพข้อมูล</p>
+            ) : (
+              <div className="space-y-3">
+                {Object.entries(analytics.qualityFlagCounts).map(([code, count]) => (
+                  <div
+                    key={code}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      fontSize: 14,
+                    }}
+                  >
+                    <span>{qualityFlagLabel(code)}</span>
+                    <strong>{count.toLocaleString('th-TH')} รายการ</strong>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       )}
     </div>

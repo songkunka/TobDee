@@ -12,6 +12,7 @@ import {
   registerSchema,
   sanitizeNextPath,
 } from '@/features/auth/schemas';
+import { evaluateBirthDateEligibility } from '@/modules/profiles/completion';
 
 export interface AuthActionState {
   error?: string;
@@ -35,6 +36,7 @@ export async function registerAction(
 
   const parsed = registerSchema.safeParse({
     displayName: formData.get('displayName'),
+    birthDate: formData.get('birthDate'),
     email: formData.get('email'),
     password: formData.get('password'),
     acceptTerms: formData.get('acceptTerms') === 'on',
@@ -45,6 +47,7 @@ export async function registerAction(
     return { error: parsed.error.issues[0]?.message ?? 'ข้อมูลไม่ถูกต้อง' };
   }
 
+  const dobCheck = evaluateBirthDateEligibility(parsed.data.birthDate);
   const supabase = await createSupabaseServerClient();
   const next = sanitizeNextPath(formData.get('next'));
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
@@ -54,7 +57,10 @@ export async function registerAction(
     password: parsed.data.password,
     options: {
       emailRedirectTo: authCallbackUrl(siteUrl, next),
-      data: { display_name: parsed.data.displayName },
+      data: {
+        display_name: parsed.data.displayName,
+        birth_date: parsed.data.birthDate,
+      },
     },
   });
 
@@ -80,7 +86,11 @@ export async function registerAction(
       has_seen_creator_onboarding: false,
     }),
     data.session && supabase.from('respondent_profiles').upsert(
-      { user_id: data.user.id },
+      {
+        user_id: data.user.id,
+        birth_year: dobCheck.birthYear,
+        age_confirmed_18_plus: dobCheck.eligible,
+      },
       { onConflict: 'user_id' },
     ),
     recordAuditEvent({

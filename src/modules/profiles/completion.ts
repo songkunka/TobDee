@@ -1,5 +1,57 @@
 import { DEFAULT_SYSTEM_CONFIGS } from "@/modules/config/pricing";
 
+export interface BirthDateEligibilityResult {
+  valid: boolean;
+  eligible: boolean;
+  age: number | null;
+  birthYear: number | null;
+  minimumAge: number;
+}
+
+/**
+ * Validates a Gregorian YYYY-MM-DD date string and computes exact current age.
+ */
+export function evaluateBirthDateEligibility(
+  birthDate: string | null | undefined,
+  minimumAge = DEFAULT_SYSTEM_CONFIGS.minimum_respondent_age,
+  now = new Date(),
+): BirthDateEligibilityResult {
+  if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
+    return { valid: false, eligible: false, age: null, birthYear: null, minimumAge };
+  }
+  const [y, m, d] = birthDate.split("-").map(Number);
+  const parsed = new Date(Date.UTC(y, m - 1, d));
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    parsed.getUTCFullYear() !== y ||
+    parsed.getUTCMonth() !== m - 1 ||
+    parsed.getUTCDate() !== d ||
+    y < 1900
+  ) {
+    return { valid: false, eligible: false, age: null, birthYear: null, minimumAge };
+  }
+
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok" })
+    .format(now)
+    .split("-")
+    .map(Number);
+  const [ty, tm, td] = today;
+  if (y > ty || (y === ty && (m > tm || (m === tm && d > td)))) {
+    return { valid: false, eligible: false, age: null, birthYear: null, minimumAge };
+  }
+
+  const hasHadBirthday = tm > m || (tm === m && td >= d);
+  const age = ty - y - (hasHadBirthday ? 0 : 1);
+
+  return {
+    valid: true,
+    eligible: age >= minimumAge,
+    age,
+    birthYear: y,
+    minimumAge,
+  };
+}
+
 export interface AgeEligibilityResult {
   eligible: boolean;
   estimatedAge: number | null;

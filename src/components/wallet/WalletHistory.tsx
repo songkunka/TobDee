@@ -30,6 +30,13 @@ export function WalletHistory({ credits, withdrawals }: { credits: Entry[]; with
     {rows.map(row => {
       const out = 'status' in row ? row as Withdrawal : null;
       const done = !out || ['COMPLETED', 'SIMULATED'].includes(out.status);
+      const tagClass = done
+        ? 'wallet-tag'
+        : out.status === 'FAILED'
+          ? 'wallet-tag wallet-tag-danger'
+          : out.status === 'CANCELLED'
+            ? 'wallet-tag wallet-tag-muted'
+            : 'wallet-tag wallet-tag-pending';
       return <div key={row.id} className="wallet-row" data-out={!!out}>
         <div className="wallet-line">
           <span className="wallet-symbol"><Icon name="arrow" size={19} /></span>
@@ -40,7 +47,7 @@ export function WalletHistory({ credits, withdrawals }: { credits: Entry[]; with
         <time dateTime={row.created_at}>{new Date(row.created_at).toLocaleString('th-TH', {
           timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit',
         })}</time>
-        <span className={done ? 'wallet-tag' : 'wallet-tag wallet-neutral'}>{out ? status[out.status] ?? out.status : 'รับแล้ว'}</span>
+        <span className={tagClass}>{out ? status[out.status] ?? out.status : 'รับแล้ว'}</span>
         <strong>{out ? done ? '−' : '' : '+'}{money(row.amount_satang)}</strong>
       </div>;
     })}

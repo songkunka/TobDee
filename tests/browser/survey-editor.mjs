@@ -7,16 +7,37 @@ import assert from 'node:assert/strict';
 const bundle = await build({
   stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
     import {createRoot} from 'react-dom/client';
-    import {CreatorOnboardingGate} from './src/components/surveys/CreatorOnboardingGate';
     import {ManageSurveyProjectClient} from './src/components/surveys/ManageSurveyProjectClient';
-    import {SurveyEditor} from './src/components/surveys/SurveyEditor';
+    import {CreateSurveyBuilder, SurveyEditor} from './src/components/surveys/SurveyEditor';
+    import {ProjectMetadataForm} from './src/components/surveys/ProjectMetadataForm';
+    import {ProjectSetup} from './src/components/surveys/ProjectSetup';
     import {ResponseForm} from './src/app/(app)/surveys/ResponseForm';
     import './src/components/profile-ui/workspace.css';
+    import './src/components/profile-ui/respondent.css';
+    const sampleProject = {
+      id: 'project',
+      title: 'Test',
+      description: '',
+      objective: 'Example objective',
+      category: 'general_low_risk',
+      researcher_type: 'individual',
+      institution_name: null,
+      advisor_name: null,
+      status: 'DRAFT',
+      risk_level: 'unassessed',
+      requires_ethics_approval: false,
+    };
     createRoot(document.querySelector('main')).render(
       location.pathname === '/respond' ? <ResponseForm survey="project" version="v1" /> :
-      location.pathname.endsWith('/create') ? <CreatorOnboardingGate initialHasSeenOnboarding /> :
+      location.pathname.endsWith('/create') ? <CreateSurveyBuilder accountId="owner" /> :
       location.pathname.endsWith('/edit') ? <SurveyEditor accountId="owner" projectId="project"/> :
-      <ManageSurveyProjectClient projectId="project" initialProject={{title:'Test',status:'DRAFT'}} />
+      location.pathname.endsWith('/settings') ? (
+        <div className="cp-view">
+          <ProjectMetadataForm project={sampleProject} />
+          <ProjectSetup projectId="project" />
+        </div>
+      ) :
+      <ManageSurveyProjectClient projectId="project" initialProject={sampleProject} initialAnalytics={null} />
     );
   ` },
   plugins: [{ name: 'local', setup(b) {
@@ -25,7 +46,7 @@ const bundle = await build({
       contents: "export default 'a'; export const useRouter=()=>({push:href=>location.assign(href)})",
     }));
   }}],
-  bundle: true, jsx: 'automatic', write: false, outdir: 'out',
+  bundle: true, jsx: 'automatic', write: false, outdir: 'out', external: ['/brand/*'],
   define: { 'process.env.NODE_ENV': '"production"' },
 });
 const css = bundle.outputFiles.find(f => f.path.endsWith('.css')).text;
@@ -48,7 +69,9 @@ try {
     let failure = '';
     let denied = false;
     const url = 'http://localhost/my-surveys/project/edit';
+    const settingsUrl = 'http://localhost/my-surveys/project/settings';
     const api = 'http://localhost/api/v1/my-surveys/project/survey';
+    const projectApi = 'http://localhost/api/v1/my-surveys/project';
     const state={versionId:'v1',versionNumber:1,updatedAt:'rev1',supported:true,projectStatus:'DRAFT',
       sandbox:true,questionCount:4,minutes:5,reward:2000,fee:700,bps:3500,target:0,criteria:{},quotaLabel:'Group',
       available:0,reserved:0,required:0,documents:[],screened:false};
@@ -67,10 +90,20 @@ try {
         assert.equal(req.postDataJSON().title, 'Project');
         return route.fulfill({json:{ok:true,data:{project:{id:'project'}}}});
       }
-      if ([url,'http://localhost/respond','http://localhost/my-surveys/project','http://localhost/my-surveys/create'].includes(req.url())) return route.fulfill({contentType: 'text/html', body:
+      if (req.url() === projectApi && req.method() === 'PATCH') {
+        const body = req.postDataJSON();
+        return route.fulfill({json:{ok:true,data:{project:{id:'project',...body}}}});
+      }
+      if ([
+        url,
+        settingsUrl,
+        'http://localhost/respond',
+        'http://localhost/my-surveys/project',
+        'http://localhost/my-surveys/create',
+      ].includes(req.url())) return route.fulfill({contentType: 'text/html', body:
         '<!DOCTYPE html><meta charset=utf-8><meta name="viewport" content="width=device-width"><style>' +
         '*{box-sizing:border-box}body,p,h1,h2,h3,fieldset{margin:0}fieldset{padding:0;border:0;min-width:0}body{padding:12px}button{font:inherit}.min-w-0{min-width:0}.sr-only{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}' +
-        css + '</style><main class="td-work"></main><script>' + js + '</script>'});
+        css + '</style><main class="td-work td-respondent"></main><script>' + js + '</script>'});
       const path=req.url().split('/').pop();
       if(['targeting','publish','topup','ai-review'].includes(path)){
         if(req.method()!=='GET'){
@@ -99,7 +132,7 @@ try {
           !approved&&'ADMIN_REVIEW_REQUIRED',state.available<state.required&&'INSUFFICIENT_PROJECT_FUNDING'].filter(Boolean);
         return route.fulfill({json:{ok:true,data:{...state,blockers,canSubmit:state.screened&&state.projectStatus==='DRAFT'}}});
       }
-      if (req.url() !== api) { errors.push('Unexpected network request'); return route.abort(); }
+      if (req.url() !== api) { errors.push('Unexpected network request: ' + req.url()); return route.abort(); }
       if (denied) return route.fulfill({status:404,json:{ok:false,error:{code:'ERR_NOT_FOUND'}}});
       if (req.method() === 'GET') return route.fulfill({json:{ok:true,data:record}});
       assert.equal(req.method(),'PUT');
@@ -117,7 +150,7 @@ try {
     const field = name => page.getByLabel(name,{exact:true});
     const text = i => page.getByRole('textbox',{name:'คำถามที่ '+i,exact:true});
     async function add(i, label, type) {
-      await button('＋ เพิ่มคำถาม').press('Enter');
+      await button('＋ เพิ่มคำถาม').click();
       await expect(text(i)).toBeFocused();
       await text(i).fill(label);
       await field('ประเภทคำถามที่ '+i).selectOption(type);
@@ -126,12 +159,17 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     }
 
+    // 1. Google Forms direct creation flow (no upfront category/role wall)
     await page.goto('http://localhost/my-surveys/create');
-    await page.getByLabel(/ชื่อแบบสอบถาม/).fill('Project');
-    await page.getByLabel(/วัตถุประสงค์/).fill('Example objective');
-    await page.getByRole('button',{name:/สร้างโครงการและเขียนคำถาม/}).click();
+    await field('ชื่อแบบสอบถาม').fill('Project');
+    await text(1).fill('Starter question');
+    await button('บันทึกร่าง').click();
     await expect(page).toHaveURL(url);
-    await page.getByRole('link',{name:/กลับไปที่โครงการ/}).click();
+    // Reset record to empty edit state to exercise full edit builder interactions
+    record = initial;
+    writes = 0;
+    await page.goto(url);
+    await page.getByRole('link',{name:/กลับไปที่แบบสอบถาม/}).click();
     await page.getByRole('link',{name:/สร้างหรือแก้ไขแบบสอบถาม/}).click();
     await expect(page).toHaveURL(url);
     await page.getByText(/เวลาและความยินยอม/).click();
@@ -155,7 +193,7 @@ try {
     await add(4,'Comments','long_text');
     await add(5,'Delete me','short_text');
     const dialog = page.getByRole('dialog');
-    await page.getByRole('link',{name:/กลับไปที่โครงการ/}).click();
+    await page.getByRole('link',{name:/กลับไปที่แบบสอบถาม/}).click();
     await expect(dialog).toContainText('ทิ้งการแก้ไข');
     await button('ปิด').click();
     await field('ประเภทคำถามที่ 1').selectOption('short_text');
@@ -219,8 +257,16 @@ try {
     await page.reload();
     await expect(text(4)).toHaveValue('Edited');
     await text(4).fill('Unsaved');
-    await page.getByRole('link',{name:/กลับไปที่โครงการ/}).click();
+    await page.getByRole('link',{name:/กลับไปที่แบบสอบถาม/}).click();
     await button('ทิ้งและออก').click();
+
+    // 2. Post-draft Settings & Publish flow (/my-surveys/project/settings)
+    await page.goto(settingsUrl);
+    await page.getByLabel(/หมวดหมู่โครงการ/).selectOption('consumer_behavior');
+    await page.getByLabel(/บทบาทในโครงการนี้/).selectOption('student');
+    await button('บันทึกข้อมูลโครงการ').click();
+    await expect(page.getByText('บันทึกข้อมูลโครงการ หมวดหมู่ และบทบาทเรียบร้อยแล้ว')).toBeVisible();
+
     await expect(button('เผยแพร่โครงการ')).toBeDisabled();
     await fits();
     await page.getByLabel(/จำนวนผู้ตอบ/).fill('3');
@@ -244,11 +290,13 @@ try {
     await fits();
     await page.reload();
     await expect(page.getByText(/โครงการเผยแพร่แล้ว/)).toBeVisible();
+
     await page.goto(url);
     denied = true;
     await page.reload();
     await expect(page.getByRole('alert')).toContainText('ไม่มีสิทธิ์');
     await expect(page.getByRole('textbox')).toHaveCount(0);
+
     await page.goto('http://localhost/respond');
     await button('ตรวจสอบสิทธิ์ / กลับมาทำต่อ').click();
     await button('ถอนความยินยอม').click();
