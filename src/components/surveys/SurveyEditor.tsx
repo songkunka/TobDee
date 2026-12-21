@@ -7,6 +7,7 @@ import { surveyDraftUpdateSchema } from '@/modules/surveys/schemas';
 import { editorKey as makeKey, move, newQuestion, normalize, problem, type Draft, type EditorData, type Section } from '@/modules/surveys/builder';
 import { focusEditor, QuestionCard, type EditableQuestion } from './QuestionCard';
 import { SurveyPreview } from './SurveyPreview';
+import { useConfirmation } from './ConfirmDialog';
 import './builder.css';
 
 type EditableSection = Omit<Section, 'questions'> & { questions: EditableQuestion[] };
@@ -57,6 +58,7 @@ function Editor({ source, url, backupKey }: { source: EditorData; url: string; b
   const [recovery, setRecovery] = useState<Draft>();
   const [localCopy, setLocalCopy] = useState(false);
   const saveLock = useRef(false);
+  const { ask, dialog } = useConfirmation();
   const count = draft.sections.reduce((sum, s) => sum + s.questions.length, 0);
   const locked = version && (version.is_locked || version.status !== 'DRAFT');
 
@@ -79,10 +81,22 @@ function Editor({ source, url, backupKey }: { source: EditorData; url: string; b
     function navigate(event: MouseEvent) {
       const link = event.target instanceof Element ? event.target.closest('a') : null;
       if (!link || link.target === '_blank' || link.hash || event.ctrlKey || event.metaKey) return;
-      if (!window.confirm('ยังไม่ได้บันทึกร่าง ออกจากหน้านี้และทิ้งการแก้ไขหรือไม่?')) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      event.preventDefault();
+      event.stopPropagation();
+      ask({
+        title: 'ทิ้งการแก้ไขและออกจากหน้านี้?',
+        description: 'การแก้ไขที่ยังไม่ได้บันทึกในแบบสอบถาม “' + source.title + '” จะหายไป',
+        action: 'ทิ้งและออก',
+        onConfirm: () => {
+          if (!link.isConnected) return;
+          // Replay the original link through Next.js without prompting twice.
+          document.removeEventListener('click', navigate, true);
+          window.removeEventListener('beforeunload', warn);
+          link.click();
+          document.addEventListener('click', navigate, true);
+          window.addEventListener('beforeunload', warn);
+        },
+      });
     }
     window.addEventListener('beforeunload', warn);
     document.addEventListener('click', navigate, true);
@@ -90,7 +104,7 @@ function Editor({ source, url, backupKey }: { source: EditorData; url: string; b
       window.removeEventListener('beforeunload', warn);
       document.removeEventListener('click', navigate, true);
     };
-  }, [dirty, localCopy]);
+  }, [dirty, localCopy, ask, source.title]);
 
   function change(patch: Partial<EditableDraft>) {
     setDraft(old => ({ ...old, ...patch }));
@@ -160,6 +174,7 @@ function Editor({ source, url, backupKey }: { source: EditorData; url: string; b
 
   return (
     <>
+      {dialog}
       <header className="sb-title td-panel">
         <p className="td-muted">แบบสอบถาม · {count} ข้อ {version && ' · ฉบับที่ ' + version.version_number}</p>
         <h1>{source.title}</h1>
@@ -235,14 +250,13 @@ function Editor({ source, url, backupKey }: { source: EditorData; url: string; b
                   </details>
                   {!questions.length && <p className="td-muted">ยังไม่มีคำถาม เริ่มจากเพิ่มคำถามแล้วเลือกประเภทคำตอบ</p>}
                   {questions.map((q, j) => (
-                    <QuestionCard key={q.editorKey} q={q} index={j} count={questions.length}
+                    <QuestionCard key={q.editorKey} q={q} index={j} count={questions.length} ask={ask}
                       change={patch => replace(questions.map(item => item === q ? { ...q, ...patch } : item))}
                       shift={delta => {
                         replace(move(questions, j, delta));
                         focusEditor(q.editorKey);
                       }}
                       remove={() => {
-                        if ((q.text || q.description || q.options.length) && !window.confirm('ลบคำถามข้อนี้จากร่างหรือไม่?')) return;
                         replace(questions.filter(item => item !== q));
                         focusEditor(questions[j + 1]?.editorKey ?? questions[j - 1]?.editorKey ?? 'add-' + i);
                       }} />

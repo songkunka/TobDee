@@ -1,0 +1,44 @@
+.td-confirm {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(27rem, 100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1rem, 5vw, 1.5rem);
+  border: 0;
+  border-radius: 1.25rem;
+  background: white;
+  color: var(--tb-text-primary, #17251f);
+  box-shadow: 0 16px 56px #09231c30;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.td-confirm::backdrop { background: rgb(12 30 25 / 38%); }
+.td-confirm h2 { margin: 0 2.25rem 0 0; font-size: 1.25rem; line-height: 1.45; }
+.td-confirm p { margin: .5rem 0 1.5rem; color: var(--tb-text-secondary, #515b58); line-height: 1.6; }
+.td-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .625rem; }
+.td-confirm-actions button {
+  min-height: 44px;
+  padding: .5rem 1rem;
+  border: 1px solid var(--tb-border, #ccd3cf);
+  border-radius: .75rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+.td-confirm-actions .td-confirm-danger { background: var(--tb-danger, #b42b26); color: white; border-color: transparent; }
+.td-confirm-close {
+  position: absolute;
+  top: .5rem;
+  right: .5rem;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f0f2f1 48%, transparent 50%);
+  color: #53605a;
+  font-size: 1.35rem;
+}
+.td-confirm button:hover { filter: brightness(.94); }

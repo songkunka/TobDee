@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { AnswerField } from '@/components/surveys/AnswerField';
+import { useConfirmation } from '@/components/surveys/ConfirmDialog';
 import { apiRequest } from '@/lib/api/client';
 import { answerLabel, invalidAnswer, type Attempt, type Answers } from '@/modules/surveys/response-flow';
 
@@ -20,12 +21,17 @@ const messages = {
   error: 'ยังไม่พร้อมทดลอง กรุณาลองใหม่ภายหลัง',
 };
 
-export function ResponseForm({ survey, version, consentVersion, consent }: {
+export function ResponseForm({ survey, version, consentVersion, consent, initialAttempt, onIdentityRequired }: {
+  initialAttempt?: Attempt;
+  onIdentityRequired?: () => void;
   survey: string; version: string; consentVersion: string; consent: string;
 }) {
-  const [attempt, setAttempt] = useState<Attempt>();
+  const [attempt, setAttempt] = useState<Attempt | undefined>(
+    initialAttempt?.state === 'ready' && initialAttempt.version !== version ? { state: 'stale' } : initialAttempt,
+  );
+  const { ask, dialog } = useConfirmation();
   const [accepted, setAccepted] = useState(false);
-  const [answers, setAnswers] = useState<Answers>({});
+  const [answers, setAnswers] = useState<Answers>(initialAttempt?.state === 'draft' ? initialAttempt.answers : {});
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState(false);
   const [notice, setNotice] = useState('');
@@ -48,6 +54,10 @@ export function ResponseForm({ survey, version, consentVersion, consent }: {
       return;
     }
     const data = result.data;
+    if (data.state === 'identity' && onIdentityRequired) {
+      onIdentityRequired();
+      return;
+    }
     if (data.state === 'stale' && attempt?.state === 'draft') {
       setNotice('ร่างเปลี่ยนในอีกหน้าหนึ่ง ข้อมูลหน้านี้ยังไม่ได้บันทึก โหลดใหม่เพื่อดูร่างล่าสุด');
       return;
@@ -102,9 +112,13 @@ export function ResponseForm({ survey, version, consentVersion, consent }: {
                 setNotice('');
                 setReview(true);
               }}>ตรวจคำตอบ</button>
-              <button className="td-link" onClick={() => {
-                if (window.confirm('ถอนความยินยอมและลบร่างนี้หรือไม่? จะเริ่มตอบชุดนี้อีกไม่ได้')) void send('withdraw');
-              }}>ถอนความยินยอม</button>
+              <button className="td-link" onClick={() => ask({
+                title: 'ถอนความยินยอมและลบร่าง?',
+                description: 'ระบบจะลบร่างคำตอบนี้อย่างถาวร คุณจะเริ่มตอบแบบสอบถามชุดนี้อีกไม่ได้',
+                action: 'ถอนและลบร่าง',
+                onConfirm: () => void send('withdraw'),
+              })}>ถอนความยินยอม</button>
+              {dialog}
             </>}
           </div>
         </>

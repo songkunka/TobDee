@@ -10,8 +10,10 @@ const bundle = await build({
     import {CreatorOnboardingGate} from './src/components/surveys/CreatorOnboardingGate';
     import {ManageSurveyProjectClient} from './src/components/surveys/ManageSurveyProjectClient';
     import {SurveyEditor} from './src/components/surveys/SurveyEditor';
+    import {ResponseForm} from './src/app/(app)/surveys/ResponseForm';
     import './src/components/profile-ui/workspace.css';
     createRoot(document.querySelector('main')).render(
+      location.pathname === '/respond' ? <ResponseForm survey="project" version="v1" /> :
       location.pathname.endsWith('/create') ? <CreatorOnboardingGate initialHasSeenOnboarding /> :
       location.pathname.endsWith('/edit') ? <SurveyEditor accountId="owner" projectId="project"/> :
       <ManageSurveyProjectClient projectId="project" initialProject={{title:'Test',status:'DRAFT'}} />
@@ -33,8 +35,8 @@ try {
   for (const width of [1280, 375, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 812 } });
     page.setDefaultTimeout(4500);
-    page.on('dialog', d => d.accept());
     const errors = [];
+    page.on('dialog', d => { errors.push(d.type()); return d.dismiss(); });
     page.on('pageerror', e => errors.push(e.message));
     const initial = {
       title: 'ทดสอบ', version: null,
@@ -51,13 +53,21 @@ try {
       sandbox:true,questionCount:4,minutes:5,reward:2000,fee:700,bps:3500,target:0,criteria:{},quotaLabel:'Group',
       available:0,reserved:0,required:0,documents:[],screened:false};
     let approved=false;
+    const actions = [];
     await page.route('**/*', async route => {
       const req = route.request();
+      if (req.url() === 'http://localhost/api/v1/surveys/project/start') {
+        const {action} = req.postDataJSON();
+        actions.push(action);
+        const data = action === 'read' ? {state:'draft',revision:1,answers:{},expires:Date.now()+60000,
+          snapshot:{version:'v1',questions:[],consent:'Test',consentVersion:'1'}} : {state:'withdrawn'};
+        return route.fulfill({json:{ok:true,data,meta:{isMock:true}}});
+      }
       if (req.url() === 'http://localhost/api/v1/my-surveys' && req.method()==='POST') {
         assert.equal(req.postDataJSON().title, 'Project');
         return route.fulfill({json:{ok:true,data:{project:{id:'project'}}}});
       }
-      if ([url,'http://localhost/my-surveys/project','http://localhost/my-surveys/create'].includes(req.url())) return route.fulfill({contentType: 'text/html', body:
+      if ([url,'http://localhost/respond','http://localhost/my-surveys/project','http://localhost/my-surveys/create'].includes(req.url())) return route.fulfill({contentType: 'text/html', body:
         '<!DOCTYPE html><meta charset=utf-8><meta name="viewport" content="width=device-width"><style>' +
         '*{box-sizing:border-box}body,p,h1,h2,h3,fieldset{margin:0}fieldset{padding:0;border:0;min-width:0}body{padding:12px}button{font:inherit}.min-w-0{min-width:0}.sr-only{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}' +
         css + '</style><main class="td-work"></main><script>' + js + '</script>'});
@@ -125,7 +135,7 @@ try {
     await page.getByRole('link',{name:/สร้างหรือแก้ไขแบบสอบถาม/}).click();
     await expect(page).toHaveURL(url);
     await page.getByText(/เวลาและความยินยอม/).click();
-    await field('ข้อความขอความยินยอมก่อนเริ่มตอบ').fill('Test consent');
+    await page.getByLabel(/^ข้อความขอความยินยอมก่อนเริ่มตอบ/).fill('Test consent');
     await add(1,'First','short_text');
     await add(2,'Choose','single_choice');
     const option = (n,i) => field('ตัวเลือกที่ '+n+' ของคำถามที่ '+i);
@@ -144,7 +154,32 @@ try {
     await option(2,3).fill('Blue');
     await add(4,'Comments','long_text');
     await add(5,'Delete me','short_text');
+    const dialog = page.getByRole('dialog');
+    await page.getByRole('link',{name:/กลับไปที่โครงการ/}).click();
+    await expect(dialog).toContainText('ทิ้งการแก้ไข');
+    await button('ปิด').click();
+    await field('ประเภทคำถามที่ 1').selectOption('short_text');
+    await button('ยกเลิก').click();
+    await expect(option(2,1)).toHaveValue('C');
+    await field('ประเภทคำถามที่ 5').selectOption('single_choice');
+    await option(1,5).fill('Temporary');
+    await field('ประเภทคำถามที่ 5').selectOption('short_text');
+    await button('เปลี่ยนประเภท').click();
+    await expect(option(1,5)).toHaveCount(0);
     await button('ลบคำถามที่ 5').click();
+    await expect(dialog).toContainText('Delete me');
+    await expect(button('ยกเลิก')).toBeFocused();
+    const danger = await button('ลบคำถาม').boundingBox();
+    const cancel = await button('ยกเลิก').boundingBox();
+    assert.ok(danger.x + danger.width <= cancel.x);
+    await page.keyboard.press('Enter');
+    await expect(text(5)).toHaveValue('Delete me');
+    await button('ลบคำถามที่ 5').click();
+    await page.keyboard.press('Escape');
+    await expect(text(5)).toHaveValue('Delete me');
+    await button('ลบคำถามที่ 5').click();
+    await button('ลบคำถาม').click();
+    await expect(text(5)).toHaveCount(0);
     await fits();
     await button('พรีวิวมุมผู้ตอบ').click();
     await button('ทดลองตรวจคำตอบ').click();
@@ -183,7 +218,9 @@ try {
     await expect(page.getByText('บันทึกร่างแล้ว')).toBeVisible();
     await page.reload();
     await expect(text(4)).toHaveValue('Edited');
+    await text(4).fill('Unsaved');
     await page.getByRole('link',{name:/กลับไปที่โครงการ/}).click();
+    await button('ทิ้งและออก').click();
     await expect(button('เผยแพร่ใน Sandbox')).toBeDisabled();
     await fits();
     await page.getByLabel(/จำนวนผู้ตอบ/).fill('3');
@@ -212,6 +249,15 @@ try {
     await page.reload();
     await expect(page.getByRole('alert')).toContainText('ไม่มีสิทธิ์');
     await expect(page.getByRole('textbox')).toHaveCount(0);
+    await page.goto('http://localhost/respond');
+    await button('ตรวจสิทธิ์ทดลอง / กลับมาทำต่อ').click();
+    await button('ถอนความยินยอม').click();
+    await button('ยกเลิก').click();
+    assert.deepEqual(actions,['read']);
+    await button('ถอนความยินยอม').click();
+    await button('ถอนและลบร่าง').click();
+    await expect(page.getByRole('status')).toContainText('ถอนความยินยอมแล้ว');
+    assert.deepEqual(actions,['read','withdraw']);
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('Editor passed',width);

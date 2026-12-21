@@ -19,8 +19,9 @@ async function UnifiedAppShell({ children }: { children: ReactNode }) {
       displayName={ctx.displayName}
       userId={ctx.userId}
       isBackOffice={isBackOffice}
+      dashboardStatus={<EnvStatusBanner compact />}
+      status={<EnvStatusBanner />}
     >
-      <EnvStatusBanner />
       {children}
     </ProfileShell>
   );

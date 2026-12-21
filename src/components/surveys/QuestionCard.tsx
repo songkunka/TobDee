@@ -1,6 +1,7 @@
 'use client';
 
 import { isChoice, move, newOption, types, type Question } from '@/modules/surveys/builder';
+import type { useConfirmation } from './ConfirmDialog';
 
 export type EditableQuestion = Question & { editorKey: string };
 
@@ -22,7 +23,8 @@ function OrderButtons({ label, index, count, shift, remove }: {
   );
 }
 
-export function QuestionCard({ q, index, count, change, shift, remove }: {
+export function QuestionCard({ q, index, count, change, shift, remove, ask }: {
+  ask: ReturnType<typeof useConfirmation>['ask'];
   q: EditableQuestion; index: number; count: number;
   change: (data: Partial<Question>) => void;
   shift: (delta: number) => void;
@@ -33,8 +35,15 @@ export function QuestionCard({ q, index, count, change, shift, remove }: {
   const advanced = q.is_screening || q.randomize_options || Object.keys(q.config_json).length > 0;
   function switchType(type: Question['question_type']) {
     const choice = isChoice(type);
-    if (!choice && q.options.some(o => o.label.trim()) &&
-        !window.confirm('เปลี่ยนประเภทแล้วตัวเลือกเดิมจะถูกลบจากร่าง ต้องการเปลี่ยนหรือไม่?')) return;
+    if (!choice && q.options.some(o => o.label.trim())) {
+      ask({
+        title: 'เปลี่ยนประเภท' + name + '?',
+        description: 'เมื่อเปลี่ยนเป็น “' + types[type] + '” ตัวเลือกเดิมทั้งหมดของข้อนี้จะถูกลบออกจากร่าง',
+        action: 'เปลี่ยนประเภท',
+        onConfirm: () => change({ question_type: type, options: [] }),
+      });
+      return;
+    }
     change({ question_type: type, options: choice ? (q.options.length ? q.options : [newOption(), newOption()]) : [] });
   }
 
@@ -42,7 +51,15 @@ export function QuestionCard({ q, index, count, change, shift, remove }: {
     <article className="td-panel sb-question" aria-label={name}>
       <div className="td-row">
         <h3><span className="sb-index">{index + 1}</span> คำถาม</h3>
-        <OrderButtons label={name} index={index} count={count} shift={shift} remove={remove} />
+        <OrderButtons label={name} index={index} count={count} shift={shift} remove={() => {
+          if (!q.text && !q.description && !q.options.length) return remove();
+          ask({
+            title: 'ลบ' + name + '?',
+            description: (q.text.trim() ? '“' + q.text.trim() + '”' : name) + ' จะถูกลบออกจากร่างพร้อมคำอธิบายและตัวเลือกทั้งหมดของข้อนี้',
+            action: 'ลบคำถาม',
+            onConfirm: remove,
+          });
+        }} />
       </div>
       <div className="sb-line">
         <label className="td-field">

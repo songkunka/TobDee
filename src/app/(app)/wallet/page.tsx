@@ -14,8 +14,8 @@ export default async function UnifiedWalletPage() {
   const { supabase, userId } = ctx;
   const adminClient = createSupabaseAdminClient();
 
-  async function readBalance() {
-    if (!adminClient) return 0;
+  async function readLedger() {
+    if (!adminClient) return null;
     const { data: account, error } = await adminClient
       .from('ledger_accounts')
       .select('id')
@@ -24,21 +24,19 @@ export default async function UnifiedWalletPage() {
       .eq('owner_id', userId)
       .maybeSingle();
     if (error) return null;
-    if (!account) return 0;
+    if (!account) return [];
 
     const entries = await adminClient
       .from('ledger_entries')
-      .select('direction, amount_satang')
-      .eq('account_id', account.id);
-    if (entries.error) return null;
-    return entries.data.reduce((sum, entry) => {
-      const amount = Number(entry.amount_satang ?? 0);
-      return sum + (entry.direction === 'CREDIT' ? amount : -amount);
-    }, 0);
+      .select('id, direction, amount_satang, created_at', { count: 'exact' })
+      .eq('account_id', account.id)
+      .order('created_at', { ascending: false });
+    if (entries.error || (entries.count != null && entries.count !== entries.data.length)) return null;
+    return entries.data;
   }
 
-  const [balance, history] = await Promise.all([
-    readBalance(),
+  const [entries, history] = await Promise.all([
+    readLedger(),
     supabase
       .from('withdrawal_requests')
       .select('id, amount_satang, fee_satang, status, created_at')
@@ -47,17 +45,18 @@ export default async function UnifiedWalletPage() {
       .limit(20),
   ]);
 
-  if (balance === null || history.error) return <LoadError label="กระเป๋าเงิน" />;
+  if (!entries || history.error) return <LoadError label="กระเป๋าเงิน" />;
+  const balance = entries.reduce((sum, entry) =>
+    sum + Number(entry.amount_satang) * (entry.direction === 'CREDIT' ? 1 : -1), 0);
 
   return (
     <div className="space-y-4">
       <WalletClient
-        initialWallet={{
-          currency: 'THB',
-          availableSatang: balance,
-          withdrawals: history.data ?? [],
-          note: 'sandbox_balance_not_real_money',
-        }}
+        key={userId}
+        userId={userId}
+        availableSatang={balance}
+        credits={entries.filter(entry => entry.direction === 'CREDIT').slice(0, 20)}
+        withdrawals={history.data ?? []}
       />
       <Link href="/refund" className="td-link">ยอดทดลองและนโยบายการคืนเงิน</Link>
     </div>

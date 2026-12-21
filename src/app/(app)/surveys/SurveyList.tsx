@@ -1,7 +1,13 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { memo, useState } from 'react';
+import Link from 'next/link';
+import { memo, useRef, useState } from 'react';
+import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import { illustration } from '@/components/surveys/illustration';
+import { apiRequest } from '@/lib/api/client';
+import type { Attempt } from '@/modules/surveys/response-flow';
+import './survey-list.css';
 
 const ResponseForm = dynamic(() => import('./ResponseForm').then(module => module.ResponseForm), {
   loading: () => <p role="status">กำลังโหลดแบบตอบ…</p>,
@@ -28,48 +34,123 @@ function localTime(value: string) {
 
 export function SurveyList({ items }: { items: Survey[] }) {
   const [query, setQuery] = useState('');
-  const term = query.toLowerCase().trim();
-  const matches = !term ? items : items.filter(item =>
-    [item.title, item.description, item.category].join(' ').toLowerCase()
-      .includes(term)
-  );
+  const [category, setCategory] = useState('');
+  const [order, setOrder] = useState('latest');
+  const term = query.trim().toLowerCase();
+  const matches = (item: Survey) => (!category || item.category === category) &&
+    [item.title, item.category, item.description].join(' ').toLowerCase().includes(term);
+  const rows = [...items];
+  if (order === 'time') rows.sort((a, b) => (a.minutes ?? Infinity) - (b.minutes ?? Infinity));
+  if (order === 'reward') rows.sort((a, b) => (b.reward ?? -1) - (a.reward ?? -1));
+
   return (
-    <>
-      <p className="td-muted">ดูรายละเอียดก่อนตัดสินใจ การทดลองไม่มีการจ่ายเงินจริง</p>
-      <label className="td-field">ค้นหาจากชื่อ หัวข้อ หรือหมวดหมู่
-        <input type="search" value={query} onChange={e => setQuery(e.target.value)} />
-      </label>
-      <p role="status" className="td-muted">{matches.length ? 'พบ ' + matches.length + ' รายการ' : 'ไม่พบแบบสอบถาม ลองใช้คำค้นอื่น'}</p>
-      {matches.map(item => <SurveyRow key={item.id} item={item} />)}
-    </>
+    <div className="survey-browser">
+      <div className="survey-filters">
+        <label>
+          <Icon name="search" size={19} />
+          <input type="search" aria-label="ค้นหาแบบสอบถาม" placeholder="ค้นหาแบบสอบถาม"
+            value={query} onChange={event => setQuery(event.target.value)} />
+        </label>
+        <select aria-label="หมวดหมู่" value={category} onChange={event => setCategory(event.target.value)}>
+          <option value="">ทุกหมวดหมู่</option>
+          {[...new Set(items.map(item => item.category))].map(label => <option key={label}>{label}</option>)}
+        </select>
+        <label>
+          <Icon name="sort" size={18} />
+          <select aria-label="เรียงตาม" value={order} onChange={event => setOrder(event.target.value)}>
+            <option value="latest">ล่าสุดก่อน</option>
+            <option value="time">เวลาน้อยที่สุด</option>
+            <option value="reward">รางวัลสูงสุด</option>
+          </select>
+        </label>
+      </div>
+      <div className="survey-list">
+        <div className="survey-line survey-head" aria-hidden="true">
+          <span>หัวข้อแบบสอบถาม</span><span>เวลาที่ใช้</span><span>ยอดเข้ากระเป๋าเงิน</span>
+        </div>
+        {!rows.some(matches) && <p role="status">{items.length
+          ? 'ไม่พบแบบสอบถาม ลองเปลี่ยนคำค้นหรือหมวดหมู่'
+          : 'ยังไม่มีแบบสอบถามที่เปิดรับในขณะนี้'}</p>}
+        {/* Keep drafts mounted when filtering or sorting. */}
+        {rows.map(item => <SurveyRow key={item.id} item={item} hidden={!matches(item)} />)}
+      </div>
+    </div>
   );
 }
 
-// Keep an opened form mounted when its details are collapsed, including unsaved answers.
-const SurveyRow = memo(function SurveyRow({ item }: { item: Survey }) {
-  const [opened, setOpened] = useState(false);
+function SurveyInfo({ item, compact = false }: { item: Survey; compact?: boolean }) {
+  const art = illustration(item.title, item.category);
+  return <span className="survey-info">
+    <span className="survey-icon" aria-hidden="true"
+      style={art ? { backgroundImage: 'url(/dashboard/' + art + '.svg)' } : undefined}>
+      {!art && <Icon name="surveys" />}
+    </span>
+    <span><b>{item.title}</b>
+      <small>{compact ? [
+        item.minutes != null && 'ประมาณ ' + item.minutes + ' นาที',
+        item.reward != null && 'เข้ากระเป๋าเงินเมื่อผ่าน ' + item.reward / 100 + ' บาท',
+      ].filter(Boolean).join(' · ') : item.category}</small>
+    </span>
+  </span>;
+}
+
+const SurveyRow = memo(function SurveyRow({ item, hidden }: { item: Survey; hidden: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [attempt, setAttempt] = useState<Attempt>();
+  const [expanded, setExpanded] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function selectSurvey() {
+    if (checking || item.own) return;
+    if (!item.trial) return dialog.current?.showModal();
+    if (attempt) return setExpanded(!expanded);
+    setChecking(true);
+    setFailed(false);
+    const result = await apiRequest<Attempt>('/api/v1/surveys/' + item.trial.id + '/start', {
+      method: 'POST', body: JSON.stringify({ action: 'read' }),
+    });
+    setChecking(false);
+    if (!result.ok || !result.meta?.isMock) return setFailed(true);
+    if (result.data.state === 'identity') {
+      if (!dialog.current?.closest('[hidden]')) dialog.current?.showModal();
+      return;
+    }
+    setAttempt(result.data);
+    setExpanded(true);
+  }
+
   return (
-    <details className="td-panel" onToggle={event => {
-      if (event.currentTarget.open) setOpened(true);
-    }}>
-      <summary className="font-semibold">{item.title}{item.own && " · ของคุณ (ตอบเองไม่ได้)"}</summary>
-      <p className="whitespace-pre-line">{item.description || 'ยังไม่มีคำอธิบายเพิ่มเติม'}</p>
-      <p className="td-muted mt-2">
-        {item.category}
-        {item.minutes != null ? ' · ประมาณ ' + item.minutes + ' นาที' : ' · ยังไม่ระบุเวลา'}
-        {item.reward != null && ' · รางวัลทดลอง ' + (item.reward / 100).toFixed(2) + ' บาท'}
-      </p>
-      <div className="mt-4 space-y-2">
+    <article hidden={hidden} id={'survey-' + item.id}>
+      <button className="survey-line survey-pick" type="button" disabled={item.own || checking}
+        aria-expanded={attempt ? expanded : undefined} onClick={selectSurvey}>
+        <SurveyInfo item={item} />
+        <span className="survey-time"><Icon name="clock" size={16} />
+          {item.minutes != null ? 'ประมาณ ' + item.minutes + ' นาที' : 'ไม่ระบุเวลา'}</span>
+        <strong><span className="sr-only">ยอดเข้ากระเป๋าเงินเมื่อผ่าน </span>{item.reward != null ? '฿' + (item.reward / 100).toFixed(2) : '—'}</strong>
+        <span className="survey-action">{item.own ? 'ตอบเองไม่ได้' : checking ? 'กำลังตรวจสอบ…' :
+          expanded ? 'ซ่อนคำตอบ' : attempt ? 'เปิดอีกครั้ง' : 'เริ่มตอบ'}<Icon name="arrow" size={17} /></span>
+      </button>
+      {failed && <p role="alert">ตรวจสอบสิทธิ์ไม่ได้ กรุณาลองอีกครั้ง</p>}
+      <dialog ref={dialog} className="survey-kyc" aria-labelledby={'kyc-' + item.id} aria-describedby={'reason-' + item.id}>
+        <button type="button" className="survey-close" aria-label="ปิด" onClick={() => dialog.current?.close()}>×</button>
+        <span className="survey-icon"><Icon name="privacy" size={27} /></span>
+        <h2 id={'kyc-' + item.id}>ยืนยันตัวตนเพื่อเริ่มตอบ</h2>
+        <p id={'reason-' + item.id}>กรุณายืนยันตัวตนก่อนตอบแบบสอบถามนี้ เพื่อให้ผู้เข้าร่วมแต่ละคนตอบได้เพียงครั้งเดียว</p>
+        <SurveyInfo item={item} compact />
+        <Link className="survey-action" href="/kyc?from=/surveys" prefetch={false}>ยืนยันตัวตน <Icon name="arrow" size={18} /></Link>
+      </dialog>
+      {attempt && item.trial && <div hidden={!expanded} className="pb-5">
+        <p className="whitespace-pre-line">{item.description}</p>
         {item.starts && <p>เริ่ม {localTime(item.starts)} น. (ไทย)</p>}
-        <p>{item.ends ? 'สิ้นสุด ' + localTime(item.ends) + ' น. (ไทย)' : 'ยังไม่ระบุวันสิ้นสุด'}</p>
+        {item.ends && <p>สิ้นสุด {localTime(item.ends)} น. (ไทย)</p>}
         <h3>เงื่อนไขและความยินยอม {item.consentVersion}</h3>
         <p className="whitespace-pre-wrap">{item.consent.trim() || 'ยังไม่มีรายละเอียดความยินยอม จึงเริ่มไม่ได้'}</p>
-        <p>กติกาการตอบครั้งเดียวใช้กับแบบสอบถามทั้งชุด แม้มีการเปลี่ยนเวอร์ชัน เจ้าของตอบโครงการตนเองไม่ได้</p>
-      </div>
-      {opened && item.trial && !item.own && (
-        <ResponseForm survey={item.trial.id} version={item.trial.version}
+        <p>ตอบได้ครั้งเดียวต่อแบบสอบถาม แม้มีการเปลี่ยนเวอร์ชัน</p>
+        <ResponseForm survey={item.trial.id} version={item.trial.version} initialAttempt={attempt}
+          onIdentityRequired={() => dialog.current?.showModal()}
           consentVersion={item.consentVersion} consent={item.consent} />
-      )}
-    </details>
+      </div>}
+    </article>
   );
 });

@@ -1,86 +1,205 @@
-"use client";
+'use client';
 
-import { StatusBadge } from "@/components/profile-ui/StatusBadge";
+import { useEffect, useRef, useState } from 'react';
+import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import { Accounts, AccountInfo, banks, NameWarning, ProviderLogo, providers, readAccounts,
+  type Account, type Provider } from './Accounts';
+import { WalletHistory, money, type Entry, type Withdrawal } from './WalletHistory';
+import './wallet.css';
 
-export interface WalletWithdrawalItem {
-  id: string;
-  amount_satang: number;
-  fee_satang: number;
-  status: string;
-  created_at: string;
-}
+const headings = {
+  select: 'ถอนเงิน', channels: 'เพิ่มช่องทางการรับเงิน', banks: 'เลือกธนาคาร',
+  setup: 'ตั้งค่าบัญชีรับเงิน', manage: 'จัดการบัญชีรับเงิน', remove: 'นำบัญชีออก?',
+  amount: 'ระบุจำนวนเงิน', review: 'ตรวจสอบรายการ', done: 'ถอนเงินจำลองสำเร็จ',
+};
+type Step = keyof typeof headings;
+type Props = { userId: string; availableSatang: number; credits: Entry[]; withdrawals: Withdrawal[] };
 
-export interface WalletInitialData {
-  currency: string;
-  availableSatang: number;
-  withdrawals: WalletWithdrawalItem[];
-  note: string;
-}
+export function WalletClient({ userId, availableSatang, credits, withdrawals }: Props) {
+  const key = 'tobdee:wallet:demo:' + userId;
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [memoryOnly, setMemoryOnly] = useState(false);
+  const [step, setStep] = useState<Step>('select');
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [account, setAccount] = useState<Account>({ provider: 'KBANK', suffix: '' });
+  const [amount, setAmount] = useState('');
+  const [simulated, setSimulated] = useState<Withdrawal[]>([]);
+  const [error, setError] = useState('');
+  const modal = useRef<HTMLDialogElement>(null);
+  const balance = availableSatang - simulated.reduce((sum, tx) => sum + tx.amount_satang, 0);
+  const satang = Math.round(Number(amount) * 100);
 
-interface WalletClientProps {
-  initialWallet: WalletInitialData;
-}
+  useEffect(() => {
+    const sync = () => setAccounts(readAccounts(key));
+    sync();
+    function refresh(event: StorageEvent) {
+      if (event.key === key || event.key === null) sync();
+    }
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, [key]);
 
-export function WalletClient({ initialWallet }: WalletClientProps) {
-  const wallet = initialWallet;
+  function save(next: Account[]) {
+    setAccounts(next);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      setMemoryOnly(false);
+    } catch {
+      setMemoryOnly(true);
+    }
+  }
 
-  const availableBaht = ((wallet?.availableSatang ?? 0) / 100).toFixed(2);
-  const withdrawals = wallet?.withdrawals ?? [];
+  function go(next: Step) {
+    setStep(next);
+    setError('');
+    const dialog = modal.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    dialog.querySelector('h2')?.focus();
+  }
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold">กระเป๋าเงิน &amp; รางวัล (Sandbox)</h1>
-          <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-            ยอด Reward และประวัติการถอนเงินคำนวณจาก Double-Entry Ledger และแยกจากงบประมาณโครงการวิจัยโดยสมบูรณ์
-          </p>
-        </div>
-        <StatusBadge label="Sandbox Mode" tone="warning" />
-      </div>
+  function setup(provider: Provider) {
+    setAccount({ provider, suffix: '' });
+    go('setup');
+  }
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-          <p className="text-xs text-[var(--tb-text-secondary)]">ยอดทดลอง (ถอนไม่ได้)</p>
-          <p className="mt-2 text-3xl font-bold">{`${availableBaht} ฿`}</p>
-          <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            ไม่ใช่เงินจริง — ยังไม่เชื่อมต่อระบบโอนเงิน PromptPay / ธนาคารจริง
-          </p>
-        </div>
+  function makePrimary() {
+    if (!/^\d{4}$/.test(account.suffix)) return setError('กรุณาระบุเลขตัวอย่างให้ครบ 4 หลัก');
+    save([account, ...accounts.filter(a => a.provider !== account.provider || a.suffix !== account.suffix)]);
+    if (withdrawing) go('select');
+    else modal.current?.close();
+  }
 
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-          <p className="text-xs text-[var(--tb-text-secondary)]">สถานะช่องทางรับเงิน</p>
-          <p className="mt-2 text-base font-semibold">ยังไม่เปิดรับโอนจริง (Not Configured)</p>
-          <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            ยังไม่กำหนดวันเปิดบริการถอนเงินจริง
-          </p>
-        </div>
-      </div>
+  function review() {
+    if (!/^\d+(\.\d{1,2})?$/.test(amount) || satang <= 0 || satang > balance) {
+      return setError('ระบุจำนวนเงินมากกว่า 0 และไม่เกินยอดคงเหลือ โดยใช้ทศนิยมไม่เกิน 2 ตำแหน่ง');
+    }
+    go('review');
+  }
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold">ประวัติคำขอถอนเงิน ({withdrawals.length})</h2>
-        {withdrawals.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 text-xs text-[var(--tb-text-secondary)]">
-            ยังไม่มีรายการคำขอถอนเงิน
-          </div>
-        ) : (
-          <div className="divide-y divide-[var(--tb-border)] rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)]">
-            {withdrawals.map((w) => (
-              <div key={w.id} className="flex items-center justify-between px-5 py-3 text-xs">
-                <div>
-                  <p className="font-medium">
-                    {(w.amount_satang / 100).toFixed(2)} THB (ค่าธรรมเนียม {(w.fee_satang / 100).toFixed(2)} THB)
-                  </p>
-                  <p className="text-[var(--tb-text-secondary)]">
-                    {new Date(w.created_at).toLocaleString("th-TH")}
-                  </p>
-                </div>
-                <StatusBadge label={w.status} tone="neutral" />
-              </div>
-            ))}
-          </div>
-        )}
+  function finish() {
+    // Preview only. Never submit a payout or modify the server ledger.
+    setSimulated(prev => [{
+      id: crypto.randomUUID(), created_at: new Date().toISOString(), amount_satang: satang,
+      status: 'SIMULATED', fee_satang: 0, destination: providers[account.provider],
+    }, ...prev]);
+    go('done');
+  }
+
+  const balanceLine = <div className="wallet-between"><span>ยอดเงินคงเหลือ</span><b>{money(balance)}</b></div>;
+  const selected = <div className="wallet-line wallet-selected"><AccountInfo account={account} /></div>;
+  const back = (to: Step) => <button className="wallet-back" onClick={() => go(to)}>← ย้อนกลับ</button>;
+  const storageWarning = memoryOnly && <p role="status">เบราว์เซอร์บันทึกไม่ได้ บัญชีตัวอย่างจะอยู่ถึงเมื่อปิดหรือรีโหลดหน้านี้</p>;
+
+  return <div className="wallet-view">
+    <div className="wallet-grid">
+      <section className="wallet-balance">
+        <h2>ยอดเงินที่ถอนได้ (จำลอง)</h2>
+        <strong>{money(balance)}</strong>
+        <button className="wallet-button" onClick={() => { setWithdrawing(true); go('select'); }}>
+          ถอนเงิน <Icon name="arrow" size={18} />
+        </button>
+      </section>
+      <section className="wallet-panel wallet-accounts">
+        <h2>บัญชีรับเงิน</h2>
+        <Accounts accounts={accounts}
+          add={() => { setWithdrawing(false); go('channels'); }}
+          choose={a => { setWithdrawing(false); setAccount(a); go('manage'); }} />
+        {storageWarning}
       </section>
     </div>
-  );
+    <WalletHistory credits={credits} withdrawals={[...simulated, ...withdrawals]} />
+    <dialog ref={modal} className="wallet-dialog" aria-labelledby="wallet-heading">
+      <div className="wallet-between">
+        <h2 tabIndex={-1} id="wallet-heading">{headings[step]}</h2>
+        <button className="wallet-close" aria-label="ปิด" onClick={() => modal.current?.close()}>×</button>
+      </div>
+      {step === 'select' && <>
+        {balanceLine}
+        <h3>เลือกบัญชีรับเงิน</h3>
+        <Accounts accounts={accounts} add={() => go('channels')} choose={a => {
+          setAccount(a); setAmount(''); go('amount');
+        }} />
+        {storageWarning}
+        <NameWarning />
+      </>}
+      {step === 'channels' && <>
+        <button className="wallet-option" onClick={() => go('banks')}>
+          <span className="wallet-symbol"><Icon name="wallet" /></span>
+          <span className="wallet-label">บัญชีธนาคาร<small>กสิกรไทย · ไทยพาณิชย์ · กรุงไทย · กรุงเทพ</small></span>
+          <Icon name="chevron" size={16} />
+        </button>
+        {(['PromptPay', 'TrueMoney'] as const).map(p =>
+          <button key={p} className="wallet-option" onClick={() => setup(p)}>
+            <ProviderLogo provider={p} /><span className="wallet-label">{providers[p]}</span>
+            <Icon name="chevron" size={16} />
+          </button>)}
+        {withdrawing && back('select')}
+      </>}
+      {step === 'banks' && <>
+        {(Object.keys(banks) as (keyof typeof banks)[]).map(p =>
+          <button key={p} className="wallet-option" onClick={() => setup(p)}>
+            <ProviderLogo provider={p} /><span className="wallet-label">{banks[p]}</span>
+            <Icon name="chevron" size={16} />
+          </button>)}
+        {back('channels')}
+      </>}
+      {step === 'setup' && <>
+        <div className="wallet-line wallet-selected"><ProviderLogo provider={account.provider} />
+          <b>{providers[account.provider]}</b></div>
+        <NameWarning />
+        <form onSubmit={e => { e.preventDefault(); makePrimary(); }}>
+          <label className="td-field">{account.provider in banks ? 'เลขบัญชี' : 'เบอร์โทรศัพท์'}ตัวอย่าง 4 หลักสุดท้าย
+            <input inputMode="numeric" autoComplete="off" maxLength={4} placeholder="เช่น 4821" value={account.suffix}
+              onChange={e => setAccount({ ...account, suffix: e.target.value.replace(/\D/g, '') })} />
+          </label>
+          <small>ใช้เลขสมมติเท่านั้น บัญชีนี้จะเป็นบัญชีหลักของคุณในเบราว์เซอร์นี้</small>
+          <button className="wallet-button" type="submit">บันทึกเป็นบัญชีหลัก</button>
+        </form>
+        {back(account.provider in banks ? 'banks' : 'channels')}
+      </>}
+      {step === 'manage' && <>
+        {selected}
+        {accounts[0] !== account && <button className="wallet-button" onClick={makePrimary}>ตั้งเป็นบัญชีหลัก</button>}
+        <button className="wallet-back" onClick={() => go('remove')}>นำบัญชีออก</button>
+      </>}
+      {step === 'remove' && <>
+        {selected}
+        <p>บัญชีนี้จะถูกนำออกจากรายการรับเงินที่บันทึกไว้ในเบราว์เซอร์นี้</p>
+        <div className="wallet-between">
+          <button className="wallet-button wallet-danger" onClick={() => {
+            save(accounts.filter(a => a.provider !== account.provider || a.suffix !== account.suffix));
+            modal.current?.close();
+          }}>นำบัญชีออก</button>
+          <button className="wallet-back" onClick={() => go('manage')}>ยกเลิก</button>
+        </div>
+      </>}
+      {step === 'amount' && <>
+        {selected}{balanceLine}
+        <form onSubmit={e => { e.preventDefault(); review(); }}>
+          <label className="td-field">จำนวนเงิน (บาท)
+            <input inputMode="decimal" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} />
+          </label>
+          {balance <= 0 && <small>ยังไม่มียอดเงินสำหรับถอน</small>}
+          <button className="wallet-button" disabled={balance <= 0}>ตรวจสอบรายการ</button>
+        </form>
+        {back('select')}
+      </>}
+      {step === 'review' && <>
+        {selected}
+        <div className="wallet-between">ค่าธรรมเนียมจำลอง <b>฿0.00</b></div>
+        <div className="wallet-between">ยอดที่จะได้รับ <b>{money(satang)}</b></div>
+        <NameWarning />
+        <button className="wallet-button" onClick={finish}>ยืนยันการถอนเงินจำลอง</button>
+        {back('amount')}
+      </>}
+      {step === 'done' && <>
+        {selected}<p>จำลองการถอน {money(satang)} แล้ว ยอดและรายการจำลองจะรีเซ็ตเมื่อโหลดหน้าใหม่</p>
+        <button className="wallet-button" onClick={() => modal.current?.close()}>กลับกระเป๋าเงิน</button>
+      </>}
+      {error && <p role="alert">{error}</p>}
+      <small className="wallet-demo">โหมดทดลอง · ไม่มีการโอนเงินจริง</small>
+    </dialog>
+  </div>;
 }

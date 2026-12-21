@@ -1,7 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { StatusBadge } from "@/components/profile-ui/StatusBadge";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Icon } from "@/components/profile-ui/WorkspaceUI";
+import { illustration } from "@/components/surveys/illustration";
+import { RESEARCH_CATEGORY_OPTIONS } from "@/modules/profiles/options";
+import { filters, localDateTime, timeline, type Filter } from "./timeline";
+import "./history.css";
 import { apiRequest } from "@/lib/api/client";
 
 export interface HistoryItem {
@@ -36,13 +41,31 @@ export interface HistoryItem {
 
 interface HistoryClientProps {
   initialHistory: HistoryItem[];
+  initialNow?: number;
   initialError?: string | null;
 }
 
 export function HistoryClient({
-  initialHistory,
+  initialHistory, initialNow = 0,
   initialError = null,
 }: HistoryClientProps) {
+  const [now, setNow] = useState(initialNow);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    update();
+    const timer = window.setInterval(update, 30000);
+    window.addEventListener("focus", update);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", update);
+    };
+  }, []);
+
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(initialError);
   const [history, setHistory] = useState<HistoryItem[]>(initialHistory);
@@ -81,142 +104,127 @@ export function HistoryClient({
     });
     setSubmitting(false);
     if (res.ok) {
+      dialog.current?.close();
       setAppealTargetId(null);
       setAppealStatement("");
-      setFeedback("ส่งคำร้องอุทธรณ์เรียบร้อยแล้ว");
+      setSuccess("ส่งคำร้องอุทธรณ์เรียบร้อยแล้ว");
+      setFilter("all");
       await loadHistory();
     } else {
       setFeedback("ไม่สามารถส่งคำร้องอุทธรณ์ได้ (อาจเกินระยะเวลาที่กำหนด)");
     }
   }
 
+
+  const [success, setSuccess] = useState("");
+  const { days, counts } = timeline(history, now, filter, query);
+  const selected = Array.from(days.values()).flatMap(day => day.rows).find(row => row.item.id === selectedId);
+  const item = selected?.item;
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold">ประวัติการตอบแบบสอบถาม</h1>
-        <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-          ตรวจสอบสถานะคำตอบ เหตุผลการประเมิน และยื่นอุทธรณ์ภายในระยะเวลาที่กำหนดหลังได้รับแจ้งผล
-        </p>
-      </div>
-
-      {feedback && (
-        <div className="rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] px-4 py-3 text-xs">
-          {feedback}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 text-xs text-[var(--tb-text-secondary)]">
-          กำลังโหลดประวัติการตอบ...
-        </div>
-      ) : loadError ? (
-        <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-5 text-xs text-red-700 sm:flex-row sm:items-center">
-          <span>{loadError}</span>
-          <button
-            type="button"
-            onClick={loadHistory}
-            className="rounded-xl border border-red-300 bg-white px-3 py-1.5 font-medium text-red-700 hover:bg-red-50"
-          >
-            ลองใหม่อีกครั้ง
-          </button>
-        </div>
-      ) : history.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-8 text-center text-xs text-[var(--tb-text-secondary)]">
-          ยังไม่มีประวัติการตอบแบบสอบถาม
+    <div className="history-view">
+      {success && <p role="status">{success}</p>}
+      {loading ? <p role="status">กำลังโหลดประวัติการตอบ…</p> : loadError ? (
+        <div role="alert">{loadError} <button className="td-link" onClick={loadHistory}>ลองใหม่อีกครั้ง</button></div>
+      ) : !history.length ? (
+        <div className="history-empty">
+          <span aria-hidden="true" />
+          <h2>ยังไม่มีประวัติการตอบ</h2>
+          <p>เมื่อเริ่มตอบแล้ว คุณจะติดตามสถานะและดูผลตรวจได้ที่นี่</p>
+          <Link className="history-action" href="/surveys">เลือกแบบสอบถาม <Icon name="arrow" size={18} /></Link>
         </div>
       ) : (
-        <div className="space-y-3">
-          {history.map((item) => {
-            const title = item.surveys?.research_projects?.title ?? "แบบสอบถาม";
-            const reward = ((item.reward_satang_snapshot ?? 0) / 100).toFixed(0);
-            const canAppeal =
-              item.status === "REJECTED_APPEALABLE" &&
-              item.appeal_deadline_at &&
-              Date.parse(item.appeal_deadline_at) > Date.now();
-            const flag = item.quality_flags?.[0];
-
-            return (
-              <div
-                key={item.id}
-                className="space-y-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold">{title}</p>
-                    <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-                      เริ่มทำ: {new Date(item.started_at).toLocaleString("th-TH")} · Reward {reward} THB
-                    </p>
-                  </div>
-                  <StatusBadge
-                    label={item.status}
-                    tone={
-                      item.status === "APPROVED"
-                        ? "success"
-                        : item.status.startsWith("REJECTED")
-                          ? "danger"
-                          : "neutral"
-                    }
-                  />
-                </div>
-
-                {flag && (
-                  <div className="rounded-xl bg-[var(--tb-surface-subtle)] p-3 text-xs">
-                    <p className="font-medium">เหตุผลที่ถูกตรวจสอบ: {flag.reason_code}</p>
-                    {flag.note && (
-                      <p className="mt-0.5 text-[var(--tb-text-secondary)]">{flag.note}</p>
-                    )}
-                  </div>
-                )}
-
-                {canAppeal && (
-                  <div className="space-y-2 border-t border-[var(--tb-border)] pt-3">
-                    <p className="text-xs text-[var(--tb-text-secondary)]">
-                      สามารถยื่นอุทธรณ์ได้ถึง:{" "}
-                      {new Date(item.appeal_deadline_at as string).toLocaleString("th-TH")}
-                    </p>
-                    {appealTargetId === item.id ? (
-                      <div className="space-y-2">
-                        <textarea
-                          rows={3}
-                          value={appealStatement}
-                          onChange={(e) => setAppealStatement(e.target.value)}
-                          placeholder="อธิบายเหตุผลหรือรายละเอียดเพิ่มเติม (อย่างน้อย 10 ตัวอักษร)"
-                          className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] p-3 text-xs"
-                        />
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            disabled={submitting}
-                            onClick={() => submitAppeal(item.id)}
-                            className="rounded-xl bg-[var(--tb-brand-accent)] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
-                          >
-                            {submitting ? "กำลังส่ง..." : "ส่งคำร้องอุทธรณ์"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAppealTargetId(null)}
-                            className="rounded-xl border border-[var(--tb-border)] px-3 py-1.5 text-xs"
-                          >
-                            ยกเลิก
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setAppealTargetId(item.id)}
-                        className="rounded-xl border border-[var(--tb-brand-accent)] px-3 py-1.5 text-xs font-medium text-[var(--tb-brand-accent)]"
-                      >
-                        ยื่นอุทธรณ์ผลการประเมิน
-                      </button>
-                    )}
-                  </div>
-                )}
+        <>
+          <div className="history-tools">
+            <div role="group" aria-label="กรองตามสถานะ">
+              {(Object.keys(filters) as Filter[]).map(key =>
+                (key !== "other" || counts.other > 0 || filter === key) && (
+                  <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+                    {filters[key]} <span>{counts[key]}</span>
+                  </button>
+                ))}
+            </div>
+            <label><Icon name="search" size={19} />
+              <input type="search" aria-label="ค้นหาชื่อแบบสอบถาม" placeholder="ค้นหาชื่อแบบสอบถาม"
+                value={query} onChange={e => setQuery(e.target.value)} />
+            </label>
+          </div>
+          {!days.size && <div className="history-empty" role="status">
+            <p>ไม่พบรายการที่ตรงกับตัวกรอง</p>
+            <button className="td-link" onClick={() => { setFilter("all"); setQuery(""); }}>แสดงทั้งหมด</button>
+          </div>}
+          {Array.from(days, ([key, day]) => (
+            <section className="history-day" key={key}>
+              <h2>{day.heading}<time dateTime={key}>{day.date}</time></h2>
+              <div className="history-list">
+                {day.rows.map(({ item: row, title, category, group, label, clock }) => {
+                  const art = illustration(title, category ?? "");
+                  const categoryName = RESEARCH_CATEGORY_OPTIONS.find(option => option.value === category)?.label;
+                  return (
+                    <button className="history-row" key={row.id} aria-haspopup="dialog" onClick={() => {
+                      setNow(Date.now());
+                      setSelectedId(row.id);
+                      setAppealTargetId(null);
+                      setAppealStatement("");
+                      setFeedback(null);
+                      setSuccess("");
+                      dialog.current?.showModal();
+                    }}>
+                      <time dateTime={row.submitted_at ?? row.started_at}>
+                        {row.submitted_at ? <span className="sr-only">ส่ง </span> : "เริ่ม "}{clock}
+                      </time>
+                      <span className="history-name">
+                        <span aria-hidden="true" style={art ? { backgroundImage: 'url(/dashboard/' + art + '.svg)' } : undefined}>
+                          {!art && <Icon name="surveys" />}
+                        </span>
+                        <span><b>{title}</b><small>{categoryName ?? category}</small></span>
+                      </span>
+                      <span className="history-status">
+                        <span data-group={group}>{label}</span>
+                        {group === "appeal" && row.appeal_deadline_at &&
+                          <small>ถึง {localDateTime(row.appeal_deadline_at).replace(" เวลา ", " ")}</small>}
+                      </span>
+                      <strong><span className="sr-only">ยอดเข้ากระเป๋าเงินเมื่อผ่าน </span>
+                        {row.reward_satang_snapshot == null ? "—" : "฿" + (row.reward_satang_snapshot / 100).toFixed(2)}
+                      </strong>
+                      <Icon name="chevron" size={17} />
+                    </button>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
+            </section>
+          ))}
+        </>
       )}
+      <dialog ref={dialog} aria-label="รายละเอียดการตอบ" className="history-detail">
+        <button className="history-close" aria-label="ปิด" onClick={() => dialog.current?.close()}>×</button>
+        {item && selected ? <>
+          <h2>{selected.title}</h2>
+          <span data-group={selected.group}>{selected.label}</span>
+          <p>เริ่มทำ {localDateTime(item.started_at)}</p>
+          {item.submitted_at && <p>ส่งคำตอบ {localDateTime(item.submitted_at)}</p>}
+          {item.reward_satang_snapshot != null && <p>ยอดเข้ากระเป๋าเงินเมื่อผ่าน {(item.reward_satang_snapshot / 100).toFixed(2)} บาท</p>}
+          {item.quality_flags?.map((flag, i) => <p key={i}>
+            เหตุผลที่ตรวจสอบ · {flag.reason_code} {flag.note}
+          </p>)}
+          {selected.group === "appeal" && item.appeal_deadline_at && <>
+            <p>ยื่นอุทธรณ์ได้ถึง {localDateTime(item.appeal_deadline_at)}</p>
+            {appealTargetId === item.id ? <>
+              <label className="td-field">เหตุผลในการอุทธรณ์ (อย่างน้อย 10 ตัวอักษร)
+                <textarea rows={4} value={appealStatement} disabled={submitting}
+                  onChange={e => setAppealStatement(e.target.value)} />
+              </label>
+              <div className="flex flex-wrap gap-3">
+                <button className="history-action" disabled={submitting} onClick={() => submitAppeal(item.id)}>
+                  {submitting ? "กำลังส่ง…" : "ส่งคำร้องอุทธรณ์"}
+                </button>
+                <button disabled={submitting} onClick={() => { setAppealTargetId(null); setFeedback(null); }}>ยกเลิก</button>
+              </div>
+            </> : <button className="history-action" onClick={() => setAppealTargetId(item.id)}>ยื่นอุทธรณ์ผลการประเมิน</button>}
+          </>}
+          {feedback && <p role="alert">{feedback}</p>}
+        </> : <p>สถานะรายการเปลี่ยนแล้ว กรุณากลับไปดูรายการล่าสุด</p>}
+      </dialog>
     </div>
   );
 }

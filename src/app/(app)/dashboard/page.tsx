@@ -1,12 +1,21 @@
+import { illustration } from '@/components/surveys/illustration';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
-import { StatusBadge } from '@/components/profile-ui/StatusBadge';
-import { getVerifiedViewer, getViewerProfile } from '@/features/auth/service';
+import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import { RewardChart } from './RewardChart';
+import './dashboard.css';
+import { getVerifiedViewer } from '@/features/auth/service';
 import { calculateRespondentCompletion } from '@/modules/profiles/completion';
 import { RESEARCH_CATEGORY_OPTIONS } from '@/modules/profiles/options';
 
 export const dynamic = 'force-dynamic';
+
+const labels: Record<string, string> = {
+  STARTED: 'เริ่มแล้ว', SUBMITTED: 'ส่งแล้ว', PENDING_REVIEW: 'รอตรวจ', UNDER_REVIEW: 'กำลังตรวจ',
+  APPROVED: 'ผ่านแล้ว', REJECTED_APPEALABLE: 'ยื่นอุทธรณ์ได้', APPEAL_OPEN: 'อยู่ระหว่างอุทธรณ์',
+  REJECTED_FINAL: 'ไม่ผ่าน', WITHDRAWN: 'ถอนแล้ว', EXPIRED: 'หมดเวลา',
+};
 
 function categoryLabel(category: string) {
   return (
@@ -22,299 +31,91 @@ export default async function DashboardPage() {
   const { supabase } = ctx;
   const adminClient = createSupabaseAdminClient();
 
-  const [accountContext, { data: rp }, openRes, accountRes] = await Promise.all([
-    getViewerProfile(),
-    supabase
-      .from('respondent_profiles')
-      .select(
-        'pseudonym_id, display_alias, age_confirmed_18_plus, gender, region, province, education_level, occupations, income_range, interests',
-      )
-      .eq('user_id', ctx.userId)
-      .maybeSingle(),
-    adminClient
-      ? adminClient
-          .from('research_projects')
-          .select(
-            'id, owner_id, title, description, category, surveys(survey_versions(estimated_minutes, reward_satang_snapshot, status))',
-          )
-          .eq('status', 'PUBLISHED')
-          .eq('surveys.survey_versions.status', 'PUBLISHED')
-          .order('published_at', { ascending: false })
-          .limit(6)
-      : Promise.resolve({ data: [] }),
-    adminClient
-      ? adminClient
-          .from('ledger_accounts')
-          .select('id')
-          .eq('account_type', 'respondent_available')
-          .eq('owner_type', 'user')
-          .eq('owner_id', ctx.userId)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
+  const now = new Date();
+  const [profile, projects, wallet] = await Promise.all([
+    supabase.from('respondent_profiles')
+      .select('pseudonym_id, display_alias, age_confirmed_18_plus, gender, region, province, education_level, occupations, income_range, interests')
+      .eq('user_id', ctx.userId).maybeSingle(),
+    adminClient?.from('research_projects')
+      .select('id, title, category, surveys!inner(survey_versions!inner(estimated_minutes, reward_satang_snapshot))', { count: 'exact' })
+      .eq('status', 'PUBLISHED').neq('owner_id', ctx.userId)
+      .eq('surveys.survey_versions.status', 'PUBLISHED')
+      .or('start_at.is.null,start_at.lte.' + now.toISOString(), { referencedTable: 'surveys' })
+      .or('end_at.is.null,end_at.gt.' + now.toISOString(), { referencedTable: 'surveys' })
+      .order('published_at', { ascending: false }).limit(5),
+    adminClient?.from('ledger_accounts').select('id')
+      .eq('account_type', 'respondent_available').eq('owner_type', 'user')
+      .eq('owner_id', ctx.userId).maybeSingle(),
   ]);
-
-  let completedCount = 0;
-  let availableSatang = 0;
-  let hasHistoryError = false;
-  let recentHistory: Array<{
-    id: string;
-    status: string;
-    started_at: string;
-    reward_satang_snapshot: number | null;
-    surveys: { research_projects: { title: string } | null } | null;
-  }> = [];
-
-  const openSurveys = (openRes.data ?? []).filter((p) => p.owner_id !== ctx.userId);
-  const account = accountRes.data;
-
-  if (adminClient) {
-    const [historyRes, entriesRes] = await Promise.all([
-      rp?.pseudonym_id
-        ? adminClient
-            .from('survey_responses')
-            .select(
-              'id, status, started_at, survey_versions(reward_satang_snapshot), surveys(research_projects(title))',
-              { count: 'exact' },
-            )
-            .eq('pseudonym_id', rp.pseudonym_id)
-            .order('started_at', { ascending: false })
-            .limit(4)
-        : Promise.resolve({ data: [], error: null, count: 0 }),
-      account
-        ? adminClient
-            .from('ledger_entries')
-            .select('direction, amount_satang')
-            .eq('account_id', account.id)
-        : Promise.resolve({ data: null }),
-    ]);
-
-    completedCount = historyRes.count ?? 0;
-    hasHistoryError = Boolean(historyRes && 'error' in historyRes && historyRes.error);
-    recentHistory = (historyRes.data ?? []).map((row) => {
-      const versionRel = Array.isArray(row.survey_versions)
-        ? row.survey_versions[0]
-        : row.survey_versions;
-      const surveyRel = Array.isArray(row.surveys) ? row.surveys[0] : row.surveys;
-      const rawProjects = surveyRel?.research_projects;
-      const projectRel = Array.isArray(rawProjects) ? rawProjects[0] : rawProjects;
-
-      return {
-        id: row.id,
-        status: row.status,
-        started_at: row.started_at,
-        reward_satang_snapshot:
-          typeof versionRel?.reward_satang_snapshot === 'number'
-            ? versionRel.reward_satang_snapshot
-            : null,
-        surveys: surveyRel
-          ? { research_projects: projectRel ? { title: String(projectRel.title) } : null }
-          : null,
-      };
-    });
-    for (const entry of entriesRes.data ?? []) {
-      const amt = Number(entry.amount_satang ?? 0);
-      availableSatang += entry.direction === 'CREDIT' ? amt : -amt;
-    }
-  }
-
+  const rp = profile.data;
+  const [history, ledger] = await Promise.all([
+    rp?.pseudonym_id ? adminClient?.from('survey_responses')
+      .select('id, status, started_at, survey_versions(reward_satang_snapshot), surveys(research_projects(title))', { count: 'exact' })
+      .eq('pseudonym_id', rp.pseudonym_id).order('started_at', { ascending: false }).limit(4) : null,
+    wallet?.data ? adminClient?.from('ledger_entries')
+      .select('direction, amount_satang, created_at', { count: 'exact' }).eq('account_id', wallet.data.id) : null,
+  ]);
+  const entries = ledger?.data ?? [];
+  const walletError = !wallet || wallet.error || ledger?.error || (ledger?.count != null && ledger.count !== entries.length);
+  const historyError = !adminClient || profile.error || history?.error;
+  const balance = entries.reduce((sum, entry) =>
+    sum + Number(entry.amount_satang) * (entry.direction === 'CREDIT' ? 1 : -1), 0);
   const completion = calculateRespondentCompletion(rp ?? {});
-  const metadataName = ctx.user.user_metadata?.display_name;
-  const displayName = rp?.display_alias?.trim() || accountContext?.data?.display_name ||
-    (typeof metadataName === 'string' && metadataName.trim()) || 'ผู้ใช้งาน';
-  const initials = displayName.slice(0, 2).toUpperCase();
+  const unavailable = 'โหลดข้อมูลไม่ได้ กรุณาลองใหม่อีกครั้ง';
 
   return (
-    <div className="space-y-6">
-      {/* 1. Welcome Section */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--tb-surface-subtle)] text-lg font-bold">
-            {initials}
-          </div>
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold">สวัสดี, {displayName}</h1>
-              <StatusBadge
-                label="e-KYC ยังไม่เปิดบริการ" tone="neutral"
-              />
-            </div>
-            <p className="text-xs text-[var(--tb-text-secondary)]">
-              สำรวจหัวข้อที่สนใจและดูเวลาที่ใช้ ตอนนี้ยังตอบผ่านเว็บไม่ได้
-            </p>
-          </div>
+    <div className="db-grid">
+      <section className="db-wallet">
+        <div>
+          <h2>ยอดในกระเป๋าเงิน</h2>
+          <strong>{walletError ? '—' : '฿' + (balance / 100).toFixed(2)}</strong>
+          <Link href="/wallet">เปิดกระเป๋าเงิน <Icon name="arrow" size={16} /></Link>
         </div>
-
-        <Link
-          href="/surveys"
-          className="rounded-xl bg-[var(--tb-control-selected)] px-4 py-2 text-center text-xs font-medium text-[var(--tb-control-selected-text)] hover:opacity-90"
-        >
-          ค้นหาแบบสอบถาม →
-        </Link>
-      </div>
-
-      {/* Non-blocking Profile & KYC completion prompt */}
-      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface-subtle)] p-4 sm:flex-row sm:items-center">
-        <div className="space-y-0.5">
-          <p className="text-sm font-semibold">
-            ข้อมูลบัญชีของคุณ
-          </p>
-          <p className="text-xs text-[var(--tb-text-secondary)]">
-            {completion.percent < 100
-              ? `โปรไฟล์การจับคู่ของคุณครบ ${completion.percent}% `
-              : 'โปรไฟล์ครบถ้วนแล้ว '}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {completion.percent < 100 && (
-            <Link
-              href="/onboarding"
-              className="rounded-xl border border-[var(--tb-border)] bg-[var(--tb-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--tb-background)]"
-            >
-              เติมโปรไฟล์ ({completion.percent}%)
-            </Link>
-          )}
-          <Link
-            href="/kyc?from=/dashboard"
-            prefetch={false}
-            className="rounded-xl bg-[var(--tb-brand-accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
-          >
-            ดูสถานะ KYC
-          </Link>
-        </div>
-      </div>
-
-      {/* 2. Reward Summary */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Link
-          href="/wallet"
-          className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 transition hover:border-[var(--tb-text-secondary)]"
-        >
-          <p className="text-xs text-[var(--tb-text-secondary)]">ยอดรางวัลทดลอง</p>
-          <p className="mt-2 text-2xl font-bold">
-            {(availableSatang / 100).toFixed(2)} <span className="text-sm font-normal">THB</span>
-          </p>
-          <p className="mt-1 text-xs text-[var(--tb-brand-accent)]">ดูยอดทดลอง →</p>
-        </Link>
-
-        <Link
-          href="/surveys"
-          className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 transition hover:border-[var(--tb-text-secondary)]"
-        >
-          <p className="text-xs text-[var(--tb-text-secondary)]">แบบสอบถามที่เปิดรับ</p>
-          <p className="mt-2 text-2xl font-bold">{openSurveys.length}</p>
-          <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">
-            ตรวจเงื่อนไขก่อนเข้าร่วม
-          </p>
-        </Link>
-
-        <Link
-          href="/history"
-          className="rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 transition hover:border-[var(--tb-text-secondary)]"
-        >
-          <p className="text-xs text-[var(--tb-text-secondary)]">แบบสอบถามที่เข้าร่วม</p>
-          <p className="mt-2 text-2xl font-bold">{completedCount}</p>
-          <p className="mt-1 text-xs text-[var(--tb-text-secondary)]">ดูประวัติการตอบ →</p>
-        </Link>
-      </div>
-
-      {/* 3 & 4. Recommended & Available Surveys (Primary Content) */}
-      <section className="space-y-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold">แบบสอบถามที่เผยแพร่ล่าสุด</h2>
-            <p className="text-xs text-[var(--tb-text-secondary)]">
-              ดูรายละเอียดได้เท่านั้น รางวัลที่แสดงเป็นยอดทดลอง
-            </p>
-          </div>
-          <Link
-            href="/surveys"
-            className="text-xs font-medium text-[var(--tb-brand-accent)] hover:underline"
-          >
-            ดูทั้งหมด →
-          </Link>
-        </div>
-
-        {openSurveys.length === 0 ? (
-          <div className="rounded-xl bg-[var(--tb-surface-subtle)] p-6 text-center text-xs text-[var(--tb-text-secondary)]">
-            ยังไม่มีแบบสอบถามที่เปิดรับในขณะนี้
-          </div>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {openSurveys.slice(0, 4).map((p) => {
-              const sv = Array.isArray(p.surveys) ? p.surveys[0] : p.surveys;
-              const versions = (sv?.survey_versions ?? []) as Array<{
-                estimated_minutes?: number;
-                reward_satang_snapshot?: number;
-                status?: string;
-              }>;
-              const pubVer = versions.find((v) => v.status === 'PUBLISHED');
-              const rewardThb = ((pubVer?.reward_satang_snapshot ?? 0) / 100).toFixed(2);
-              const mins = pubVer?.estimated_minutes;
-
-              return (
-                <Link
-                  key={p.id}
-                  href={`/surveys?highlight=${p.id}`}
-                  className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--tb-border)] p-4 transition hover:border-[var(--tb-text-secondary)]"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-[var(--tb-text-secondary)]">
-                        {categoryLabel(p.category)}{mins != null && ' · ประมาณ ' + mins + ' นาที'}
-                      </span>
-                      {pubVer?.reward_satang_snapshot != null && <StatusBadge label={rewardThb + " THB (Sandbox)"} tone="success" />}
-                    </div>
-                    <p className="mt-1.5 text-sm font-semibold">{p.title}</p>
-                    {p.description && (
-                      <p className="mt-1 line-clamp-2 text-xs text-[var(--tb-text-secondary)]">
-                        {p.description}
-                      </p>
-                    )}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
+        {walletError ? <p>{unavailable}</p> : <RewardChart now={now} entries={entries} />}
       </section>
-
-      {/* 5. Recent Survey History */}
-      <section className="space-y-3 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold">ประวัติการตอบล่าสุด</h2>
-          <Link
-            href="/history"
-            className="text-xs font-medium text-[var(--tb-brand-accent)] hover:underline"
-          >
-            ดูทั้งหมด →
-          </Link>
-        </div>
-
-        {hasHistoryError ? (
-          <p className="text-xs text-red-700">
-            ไม่สามารถโหลดประวัติการตอบล่าสุดได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง
-          </p>
-        ) : recentHistory.length === 0 ? (
-          <p className="text-xs text-[var(--tb-text-secondary)]">
-            ยังไม่มีประวัติการตอบแบบสอบถาม
-          </p>
-        ) : (
-          <div className="divide-y divide-[var(--tb-border)]">
-            {recentHistory.map((item) => (
-              <div key={item.id} className="flex items-center justify-between py-2.5 text-xs">
-                <div>
-                  <p className="font-medium">
-                    {item.surveys?.research_projects?.title ?? 'แบบสอบถาม'}
-                  </p>
-                  <p className="text-[var(--tb-text-secondary)]">
-                    {new Date(item.started_at).toLocaleDateString('th-TH')}
-                  </p>
-                </div>
-                <StatusBadge label={item.status} tone="neutral" />
+      <div className="db-counts">
+        <Link href="/surveys"><Icon name="surveys" size={18} />เปิดรับอยู่
+          <strong>{projects?.count ?? '—'}</strong> ชุด</Link>
+        <Link href="/history"><Icon name="history" size={18} />เข้าร่วมแล้ว
+          <strong>{historyError ? '—' : history?.count ?? 0}</strong> ชุด</Link>
+      </div>
+      {!profile.error && completion.percent < 100 && (
+        <Link className="db-complete" href="/onboarding">เติมโปรไฟล์เพื่อจับคู่แบบสอบถาม · ครบแล้ว {completion.percent}% →</Link>
+      )}
+      <section className="db-panel">
+        <div className="db-heading"><h2>แบบสอบถามล่าสุด</h2><Link href="/surveys">ดูทั้งหมด →</Link></div>
+        {!projects || projects.error ? <p>{unavailable}</p> : !projects.data?.length ?
+          <p>ยังไม่มีแบบสอบถามที่เปิดรับในขณะนี้</p> : projects.data.map(project => {
+            const survey = Array.isArray(project.surveys) ? project.surveys[0] : project.surveys;
+            const version = survey?.survey_versions?.[0];
+            const art = illustration(project.title, project.category);
+            return (
+              <Link key={project.id} className="db-survey" href={'/surveys#survey-' + project.id}>
+                <span aria-hidden="true" className="db-art" style={art ? { backgroundImage: 'url(/dashboard/' + art + '.svg)' } : undefined}>
+                  {!art && <Icon name="surveys" />}
+                </span>
+                <span className="db-title"><b>{project.title}</b><small>{categoryLabel(project.category)}</small></span>
+                <span className="db-time"><Icon name="clock" size={15} />{version?.estimated_minutes != null ? version.estimated_minutes + ' นาที' : 'ไม่ระบุ'}</span>
+                <b className="db-price">{version?.reward_satang_snapshot != null ? '฿' + (version.reward_satang_snapshot / 100).toFixed(2) : '—'}</b>
+                <Icon name="chevron" size={15} />
+              </Link>
+            );
+          })}
+      </section>
+      <section className="db-panel">
+        <div className="db-heading"><h2>ประวัติล่าสุด</h2><Link href="/history">ดูทั้งหมด →</Link></div>
+        {historyError ? <p>{unavailable}</p> : !history?.data?.length ? <p>ยังไม่มีประวัติการตอบแบบสอบถาม</p> :
+          history.data.map(item => {
+            const survey = Array.isArray(item.surveys) ? item.surveys[0] : item.surveys;
+            const project = Array.isArray(survey?.research_projects) ? survey.research_projects[0] : survey?.research_projects;
+            const version = Array.isArray(item.survey_versions) ? item.survey_versions[0] : item.survey_versions;
+            return <div className="db-history" key={item.id}>
+              <b>{project?.title ?? 'แบบสอบถาม'}</b>
+              <div><small>{new Date(item.started_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Asia/Bangkok' })} · {labels[item.status] ?? item.status}</small>
+                {version?.reward_satang_snapshot != null && <b title="รางวัลที่กำหนดไว้สำหรับแบบสอบถาม">฿{version.reward_satang_snapshot / 100}</b>}
               </div>
-            ))}
-          </div>
-        )}
+            </div>;
+          })}
       </section>
     </div>
   );

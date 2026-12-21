@@ -88,5 +88,5 @@ export default async function ResponseHistoryPage() {
     };
   });
 
-  return <HistoryClient initialHistory={initialHistory} />;
+  return <HistoryClient initialHistory={initialHistory} initialNow={Date.now()} />;
 }

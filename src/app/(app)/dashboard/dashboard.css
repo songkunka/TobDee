@@ -1,0 +1,84 @@
+.td-work .db-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  gap: 24px 22px;
+  font-size: 15px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+
+  a:hover { text-decoration: underline; }
+  small { display: block; font-size: 13px; color: var(--tb-text-secondary); }
+  b { font-weight: 600; }
+  .db-wallet {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    color: white;
+    background: #34337b;
+    padding: 26px 30px;
+    border-radius: 22px;
+  }
+  .db-wallet h2 { font-size: 15px; font-weight: 500; }
+  .db-wallet strong { display: block; font-size: clamp(32px, 3vw, 42px); letter-spacing: -1px; margin: 6px 0 12px; }
+  .db-wallet a { display: inline-flex; align-items: center; gap: 4px; color: #e0e4ff; font-size: 14px; font-weight: 600; }
+  .db-wallet a:focus-visible { outline-color: white; }
+  .db-chart { width: min(100%, 292px); font-size: 13px; color: #e6e8ff; }
+  .db-chart > div { display: flex; justify-content: space-between; height: 118px; }
+  .db-chart > div > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
+  .db-chart i { width: clamp(20px, 2vw, 28px); min-height: 2px; background: #a8a6f1; border-radius: 6px 6px 0 0; }
+  .db-chart i.db-latest { background: #7be4c5; }
+  .db-chart span:first-child { color: white; font-weight: 600; }
+  .db-counts { display: grid; grid-template-rows: 1fr 1fr; gap: 14px; }
+  .db-counts a {
+    background: white;
+    border-radius: 15px;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    color: var(--tb-text-secondary);
+    gap: 6px;
+  }
+  .db-counts svg { color: var(--indigo); margin-right: 3px; }
+  .db-counts strong { font-size: 29px; color: var(--tb-text-primary); margin-left: auto; }
+  .db-complete { grid-column: 1 / -1; color: var(--indigo); font-weight: 600; }
+  .db-panel { background: white; border-radius: 18px; border: 1px solid var(--tb-border); padding: 23px 22px 10px; }
+  .db-heading, .db-history div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .db-heading { margin-bottom: 8px; }
+  .db-heading a { color: var(--indigo); font-weight: 600; font-size: 14px; flex: none; }
+  .db-panel p { padding: 44px 0; text-align: center; color: var(--tb-text-secondary); }
+  .db-history, .db-survey { border-bottom: 1px solid var(--tb-border); padding-block: 17px; }
+  .db-panel > :last-child { border-bottom: none; }
+  .db-history div { font-size: 14px; margin-top: 6px; }
+  .db-survey { display: flex; align-items: center; gap: 10px; min-height: 89px; }
+  .db-survey:hover { background: #f8f9fe; text-decoration: none; }
+  .db-survey:hover b:first-child { text-decoration: underline; }
+  .db-art { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: #e8eafa center / cover; color: var(--indigo); flex: none; }
+  .db-title { flex: 1; }
+  .db-title small { margin-top: 3px; }
+  .db-time { display: flex; align-items: center; gap: 5px; color: var(--tb-text-secondary); width: 73px; font-size: 14px; }
+  .db-price { min-width: 65px; text-align: right; color: var(--indigo); font-size: 17px; }
+  .db-survey > svg { transform: rotate(-90deg); color: var(--tb-text-secondary); }
+
+  @media (min-width: 56.01rem) and (max-width: 77rem), (max-width: 51rem) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    .db-counts { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+  }
+  @media (max-width: 40rem) {
+    .db-wallet { padding: 21px; }
+    .db-chart { width: 100%; }
+    .db-chart i { width: 23px; }
+    .db-counts { gap: 10px; }
+    .db-counts a { padding: 12px; flex-wrap: wrap; gap: 4px; }
+    .db-counts strong { font-size: 22px; }
+    .db-panel { padding: 16px 14px 6px; }
+    .db-survey { display: grid; grid-template-columns: auto 1fr auto; gap: 5px 10px; }
+    .db-title { grid-column: 2 / -1; }
+    .db-time { grid-column: 2; }
+    .db-survey > svg { display: none; }
+    .db-heading a { font-size: 13px; }
+  }
+}

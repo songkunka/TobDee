@@ -1,8 +1,14 @@
 import { runtimePolicy } from '@/lib/env';
 
-export function EnvStatusBanner() {
+export function EnvStatusBanner({ compact = false }: { compact?: boolean }) {
   const {appEnv,accountWrites,sandboxWrites} = runtimePolicy();
 
+  if (compact) {
+    return <span className="td-mode" role="status">
+      {!accountWrites ? 'โหมดทดลอง · ดูข้อมูลเท่านั้น' : sandboxWrites
+        ? 'โหมดทดลอง · ไม่มีเงินจริง' : 'โหมดทดลอง · ยังส่งคำตอบไม่ได้'}
+    </span>;
+  }
   if (appEnv === 'production' && accountWrites) {
     return null;
   }
