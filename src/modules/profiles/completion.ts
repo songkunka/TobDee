@@ -52,6 +52,112 @@ export function evaluateBirthDateEligibility(
   };
 }
 
+const THAI_MONTHS = [
+  "มกราคม",
+  "กุมภาพันธ์",
+  "มีนาคม",
+  "เมษายน",
+  "พฤษภาคม",
+  "มิถุนายน",
+  "กรกฎาคม",
+  "สิงหาคม",
+  "กันยายน",
+  "ตุลาคม",
+  "พฤศจิกายน",
+  "ธันวาคม",
+] as const;
+
+export function formatThaiBirthDate(birthDate: string | null | undefined): string | null {
+  if (!birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return null;
+  const [y, m, d] = birthDate.split("-").map(Number);
+  const monthName = THAI_MONTHS[m - 1];
+  if (!monthName || d < 1 || d > 31) return null;
+  return `${d} ${monthName} ค.ศ. ${y}`;
+}
+
+export const MATCHING_PROFILE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+export interface MatchingProfileCooldown {
+  locked: boolean;
+  lastUpdatedAt: string | null;
+  nextAllowedAt: string | null;
+  remainingMs: number;
+  remainingLabel: string | null;
+  nextAllowedLabel: string | null;
+}
+
+export function evaluateMatchingProfileCooldown(
+  lastUpdatedAt: string | null | undefined,
+  nowMs = Date.now(),
+): MatchingProfileCooldown {
+  if (!lastUpdatedAt) {
+    return {
+      locked: false,
+      lastUpdatedAt: null,
+      nextAllowedAt: null,
+      remainingMs: 0,
+      remainingLabel: null,
+      nextAllowedLabel: null,
+    };
+  }
+  const parsed = Date.parse(lastUpdatedAt);
+  if (Number.isNaN(parsed)) {
+    return {
+      locked: false,
+      lastUpdatedAt: null,
+      nextAllowedAt: null,
+      remainingMs: 0,
+      remainingLabel: null,
+      nextAllowedLabel: null,
+    };
+  }
+
+  const nextMs = parsed + MATCHING_PROFILE_COOLDOWN_MS;
+  const remainingMs = Math.max(0, nextMs - nowMs);
+  if (remainingMs <= 0) {
+    return {
+      locked: false,
+      lastUpdatedAt,
+      nextAllowedAt: null,
+      remainingMs: 0,
+      remainingLabel: null,
+      nextAllowedLabel: null,
+    };
+  }
+
+  const totalMinutes = Math.ceil(remainingMs / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  const remainingLabel =
+    hours > 0 && minutes > 0
+      ? `${hours} ชั่วโมง ${minutes} นาที`
+      : hours > 0
+        ? `${hours} ชั่วโมง`
+        : `${Math.max(1, minutes)} นาที`;
+
+  const nextDate = new Date(nextMs);
+  const datePart = nextDate.toLocaleDateString("th-TH", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Bangkok",
+  });
+  const timePart = nextDate.toLocaleTimeString("th-TH", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Bangkok",
+  });
+
+  return {
+    locked: true,
+    lastUpdatedAt,
+    nextAllowedAt: nextDate.toISOString(),
+    remainingMs,
+    remainingLabel,
+    nextAllowedLabel: `${datePart} เวลา ${timePart} น.`,
+  };
+}
+
 export interface AgeEligibilityResult {
   eligible: boolean;
   estimatedAge: number | null;
@@ -61,7 +167,7 @@ export interface AgeEligibilityResult {
 }
 
 /**
- * Computes MVP 18+ eligibility from self-declared birth year.
+ * Computes minimum-age (18 years and older) eligibility from self-declared birth year.
  * Strictly marks source as 'self_declared' and NEVER claims e-KYC verification.
  */
 export function evaluateSelfDeclaredAgeEligibility(
@@ -120,12 +226,13 @@ export interface RespondentCompletionInput {
 export function calculateRespondentCompletion(
   profile: RespondentCompletionInput,
 ): ProfileCompletionSummary {
+  // Display name/alias is an account setting edited directly on /profile,
+  // not a demographic survey-matching attribute.
   const checks: Array<{ key: string; done: boolean }> = [
-    { key: "display_alias", done: Boolean(profile.display_alias?.trim()) },
     { key: "gender", done: Boolean(profile.gender?.trim()) },
     {
       key: "location",
-      done: Boolean(profile.region?.trim() || profile.province?.trim()),
+      done: Boolean(profile.province?.trim() || profile.region?.trim()),
     },
     { key: "education", done: Boolean(profile.education_level?.trim()) },
     {

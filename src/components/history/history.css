@@ -86,6 +86,18 @@
     .history-name b { font-size: 15px; }
     .history-row time { grid-column: 1 / -1; grid-row: 2; }
     .history-status { grid-column: 1; }
+    .history-detail {
+      position: fixed;
+      inset: auto 0 0 0;
+      margin: 0;
+      width: 100%;
+      max-width: none;
+      max-height: 88dvh;
+      overflow-y: auto;
+      border-radius: 22px 22px 0 0;
+      padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+      animation: tdSheetRise 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
   }
   @media (max-width: 30rem) {
     [role="group"] { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }

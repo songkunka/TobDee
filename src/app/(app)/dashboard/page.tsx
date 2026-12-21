@@ -82,7 +82,7 @@ export default async function DashboardPage() {
       </div>
       {!profile.error && completion.percent < 100 && (
         <Link className="db-complete" href="/onboarding">
-          เติมโปรไฟล์เพื่อจับคู่แบบสอบถาม · ครบแล้ว {completion.percent}% →
+          ตั้งค่าข้อมูลจับคู่แบบสอบถาม · ครบแล้ว {completion.percent}% →
           <DeeDee pose="point" placement="prompt" />
         </Link>
       )}

@@ -4,13 +4,13 @@ import {
   sanitizeNextPath,
 } from '@/features/auth/schemas';
 import { respondentProfileSchema } from '@/features/profile/schemas';
+import { evaluateBirthDateEligibility } from '@/modules/profiles/completion';
 import { createProjectSchema } from '@/modules/surveys/schemas';
 
 describe('Auth & Routing Schemas', () => {
-  it('requires separate terms, privacy acceptance, and 18+ date of birth on registration', () => {
+  it('requires separate terms, privacy acceptance, and strong password on registration', () => {
     const missingPrivacy = registerSchema.safeParse({
       displayName: 'สมชาย',
-      birthDate: '2000-05-15',
       email: 'somchai@example.com',
       password: 'Password123',
       acceptTerms: true,
@@ -18,25 +18,28 @@ describe('Auth & Routing Schemas', () => {
     });
     expect(missingPrivacy.success).toBe(false);
 
-    const underage = registerSchema.safeParse({
+    const weakPassword = registerSchema.safeParse({
       displayName: 'สมชาย',
-      birthDate: '2012-05-15',
       email: 'somchai@example.com',
-      password: 'Password123',
+      password: 'passwordonly',
       acceptTerms: true,
       acknowledgePrivacy: true,
     });
-    expect(underage.success).toBe(false);
+    expect(weakPassword.success).toBe(false);
 
     const valid = registerSchema.safeParse({
       displayName: 'สมชาย',
-      birthDate: '2000-05-15',
       email: 'somchai@example.com',
       password: 'Password123',
       acceptTerms: true,
       acknowledgePrivacy: true,
     });
     expect(valid.success).toBe(true);
+  });
+
+  it('validates minimum age 18+ via birth date in onboarding', () => {
+    expect(evaluateBirthDateEligibility('2012-05-15').eligible).toBe(false);
+    expect(evaluateBirthDateEligibility('2000-05-15').eligible).toBe(true);
   });
 
   it('sanitizes open redirect nextPath values to /dashboard', () => {

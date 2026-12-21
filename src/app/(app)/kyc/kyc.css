@@ -330,5 +330,17 @@
     .kyc-visual {
       height: 132px;
     }
+    .kyc-dialog {
+      position: fixed;
+      inset: auto 0 0 0;
+      margin: 0;
+      width: 100%;
+      max-width: none;
+      max-height: 88dvh;
+      overflow-y: auto;
+      border-radius: 22px 22px 0 0;
+      padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+      animation: tdSheetRise 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
   }
 }

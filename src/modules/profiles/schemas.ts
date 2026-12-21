@@ -44,11 +44,19 @@ export const respondentProfilePatchSchema = z
     display_alias: z.string().trim().min(1).max(60).optional(),
     onboarding_step: z.enum(ONBOARDING_STEPS).optional(),
     onboarding_completed: z.boolean().optional(),
+    birth_date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .nullable()
+      .optional(),
     birth_year: z.number().int().min(1900).max(currentYear).nullable().optional(),
     age_confirmed_18_plus: z.boolean().optional(),
     gender: z.string().trim().max(40).nullable().optional(),
+    marital_status: z.string().trim().max(40).nullable().optional(),
     region: z.string().trim().max(60).nullable().optional(),
     province: z.string().trim().max(60).nullable().optional(),
+    residence_type: z.string().trim().max(40).nullable().optional(),
+    household_size: z.string().trim().max(40).nullable().optional(),
     education_level: z.string().trim().max(60).nullable().optional(),
     occupations: z.array(z.string().trim().min(1).max(50)).max(5).optional(),
     income_range: z.string().trim().max(60).nullable().optional(),

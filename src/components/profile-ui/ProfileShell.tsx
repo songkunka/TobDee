@@ -20,6 +20,7 @@ interface NavItem {
 interface ProfileShellProps {
   userId: string;
   displayName: string;
+  avatarUrl?: string | null;
   isBackOffice: boolean;
   children: React.ReactNode;
 }
@@ -73,7 +74,7 @@ function useOtherPage(userId: string, current: Area, task: string) {
   }, () => homes[other]);
 }
 
-export function ProfileShell({ userId, displayName, isBackOffice, children }: ProfileShellProps) {
+export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, children }: ProfileShellProps) {
   const pathname = usePathname();
   const task = workPath(pathname, useSearchParams().get('from'));
   const area = areaOf(task) ?? 'answer';
@@ -96,10 +97,14 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
                 : 'ภาพรวมของฉัน';
 
   const profile = useRef<HTMLDetailsElement>(null);
+  const mobileMore = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     function closeOutside(event: Event) {
+      if (!(event.target instanceof Node)) return;
       const menu = profile.current;
-      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+      if (menu?.open && !menu.contains(event.target)) menu.open = false;
+      const mobile = mobileMore.current;
+      if (mobile?.open && !mobile.contains(event.target)) mobile.open = false;
     }
     document.addEventListener('pointerdown', closeOutside);
     document.addEventListener('focusin', closeOutside);
@@ -191,7 +196,14 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
                 }
               }}>
               <summary aria-label={'บัญชีของฉัน ' + displayName}>
-                <span aria-hidden="true">{displayName.slice(0, 2).toUpperCase()}</span>
+                <span aria-hidden="true">
+                  {avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatarUrl} alt="" className="td-rail-avatar" />
+                  ) : (
+                    displayName.slice(0, 2).toUpperCase()
+                  )}
+                </span>
                 <b className="truncate">{displayName}</b>
                 <Icon name="chevron" size={17} />
               </summary>
@@ -221,19 +233,17 @@ export function ProfileShell({ userId, displayName, isBackOffice, children }: Pr
               )}
             </div>
           )}
-          {answering && (
-            <details key={pathname + task} className="td-small"
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && event.currentTarget.open) {
-                  event.currentTarget.open = false;
-                  event.currentTarget.querySelector('summary')?.focus();
-                }
-              }}
-            >
-              <summary><Icon name="more" />เพิ่มเติม</summary>
-              <div className="td-more">{secondary}</div>
-            </details>
-          )}
+          <details key={pathname + task} ref={mobileMore} className="td-small"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && event.currentTarget.open) {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector('summary')?.focus();
+              }
+            }}
+          >
+            <summary><Icon name="more" />เพิ่มเติม</summary>
+            <div className="td-more">{secondary}</div>
+          </details>
         </nav>
         <main id="workspace" tabIndex={-1} className="min-w-0">
           {projectNav.length > 0 && (

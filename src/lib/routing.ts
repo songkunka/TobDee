@@ -35,7 +35,10 @@ export function sanitizeNextPath(value: unknown): string {
   if (shared !== path) return shared;
   if (path === '/onboarding') {
     const target = onboardingTarget(params.get('next'));
-    return target ? '/onboarding?next=' + target : path;
+    const parts: string[] = [];
+    if (params.get('welcome') === '1') parts.push('welcome=1');
+    if (target) parts.push('next=' + target);
+    return parts.length ? `${path}?${parts.join('&')}` : path;
   }
   return RETURN_PAGES.has(value) || areaOf(value) === 'collect' ? value : '/dashboard';
 }

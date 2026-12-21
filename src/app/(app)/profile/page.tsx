@@ -5,16 +5,27 @@ import { Icon, LoadError } from '@/components/profile-ui/WorkspaceUI';
 import { getVerifiedViewer, getViewerProfile } from '@/features/auth/service';
 import { sharedPath } from '@/lib/workspace';
 import { decline, provinceLabel } from '@/modules/profiles/answers';
-import { calculateRespondentCompletion } from '@/modules/profiles/completion';
+import {
+  calculateRespondentCompletion,
+  evaluateBirthDateEligibility,
+  evaluateMatchingProfileCooldown,
+  formatThaiBirthDate,
+} from '@/modules/profiles/completion';
 import {
   EDUCATION_OPTIONS,
   GENDER_OPTIONS,
+  HOUSEHOLD_SIZE_OPTIONS,
   INCOME_RANGE_OPTIONS,
   INTEREST_OPTIONS,
+  MARITAL_STATUS_OPTIONS,
   OCCUPATION_OPTIONS,
   PROVINCE_OPTIONS,
   REGION_OPTIONS,
+  RESIDENCE_TYPE_OPTIONS,
+  regionForProvince,
 } from '@/modules/profiles/options';
+import { AvatarUploader } from './AvatarUploader';
+import { InlineNameEditor } from './InlineNameEditor';
 import './profile.css';
 
 export const dynamic = 'force-dynamic';
@@ -35,12 +46,6 @@ function getInitials(name: string) {
   const parts = clean.split(/\s+/);
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
   return clean.slice(0, 2).toUpperCase();
-}
-
-function formatBirthDate(iso: unknown) {
-  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
 }
 
 export default async function UnifiedProfilePage({
@@ -75,10 +80,39 @@ export default async function UnifiedProfilePage({
   if (error || account?.error) return <LoadError label="โปรไฟล์" />;
   const userRow = account?.data;
   const completion = calculateRespondentCompletion(rp ?? {});
-  const alias = rp?.display_alias?.trim() || userRow?.display_name?.trim() || 'ผู้ใช้งาน TobDee';
-  const birthDateDisplay = formatBirthDate(ctx.user.user_metadata?.birth_date);
+  const alias =
+    userRow?.display_name?.trim() ||
+    rp?.display_alias?.trim() ||
+    'ผู้ใช้งาน TobDee';
 
-  const identityExpired = identity?.expires_at ? Date.parse(identity.expires_at) <= Date.now() : false;
+  const meta = (ctx.user.user_metadata ?? {}) as Record<string, unknown>;
+  const rawAvatarPath = meta.avatar_path;
+  const rawAvatarTs = meta.avatar_updated_at;
+  const avatarUrl =
+    typeof rawAvatarPath === 'string' && rawAvatarPath.startsWith(`${ctx.userId}/`)
+      ? `/api/v1/profile/avatar?v=${typeof rawAvatarTs === 'number' ? rawAvatarTs : 1}`
+      : null;
+
+  const rawBirthDate = typeof meta.birth_date === 'string' ? meta.birth_date : null;
+  const birthDateDisplay = formatThaiBirthDate(rawBirthDate);
+  const birthDateAge = rawBirthDate
+    ? evaluateBirthDateEligibility(rawBirthDate).age
+    : null;
+
+  const extraMeta =
+    meta.matching_profile && typeof meta.matching_profile === 'object'
+      ? (meta.matching_profile as Record<string, unknown>)
+      : {};
+
+  const cooldown = evaluateMatchingProfileCooldown(
+    typeof meta.matching_profile_updated_at === 'string'
+      ? meta.matching_profile_updated_at
+      : null,
+  );
+
+  const identityExpired = identity?.expires_at
+    ? Date.parse(identity.expires_at) <= Date.now()
+    : false;
   const kycStatus = identityExpired ? 'expired' : (identity?.status ?? 'none');
   const kycPending = kycStatus === 'pending' || kycStatus === 'manual_review';
   const kycDone = false;
@@ -86,12 +120,12 @@ export default async function UnifiedProfilePage({
 
   const verificationSteps = [
     {
-      label: 'ตั้งค่าโปรไฟล์',
+      label: 'การตั้งค่าข้อมูลจับคู่แบบสอบถาม',
       detail: profileSetupDone
-        ? 'ตั้งค่าข้อมูลโปรไฟล์ครบถ้วนแล้ว'
+        ? 'ตั้งค่าข้อมูลจับคู่แบบสอบถามครบถ้วนแล้ว'
         : completion.percent > 0
-          ? `กรอกข้อมูลแล้ว ${completion.percent}% · กรุณาตั้งค่าให้ครบ`
-          : 'ยังไม่ได้ตั้งค่าข้อมูลโปรไฟล์',
+          ? `กรอกข้อมูลแล้ว ${completion.percent}% · เติมข้อมูลให้ครบเพื่อรับแบบสอบถามที่ตรงกลุ่ม`
+          : 'ยังไม่ได้ตั้งค่าข้อมูลจับคู่แบบสอบถาม',
       done: profileSetupDone,
     },
     {
@@ -109,14 +143,31 @@ export default async function UnifiedProfilePage({
   const missingSteps = verificationSteps.filter((s) => !s.done);
   const allVerified = missingSteps.length === 0;
   const nextVerifyHref = sharedPath('/kyc', from);
-  const nextVerifyLabel = allVerified
-    ? 'ดูสถานะยืนยันตัวตน'
-    : 'ไปหน้ายืนยันตัวตน';
+  const nextVerifyLabel = allVerified ? 'ดูสถานะยืนยันตัวตน' : 'ไปหน้ายืนยันตัวตน';
 
   const genderLabel = labelOf(GENDER_OPTIONS, rp?.gender);
-  const regionLabel = labelOf(REGION_OPTIONS, rp?.region);
+  const maritalLabel = labelOf(
+    MARITAL_STATUS_OPTIONS,
+    typeof extraMeta.marital_status === 'string' ? extraMeta.marital_status : null,
+  );
   const provinceText = labelOf(PROVINCE_OPTIONS, rp?.province);
-  const locationLabel = [regionLabel, provinceText].filter(Boolean).join(' · ') || null;
+  const derivedRegionCode =
+    rp?.province && rp.province !== decline.value
+      ? regionForProvince(rp.province) ?? rp?.region
+      : rp?.region;
+  const regionLabel = labelOf(REGION_OPTIONS, derivedRegionCode);
+  const locationLabel =
+    provinceText && provinceText !== decline.label && regionLabel && regionLabel !== decline.label
+      ? `${provinceText} (${regionLabel})`
+      : provinceText || regionLabel || null;
+  const residenceLabel = labelOf(
+    RESIDENCE_TYPE_OPTIONS,
+    typeof extraMeta.residence_type === 'string' ? extraMeta.residence_type : null,
+  );
+  const householdLabel = labelOf(
+    HOUSEHOLD_SIZE_OPTIONS,
+    typeof extraMeta.household_size === 'string' ? extraMeta.household_size : null,
+  );
   const educationLabel = labelOf(EDUCATION_OPTIONS, rp?.education_level);
   const incomeLabel = labelOf(INCOME_RANGE_OPTIONS, rp?.income_range);
   const occupationLabels: string[] = ((rp?.occupations as string[] | null) ?? [])
@@ -128,25 +179,45 @@ export default async function UnifiedProfilePage({
 
   return (
     <div className="pf-view">
-      {/* 1. Profile Hero Card */}
+      {/* 1. Redesigned Profile Identity Card (Avatar Upload + Inline Name Edit + Focused Matching Action) */}
       <section className="pf-hero" aria-label="ภาพรวมบัญชี">
-        <div className="pf-identity">
-          <div className="pf-avatar" aria-hidden="true">
-            {getInitials(alias)}
-          </div>
+        <div className="pf-hero-main">
+          <AvatarUploader
+            initials={getInitials(alias)}
+            initialAvatarUrl={avatarUrl}
+          />
           <div className="pf-name-block">
-            <h1>{alias}</h1>
+            <InlineNameEditor initialName={alias} />
             <p className="pf-email">{ctx.user.email ?? '-'}</p>
+            <div className="pf-hero-chips">
+              <span className={profileSetupDone ? 'pf-chip pf-chip-ok' : 'pf-chip'}>
+                ข้อมูลจับคู่ {completion.percent}%
+              </span>
+            </div>
           </div>
         </div>
+
         <div className="pf-hero-actions">
-          <Link href={sharedPath('/onboarding', from)} prefetch={false} className="pf-btn-primary">
-            แก้ไขโปรไฟล์
-          </Link>
-          <Link href={sharedPath('/privacy-settings', from)} prefetch={false} className="pf-btn-secondary">
-            <Icon name="privacy" size={17} />
-            ความเป็นส่วนตัว
-          </Link>
+          {cooldown.locked ? (
+            <div className="pf-cooldown-box" role="status">
+              <span className="pf-cooldown-title">
+                <Icon name="clock" size={15} />
+                ปรับข้อมูลจับคู่ได้วันละ 1 ครั้ง
+              </span>
+              <small>
+                แก้ไขได้อีกครั้ง{cooldown.nextAllowedLabel ? ` ${cooldown.nextAllowedLabel}` : `ในอีก ${cooldown.remainingLabel}`}
+              </small>
+            </div>
+          ) : (
+            <Link
+              href={sharedPath('/onboarding', from)}
+              prefetch={false}
+              className="pf-btn-primary"
+            >
+              <span>ตั้งค่าข้อมูลจับคู่แบบสอบถาม</span>
+              <Icon name="arrow" size={16} />
+            </Link>
+          )}
         </div>
       </section>
 
@@ -197,21 +268,17 @@ export default async function UnifiedProfilePage({
 
       {/* 3. Separated Information Categories */}
       <div className="pf-sections">
-        {/* Category A: Core / Required Account Information */}
+        {/* Category A: Core Account Information */}
         <section className="pf-card" aria-labelledby="core-info-heading">
           <div className="pf-card-head">
             <div>
               <h2 id="core-info-heading">ข้อมูลบัญชีหลัก</h2>
-              <p>ข้อมูลพื้นฐานที่ใช้ระบุตัวตนและดูแลบัญชีของคุณ</p>
+              <p>ข้อมูลบัญชีและความเป็นส่วนตัวของคุณ (ไม่เปิดเผยต่อผู้วิจัย)</p>
             </div>
-            <span className="pf-card-badge">ข้อมูลจำเป็น</span>
+            <span className="pf-card-badge">ข้อมูลบัญชี</span>
           </div>
 
           <dl className="pf-fields pf-fields-single">
-            <div className="pf-field">
-              <dt>ชื่อแสดงผล / นามแฝง</dt>
-              <dd>{alias}</dd>
-            </div>
             <div className="pf-field">
               <dt>อีเมลบัญชี</dt>
               <dd>{ctx.user.email ?? '-'}</dd>
@@ -219,7 +286,19 @@ export default async function UnifiedProfilePage({
             <div className="pf-field">
               <dt>{birthDateDisplay ? 'วัน/เดือน/ปีเกิด (ค.ศ.)' : 'ปีเกิด (ค.ศ.)'}</dt>
               <dd className={birthDateDisplay || rp?.birth_year ? undefined : 'pf-field-empty'}>
-                {birthDateDisplay ?? rp?.birth_year ?? 'ยังไม่ระบุ'}
+                {birthDateDisplay
+                  ? `${birthDateDisplay}${birthDateAge != null ? ` (${birthDateAge} ปี)` : ''}`
+                  : rp?.birth_year
+                    ? `ค.ศ. ${rp.birth_year}`
+                    : 'ยังไม่ระบุ'}
+              </dd>
+            </div>
+            <div className="pf-field">
+              <dt>เกณฑ์อายุผู้ใช้งาน</dt>
+              <dd className={rp?.age_confirmed_18_plus ? 'pf-field-ok' : 'pf-field-empty'}>
+                {rp?.age_confirmed_18_plus
+                  ? 'ยืนยันอายุ 18 ปีขึ้นไปเรียบร้อย'
+                  : 'ยังไม่ได้ระบุวันเดือนปีเกิด'}
               </dd>
             </div>
           </dl>
@@ -236,22 +315,31 @@ export default async function UnifiedProfilePage({
           </Link>
         </section>
 
-        {/* Category B: Optional Matching Profile */}
+        {/* Category B: Demographic Matching Profile */}
         <section className="pf-card" aria-labelledby="extra-info-heading">
           <div className="pf-card-head">
             <div>
-              <h2 id="extra-info-heading">ข้อมูลเสริมสำหรับจับคู่แบบสอบถาม</h2>
-              <p>ช่วยให้ระบบแนะนำแบบสอบถามที่ตรงกับคุณได้แม่นยำขึ้น</p>
+              <h2 id="extra-info-heading">ข้อมูลจับคู่แบบสอบถาม</h2>
+              <p>เปลี่ยนได้วันละ 1 ครั้ง (ทุก 24 ชั่วโมง) เพื่อความยุติธรรมในการคัดกรอง</p>
             </div>
-            <Link href={sharedPath('/onboarding', from)} prefetch={false} className="pf-edit-link">
-              แก้ไข →
-            </Link>
+            {cooldown.locked ? (
+              <span className="pf-edit-locked" title={`แก้ไขได้อีกครั้งในอีก ${cooldown.remainingLabel}`}>
+                <Icon name="clock" size={13} />
+                อีก {cooldown.remainingLabel}
+              </span>
+            ) : (
+              <Link href={sharedPath('/onboarding', from)} prefetch={false} className="pf-edit-link">
+                แก้ไข →
+              </Link>
+            )}
           </div>
 
           <div className="pf-progress">
             <div className="pf-progress-row">
-              <span>ความครบถ้วนของข้อมูลเสริม</span>
-              <strong>{profileSetupDone && <DeeDee pose="thumb" placement="inline" />} {completion.percent}%</strong>
+              <span>ความครบถ้วนของข้อมูลจับคู่</span>
+              <strong>
+                {profileSetupDone && <DeeDee pose="thumb" placement="inline" />} {completion.percent}%
+              </strong>
             </div>
             <div className="pf-bar" aria-hidden="true">
               <span style={{ width: `${completion.percent}%` }} />
@@ -266,19 +354,37 @@ export default async function UnifiedProfilePage({
               </dd>
             </div>
             <div className="pf-field">
-              <dt>ภูมิภาค / จังหวัดปัจจุบัน</dt>
+              <dt>สถานภาพสมรส</dt>
+              <dd className={maritalLabel ? undefined : 'pf-field-empty'}>
+                {maritalLabel ?? 'ยังไม่ระบุ'}
+              </dd>
+            </div>
+            <div className="pf-field">
+              <dt>จังหวัดที่พำนักปัจจุบัน</dt>
               <dd className={locationLabel ? undefined : 'pf-field-empty'}>
                 {locationLabel ?? 'ยังไม่ระบุ'}
               </dd>
             </div>
             <div className="pf-field">
-              <dt>ระดับการศึกษา</dt>
+              <dt>ลักษณะพื้นที่อยู่อาศัย</dt>
+              <dd className={residenceLabel ? undefined : 'pf-field-empty'}>
+                {residenceLabel ?? 'ยังไม่ระบุ'}
+              </dd>
+            </div>
+            <div className="pf-field">
+              <dt>จำนวนสมาชิกในครัวเรือน</dt>
+              <dd className={householdLabel ? undefined : 'pf-field-empty'}>
+                {householdLabel ?? 'ยังไม่ระบุ'}
+              </dd>
+            </div>
+            <div className="pf-field">
+              <dt>ระดับการศึกษาสูงสุด</dt>
               <dd className={educationLabel ? undefined : 'pf-field-empty'}>
                 {educationLabel ?? 'ยังไม่ระบุ'}
               </dd>
             </div>
-            <div className="pf-field">
-              <dt>ช่วงรายได้ต่อเดือน</dt>
+            <div className="pf-field pf-field-span">
+              <dt>ช่วงรายได้ส่วนตัวเฉลี่ยต่อเดือน</dt>
               <dd className={incomeLabel ? undefined : 'pf-field-empty'}>
                 {incomeLabel ?? 'ยังไม่ระบุ'}
               </dd>
@@ -287,11 +393,13 @@ export default async function UnifiedProfilePage({
 
           <dl className="pf-tags-group">
             <div className="pf-field">
-              <dt>อาชีพ / สถานะ</dt>
+              <dt>อาชีพ / สถานะการทำงาน</dt>
               {occupationLabels.length > 0 ? (
                 <dd className="pf-tags">
                   {occupationLabels.map((label) => (
-                    <span key={label} className="pf-tag">{label}</span>
+                    <span key={label} className="pf-tag">
+                      {label}
+                    </span>
                   ))}
                 </dd>
               ) : (
@@ -300,11 +408,13 @@ export default async function UnifiedProfilePage({
             </div>
 
             <div className="pf-field">
-              <dt>ความสนใจ</dt>
+              <dt>หัวข้อที่สนใจ</dt>
               {interestLabels.length > 0 ? (
                 <dd className="pf-tags">
                   {interestLabels.map((label) => (
-                    <span key={label} className="pf-tag pf-tag-mint">{label}</span>
+                    <span key={label} className="pf-tag pf-tag-mint">
+                      {label}
+                    </span>
                   ))}
                 </dd>
               ) : (

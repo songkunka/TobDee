@@ -9,6 +9,7 @@ export const ERROR_CODES = {
   QUOTA_FULL: "ERR_QUOTA_FULL",
   DUPLICATE_RESPONSE: "ERR_DUPLICATE_RESPONSE",
   ETHICS_REVIEW_REQUIRED: "ERR_ETHICS_REVIEW_REQUIRED",
+  RATE_LIMITED: "ERR_RATE_LIMITED",
   INTERNAL_ERROR: "ERR_INTERNAL_ERROR",
 } as const;
 
@@ -25,5 +26,6 @@ export const ERROR_MESSAGE_KEYS: Record<ErrorCode, string> = {
   ERR_QUOTA_FULL: "errors.quota_full",
   ERR_DUPLICATE_RESPONSE: "errors.duplicate_response",
   ERR_ETHICS_REVIEW_REQUIRED: "errors.ethics_review_required",
+  ERR_RATE_LIMITED: "errors.rate_limited",
   ERR_INTERNAL_ERROR: "errors.internal_error",
 };

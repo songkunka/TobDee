@@ -29,12 +29,11 @@ vi.mock('next/navigation', () => ({
   redirect: (path: string) => { throw new Error('redirect ' + path); },
 }));
 
-function form(next: string, birthDate = '2000-05-15') {
+function form(next: string) {
   const data = new FormData();
   data.set('displayName', 'Test');
-  data.set('birthDate', birthDate);
   data.set('email', user.email);
-  data.set('password', 'test-only');
+  data.set('password', 'test-only-1');
   data.set('acceptTerms', 'on');
   data.set('acknowledgePrivacy', 'on');
   data.set('next', next);
@@ -60,10 +59,11 @@ describe.each(['/my-surveys/create', '/surveys'])('intent %s', next => {
     await expect(registerAction(undefined, form(next))).rejects.toThrow('redirect ' + next);
   });
 
-  it('blocks registration when date of birth is under 18', async () => {
-    const res = await registerAction(undefined, form(next, '2012-01-01'));
-    expect(res.error).toContain('18 ปี');
-    expect(auth.signUp).not.toHaveBeenCalled();
+  it('routes default registration straight into the interactive welcome onboarding flow', async () => {
+    auth.signUp.mockResolvedValue({ data: { user, session: {} } });
+    await expect(registerAction(undefined, form('/dashboard'))).rejects.toThrow(
+      'redirect /onboarding?welcome=1',
+    );
   });
 
   it('round trips the email confirmation link for a new user', async () => {

@@ -7,6 +7,26 @@ export const GENDER_OPTIONS: readonly ChipOption[] = [
   { value: "other", label: "เพศอื่น ๆ" },
 ];
 
+export const MARITAL_STATUS_OPTIONS: readonly ChipOption[] = [
+  { value: "single", label: "โสด" },
+  { value: "married", label: "สมรส (แต่งงานแล้ว)" },
+  { value: "partnered", label: "อยู่ร่วมกันโดยไม่จดทะเบียน" },
+  { value: "divorced_widowed", label: "หย่าร้าง / หม้าย" },
+];
+
+export const RESIDENCE_TYPE_OPTIONS: readonly ChipOption[] = [
+  { value: "urban", label: "เขตเมือง / ตัวเมือง" },
+  { value: "suburban", label: "เขตชานเมือง / ปริมณฑล" },
+  { value: "rural", label: "เขตนอกเมือง / ชนบท" },
+];
+
+export const HOUSEHOLD_SIZE_OPTIONS: readonly ChipOption[] = [
+  { value: "1", label: "อยู่คนเดียว (1 คน)" },
+  { value: "2", label: "2 คน" },
+  { value: "3_4", label: "3–4 คน" },
+  { value: "5_plus", label: "5 คนขึ้นไป" },
+];
+
 export const REGION_OPTIONS: readonly ChipOption[] = [
   { value: "bangkok_metro", label: "กรุงเทพฯ และปริมณฑล" },
   { value: "central", label: "ภาคกลาง" },
@@ -97,61 +117,153 @@ export const PROVINCE_OPTIONS: readonly ChipOption[] = [
   { value: "ubon_ratchathani", label: "อุบลราชธานี" },
 ];
 
+export const PROVINCE_TO_REGION: Record<string, string> = {
+  // กรุงเทพฯ และปริมณฑล (6)
+  bangkok: "bangkok_metro",
+  nonthaburi: "bangkok_metro",
+  pathum_thani: "bangkok_metro",
+  samut_prakan: "bangkok_metro",
+  samut_sakhon: "bangkok_metro",
+  nakhon_pathom: "bangkok_metro",
+  // ภาคกลาง (16)
+  ayutthaya: "central",
+  ang_thong: "central",
+  chai_nat: "central",
+  kamphaeng_phet: "central",
+  lop_buri: "central",
+  nakhon_nayok: "central",
+  nakhon_sawan: "central",
+  phetchabun: "central",
+  phichit: "central",
+  phitsanulok: "central",
+  samut_songkhram: "central",
+  saraburi: "central",
+  sing_buri: "central",
+  sukhothai: "central",
+  suphan_buri: "central",
+  uthai_thani: "central",
+  // ภาคเหนือ (9)
+  chiang_mai: "north",
+  chiang_rai: "north",
+  lampang: "north",
+  lamphun: "north",
+  mae_hong_son: "north",
+  nan: "north",
+  phayao: "north",
+  phrae: "north",
+  uttaradit: "north",
+  // ภาคตะวันออกเฉียงเหนือ (20)
+  amnat_charoen: "northeast",
+  bueng_kan: "northeast",
+  buri_ram: "northeast",
+  chaiyaphum: "northeast",
+  kalasin: "northeast",
+  khon_kaen: "northeast",
+  loei: "northeast",
+  maha_sarakham: "northeast",
+  mukdahan: "northeast",
+  nakhon_phanom: "northeast",
+  nakhon_ratchasima: "northeast",
+  nong_bua_lam_phu: "northeast",
+  nong_khai: "northeast",
+  roi_et: "northeast",
+  sakon_nakhon: "northeast",
+  si_sa_ket: "northeast",
+  surin: "northeast",
+  ubon_ratchathani: "northeast",
+  udon_thani: "northeast",
+  yasothon: "northeast",
+  // ภาคตะวันออก (7)
+  chachoengsao: "east",
+  chanthaburi: "east",
+  chonburi: "east",
+  prachin_buri: "east",
+  rayong: "east",
+  sa_kaeo: "east",
+  trat: "east",
+  // ภาคตะวันตก (5)
+  kanchanaburi: "west",
+  phetchaburi: "west",
+  prachuap_khiri_khan: "west",
+  ratchaburi: "west",
+  tak: "west",
+  // ภาคใต้ (14)
+  chumphon: "south",
+  krabi: "south",
+  nakhon_si_thammarat: "south",
+  narathiwat: "south",
+  pattani: "south",
+  phang_nga: "south",
+  phatthalung: "south",
+  phuket: "south",
+  ranong: "south",
+  satun: "south",
+  songkhla: "south",
+  surat_thani: "south",
+  trang: "south",
+  yala: "south",
+};
+
+export function regionForProvince(province: string | null | undefined): string | null {
+  if (!province) return null;
+  return PROVINCE_TO_REGION[province] ?? null;
+}
+
 export const EDUCATION_OPTIONS: readonly ChipOption[] = [
-  { value: "no_formal", label: "ไม่ได้เรียนในระบบ" },
   { value: "primary", label: "ประถมศึกษาหรือต่ำกว่า" },
-  { value: "lower_secondary", label: "มัธยมต้น" },
-  { value: "other", label: "อื่น ๆ" },
-  { value: "high_school", label: "มัธยมปลาย / ปวช." },
+  { value: "lower_secondary", label: "มัธยมศึกษาตอนต้น" },
+  { value: "high_school", label: "มัธยมศึกษาตอนปลาย / ปวช." },
   { value: "vocational", label: "ปวส. / อนุปริญญา" },
   { value: "bachelor", label: "ปริญญาตรี" },
   { value: "master", label: "ปริญญาโท" },
   { value: "doctorate", label: "ปริญญาเอก" },
+  { value: "no_formal", label: "ไม่ได้ศึกษาในระบบ" },
+  { value: "other", label: "อื่น ๆ" },
 ];
 
 export const OCCUPATION_OPTIONS: readonly ChipOption[] = [
-  { value: "student", label: "นักศึกษา / นักเรียน (18+)" },
-  { value: "employee", label: "พนักงานบริษัท / เอกชน" },
+  { value: "student", label: "นักเรียน / นักศึกษา" },
+  { value: "employee", label: "พนักงานบริษัทเอกชน" },
   { value: "government", label: "ข้าราชการ / รัฐวิสาหกิจ" },
-  { value: "freelancer", label: "ฟรีแลนซ์" },
-  { value: "business_owner", label: "เจ้าของธุรกิจ" },
-  { value: "self_employed", label: "ค้าขาย / อาชีพอิสระ" },
+  { value: "business_owner", label: "เจ้าของธุรกิจ / ผู้ประกอบการ" },
+  { value: "freelancer", label: "ฟรีแลนซ์ / อาชีพอิสระ" },
+  { value: "self_employed", label: "ค้าขาย / ธุรกิจส่วนตัว" },
   { value: "farmer", label: "เกษตรกร / ประมง" },
-  { value: "labor", label: "รับจ้างทั่วไป" },
-  { value: "retired", label: "เกษียณ" },
+  { value: "labor", label: "พนักงานบริการ / รับจ้างทั่วไป" },
   { value: "homemaker", label: "พ่อบ้าน / แม่บ้าน" },
+  { value: "retired", label: "เกษียณอายุ" },
   { value: "unemployed", label: "ว่างงาน / กำลังหางาน" },
   { value: "other", label: "อื่น ๆ" },
 ];
 
 export const INCOME_RANGE_OPTIONS: readonly ChipOption[] = [
   { value: "no_income", label: "ไม่มีรายได้" },
-  { value: "under_10000", label: "ต่ำกว่า 10,000 บาท/เดือน" },
-  { value: "10000_20000", label: "10,000 – 20,000 บาท/เดือน" },
-  { value: "20001_35000", label: "20,001 – 35,000 บาท/เดือน" },
-  { value: "35001_50000", label: "35,001 – 50,000 บาท/เดือน" },
-  { value: "50001_100000", label: "50,001 – 100,000 บาท/เดือน" },
-  { value: "over_100000", label: "มากกว่า 100,000 บาท/เดือน" },
+  { value: "under_10000", label: "ต่ำกว่า 10,000 บาท / เดือน" },
+  { value: "10000_20000", label: "10,000 – 20,000 บาท / เดือน" },
+  { value: "20001_35000", label: "20,001 – 35,000 บาท / เดือน" },
+  { value: "35001_50000", label: "35,001 – 50,000 บาท / เดือน" },
+  { value: "50001_100000", label: "50,001 – 100,000 บาท / เดือน" },
+  { value: "over_100000", label: "มากกว่า 100,000 บาท / เดือน" },
 ];
 
 export const INTEREST_OPTIONS: readonly ChipOption[] = [
-  { value: "shopping", label: "ช้อปปิ้งออนไลน์" },
-  { value: "food", label: "อาหารและเครื่องดื่ม" },
+  { value: "shopping", label: "ช้อปปิ้งออนไลน์และอีคอมเมิร์ซ" },
+  { value: "food", label: "อาหาร เครื่องดื่ม และคาเฟ่" },
+  { value: "health", label: "สุขภาพและการดูแลตัวเอง" },
   { value: "beauty", label: "ความงามและสกินแคร์" },
   { value: "technology", label: "เทคโนโลยีและแกดเจ็ต" },
-  { value: "travel", label: "ท่องเที่ยว" },
-  { value: "education", label: "การศึกษาและคอร์สเรียน" },
-  { value: "entertainment", label: "บันเทิง / สตรีมมิง" },
-  { value: "finance", label: "การเงินและการลงทุน" },
-  { value: "lifestyle", label: "ไลฟ์สไตล์และบ้าน" },
-  { value: "sports", label: "กีฬาและการออกกำลังกาย" },
-  { value: "automotive", label: "ยานยนต์ / EV" },
+  { value: "finance", label: "การเงิน การออม และการลงทุน" },
+  { value: "travel", label: "ท่องเที่ยวและที่พัก" },
+  { value: "education", label: "การศึกษาและพัฒนาตนเอง" },
+  { value: "entertainment", label: "บันเทิง ภาพยนตร์ และสตรีมมิง" },
   { value: "gaming", label: "เกมและอีสปอร์ต" },
-  { value: "health", label: "สุขภาพ" },
-  { value: "arts", label: "ศิลปะและดนตรี" },
-  { value: "other", label: "อื่น ๆ" },
+  { value: "lifestyle", label: "บ้าน ของตกแต่ง และไลฟ์สไตล์" },
+  { value: "sports", label: "กีฬาและการออกกำลังกาย" },
+  { value: "automotive", label: "ยานยนต์และรถไฟฟ้า (EV)" },
   { value: "pets", label: "สัตว์เลี้ยง" },
-  { value: "sustainability", label: "สิ่งแวดล้อม / ความยั่งยืน" },
+  { value: "arts", label: "ศิลปะ ดนตรี และวัฒนธรรม" },
+  { value: "sustainability", label: "สิ่งแวดล้อมและความยั่งยืน" },
+  { value: "other", label: "อื่น ๆ" },
 ];
 
 export const RESEARCHER_TYPE_OPTIONS: readonly ChipOption[] = [

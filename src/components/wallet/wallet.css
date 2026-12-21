@@ -89,9 +89,20 @@
   @media (max-width: 43rem) {
     .wallet-panel { padding: 16px; }
     .wallet-balance { background-size: 45% auto; }
-    .wallet-dialog { padding: 18px; }
+    .wallet-dialog {
+      position: fixed;
+      inset: auto 0 0 0;
+      margin: 0;
+      width: 100%;
+      max-width: none;
+      max-height: 88dvh;
+      overflow-y: auto;
+      border-radius: 22px 22px 0 0;
+      padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+      animation: tdSheetRise 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
     .wallet-dialog h2 { font-size: 19px; }
-    .wallet-dialog .wallet-option { padding: 8px; }
+    .wallet-dialog .wallet-option { padding: 10px 12px; }
     .wallet-option { flex-wrap: wrap; font-size: 14px; }
     .wallet-logo, .wallet-symbol { width: 34px; height: 34px; }
     .wallet-tag { padding: 4px 7px; }

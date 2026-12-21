@@ -12,7 +12,6 @@ import {
   registerSchema,
   sanitizeNextPath,
 } from '@/features/auth/schemas';
-import { evaluateBirthDateEligibility } from '@/modules/profiles/completion';
 
 export interface AuthActionState {
   error?: string;
@@ -36,7 +35,6 @@ export async function registerAction(
 
   const parsed = registerSchema.safeParse({
     displayName: formData.get('displayName'),
-    birthDate: formData.get('birthDate'),
     email: formData.get('email'),
     password: formData.get('password'),
     acceptTerms: formData.get('acceptTerms') === 'on',
@@ -47,19 +45,18 @@ export async function registerAction(
     return { error: parsed.error.issues[0]?.message ?? 'ข้อมูลไม่ถูกต้อง' };
   }
 
-  const dobCheck = evaluateBirthDateEligibility(parsed.data.birthDate);
   const supabase = await createSupabaseServerClient();
   const next = sanitizeNextPath(formData.get('next'));
+  const postRegisterNext = next === '/dashboard' ? '/onboarding?welcome=1' : next;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: authCallbackUrl(siteUrl, next),
+      emailRedirectTo: authCallbackUrl(siteUrl, postRegisterNext),
       data: {
         display_name: parsed.data.displayName,
-        birth_date: parsed.data.birthDate,
       },
     },
   });
@@ -71,6 +68,12 @@ export async function registerAction(
       outcome: 'failed',
       metadata: { reason: error?.code ?? 'signup_failed' },
     });
+    if (error?.code === 'over_email_send_rate_limit') {
+      return {
+        error:
+          'ส่งอีเมลยืนยันเกินจำนวนที่กำหนดชั่วคราว กรุณารอสักครู่แล้วลองใหม่อีกครั้ง หรือตรวจสอบกล่องข้อความของอีเมลที่เพิ่งสมัครไปก่อนหน้า',
+      };
+    }
     return { error: 'ไม่สามารถสมัครสมาชิกได้ กรุณาตรวจสอบอีเมลหรือลองใหม่อีกครั้ง' };
   }
 
@@ -88,8 +91,7 @@ export async function registerAction(
     data.session && supabase.from('respondent_profiles').upsert(
       {
         user_id: data.user.id,
-        birth_year: dobCheck.birthYear,
-        age_confirmed_18_plus: dobCheck.eligible,
+        display_alias: parsed.data.displayName.slice(0, 60),
       },
       { onConflict: 'user_id' },
     ),
@@ -113,7 +115,7 @@ export async function registerAction(
     };
   }
 
-  redirect(await resolvePostAuthRoute(data.user.id, next));
+  redirect(await resolvePostAuthRoute(data.user.id, postRegisterNext));
 }
 
 export async function loginAction(

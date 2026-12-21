@@ -10,6 +10,7 @@
   --tb-ci-border: var(--td-line);
 
   min-height: 100vh;
+  min-height: 100dvh;
   color: var(--tb-ci-ink);
   background: white;
   font-size: 1rem;

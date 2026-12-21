@@ -37,7 +37,7 @@ export function RegisterForm() {
           required
           minLength={2}
           maxLength={100}
-          placeholder="ชื่อหรือนามแฝงของคุณ"
+          placeholder="กรอกชื่อที่แสดง"
           className="fw-input"
         />
       </label>
@@ -49,7 +49,7 @@ export function RegisterForm() {
           name="email"
           required
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder="กรอกอีเมล"
           className="fw-input"
         />
       </label>
@@ -62,7 +62,7 @@ export function RegisterForm() {
           required
           minLength={8}
           autoComplete="new-password"
-          placeholder="อย่างน้อย 8 ตัวอักษร"
+          placeholder="กรอกรหัสผ่าน"
           className="fw-input"
         />
       </label>

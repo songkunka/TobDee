@@ -16,6 +16,7 @@ async function UnifiedAppShell({ children }: { children: ReactNode }) {
   return (
     <ProfileShell
       displayName={ctx.displayName}
+      avatarUrl={ctx.avatarUrl}
       userId={ctx.userId}
       isBackOffice={isBackOffice}
     >

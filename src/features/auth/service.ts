@@ -13,6 +13,7 @@ export interface AuthenticatedContext {
   userId: string;
   email: string | null;
   displayName: string;
+  avatarUrl: string | null;
   status: string;
   roles: AppRole[];
   isDemoAccount: boolean;
@@ -55,10 +56,18 @@ export const getAuthenticatedContext = cache(
         ? user.user_metadata.display_name.trim()
         : 'ผู้ใช้งาน';
 
+    const rawAvatarPath = user.user_metadata?.avatar_path;
+    const rawAvatarTs = user.user_metadata?.avatar_updated_at;
+    const avatarUrl =
+      typeof rawAvatarPath === 'string' && rawAvatarPath.startsWith(`${user.id}/`)
+        ? `/api/v1/profile/avatar?v=${typeof rawAvatarTs === 'number' ? rawAvatarTs : 1}`
+        : null;
+
     return {
       userId: user.id,
       email: user.email ?? null,
       displayName: profile?.display_name ?? fallbackName,
+      avatarUrl,
       status: profile?.status ?? 'active',
       roles,
       isDemoAccount: Boolean(profile?.is_demo_account),

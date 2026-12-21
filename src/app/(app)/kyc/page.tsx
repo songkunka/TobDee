@@ -129,7 +129,7 @@ export default async function RespondentKycPage({
           </div>
 
           <div className="kyc-body">
-            <h2>ตั้งค่าโปรไฟล์</h2>
+            <h2>การตั้งค่าข้อมูลจับคู่แบบสอบถาม</h2>
             <p>
               กรอกข้อมูลพื้นฐานและความสนใจให้ครบ เพื่อจับคู่แบบสอบถามที่เหมาะกับคุณได้อย่างแม่นยำ
             </p>
@@ -141,7 +141,7 @@ export default async function RespondentKycPage({
               prefetch={false}
               className={profileDone ? 'kyc-btn-secondary' : 'kyc-btn-primary'}
             >
-              <span>{profileDone ? 'แก้ไขข้อมูลโปรไฟล์' : 'ไปตั้งค่าโปรไฟล์'}</span>
+              <span>{profileDone ? 'แก้ไขข้อมูลจับคู่แบบสอบถาม' : 'ไปตั้งค่าข้อมูลจับคู่แบบสอบถาม'}</span>
               <Icon name="arrow" size={17} />
             </Link>
           </div>
@@ -175,7 +175,7 @@ export default async function RespondentKycPage({
         <span>
           {allDone
             ? 'คุณดำเนินการครบทั้ง 2 ขั้นตอนแล้ว สามารถเริ่มตอบแบบสอบถามได้ทันที'
-            : 'เมื่อทำครบทั้งตั้งค่าโปรไฟล์และยืนยันตัวตนด้วยบัตรประชาชนแล้ว จะสามารถเริ่มตอบแบบสอบถามได้ทันที'}
+            : 'เมื่อทำครบทั้งการตั้งค่าข้อมูลจับคู่แบบสอบถามและยืนยันตัวตนด้วยบัตรประชาชนแล้ว จะสามารถเริ่มตอบแบบสอบถามได้ทันที'}
         </span>
         <Link href="/surveys" className="kyc-foot-link">
           ดูรายการแบบสอบถาม →

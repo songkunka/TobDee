@@ -149,12 +149,12 @@ const SurveyRow = memo(function SurveyRow({
         <span className="survey-icon"><Icon name="privacy" size={27} /></span>
         <h2 id={'kyc-' + item.id}>กรุณายืนยันตัวตนให้ครบก่อนเริ่มตอบ</h2>
         <p id={'reason-' + item.id}>
-          คุณยังดำเนินการไม่ครบทั้ง 2 ขั้นตอน กรุณาตั้งค่าโปรไฟล์และยืนยันตัวตนด้วยบัตรประชาชนให้ครบก่อนเริ่มทำแบบสอบถาม
+          คุณยังดำเนินการไม่ครบทั้ง 2 ขั้นตอน กรุณาตั้งค่าข้อมูลจับคู่แบบสอบถามและยืนยันตัวตนด้วยบัตรประชาชนให้ครบก่อนเริ่มทำแบบสอบถาม
         </p>
         <ul className="survey-req-list">
           <li data-done={profileComplete}>
             <span aria-hidden="true">{profileComplete ? '✓' : '1'}</span>
-            <span>ตั้งค่าโปรไฟล์ ({profileComplete ? 'เสร็จแล้ว' : 'ยังไม่ครบ'})</span>
+            <span>การตั้งค่าข้อมูลจับคู่แบบสอบถาม ({profileComplete ? 'เสร็จแล้ว' : 'ยังไม่ครบ'})</span>
           </li>
           <li data-done={false}>
             <span aria-hidden="true">2</span>

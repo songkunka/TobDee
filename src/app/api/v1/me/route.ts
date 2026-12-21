@@ -126,10 +126,26 @@ export async function PATCH(request: Request) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
+  if (parsed.data.displayName !== undefined) {
+    // Keep respondent_profiles.display_alias and auth metadata in sync with the account display name.
+    await Promise.all([
+      supabase
+        .from("respondent_profiles")
+        .update({
+          display_alias: parsed.data.displayName.slice(0, 60),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("user_id", user.id),
+      supabase.auth
+        .updateUser({ data: { display_name: parsed.data.displayName } })
+        .catch(() => null),
+    ]);
+  }
+
   return apiSuccess({
     user: {
       id: user.id,
-      displayName: updated?.display_name ?? null,
+      displayName: updated?.display_name ?? parsed.data.displayName ?? null,
       hasSeenCreatorOnboarding: Boolean(updated?.has_seen_creator_onboarding),
     },
   });

@@ -265,10 +265,10 @@ export function PrivacySettingsClient({
             <div className="pv-row">
               <div>
                 <strong>สิทธิแก้ไขข้อมูลให้เป็นปัจจุบัน</strong>
-                <small>ปรับปรุงชื่อแสดงผลและข้อมูลเสริมสำหรับจับคู่แบบสอบถามได้ตลอดเวลา</small>
+                <small>ปรับปรุงข้อมูลจับคู่แบบสอบถามได้ตลอดเวลา และแก้ไขชื่อแสดงผลได้ที่หน้าโปรไฟล์</small>
               </div>
               <Link href="/onboarding?from=/privacy-settings" prefetch={false} className="pv-row-link">
-                แก้ไขโปรไฟล์ →
+                ตั้งค่าข้อมูลจับคู่แบบสอบถาม →
               </Link>
             </div>
 

@@ -53,7 +53,11 @@ export async function GET(request: Request) {
         }
       }
 
-      const destination = await resolvePostAuthRoute(data.user.id, safeNext);
+      const preferredNext =
+        !existingUser && (!safeNext || safeNext === '/dashboard')
+          ? '/onboarding?welcome=1'
+          : safeNext;
+      const destination = await resolvePostAuthRoute(data.user.id, preferredNext);
       return NextResponse.redirect(`${origin}${destination}`);
     }
   }

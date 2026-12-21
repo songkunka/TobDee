@@ -9,7 +9,7 @@ import {
   type AuthActionState,
 } from '@/features/auth/actions';
 import { getSupabasePublicEnv } from '@/lib/supabase/env';
-import { evaluateBirthDateEligibility } from '@/modules/profiles/completion';
+import { evaluatePasswordRules } from '@/features/auth/schemas';
 
 interface LoginFormProps {
   nextPath: string;
@@ -67,11 +67,17 @@ export function LoginForm({
 
   // Register extra fields
   const [regName, setRegName] = useState('');
-  const [regBirthDate, setRegBirthDate] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [acknowledgePrivacy, setAcknowledgePrivacy] = useState(false);
+  const [socialAcceptTerms, setSocialAcceptTerms] = useState(false);
+  const [socialAcknowledgePrivacy, setSocialAcknowledgePrivacy] = useState(false);
   const [activeSocial, setActiveSocial] = useState<SocialProvider | null>(null);
 
-  const dobCheck = regBirthDate ? evaluateBirthDateEligibility(regBirthDate) : null;
-  const dobBlocked = Boolean(dobCheck && (!dobCheck.valid || !dobCheck.eligible));
+  const passwordChecks = evaluatePasswordRules(passwordValue);
+  const passwordReady = passwordChecks.every((rule) => rule.met);
+  const consentReady = acceptTerms && acknowledgePrivacy;
+  const socialConsentReady = socialAcceptTerms && socialAcknowledgePrivacy;
 
   const [socialNotice, setSocialNotice] = useState<string | null>(null);
   const [oauthPending, setOauthPending] = useState<SocialProvider | null>(null);
@@ -90,11 +96,17 @@ export function LoginForm({
   function selectMode(mode: 'login' | 'register') {
     if (mode === authMode) return;
     setPasswordValue('');
+    setShowPassword(false);
+    setAcceptTerms(false);
+    setAcknowledgePrivacy(false);
     setAuthMode(mode);
   }
 
   function showOptions() {
     setPasswordValue('');
+    setShowPassword(false);
+    setAcceptTerms(false);
+    setAcknowledgePrivacy(false);
     setAuthMode('login');
     setStep('options');
   }
@@ -155,6 +167,8 @@ export function LoginForm({
                   aria-expanded={expanded}
                   onClick={() => {
                     setSocialNotice(null);
+                    setSocialAcceptTerms(false);
+                    setSocialAcknowledgePrivacy(false);
                     setActiveSocial(expanded ? null : id);
                   }}
                   className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-full border border-[var(--td-line)] bg-white px-4 text-sm font-semibold text-[var(--td-ink)] transition hover:border-[var(--td-tint-line)] hover:bg-[#f4faf7] disabled:opacity-60"
@@ -167,14 +181,28 @@ export function LoginForm({
                     className="space-y-3 rounded-2xl border border-[#c6dbd2] bg-[#f8fcfa] p-4 text-sm"
                     onSubmit={(event) => {
                       event.preventDefault();
+                      if (!socialConsentReady) return;
                       void handleSocialOAuth(id);
                     }}
                   >
                     <p className="text-[var(--td-ink)]">
                       {label} จะให้คุณเลือกบัญชีและตรวจสอบข้อมูลที่แชร์กับตอบดี ระบบจะสร้างบัญชีให้อัตโนมัติเมื่อใช้งานครั้งแรก
                     </p>
-                    <AccountChecks />
-                    <button type="submit" disabled={oauthPending !== null} className="td-primary w-full">
+                    <AccountChecks
+                      acceptTerms={socialAcceptTerms}
+                      acknowledgePrivacy={socialAcknowledgePrivacy}
+                      onAcceptTermsChange={setSocialAcceptTerms}
+                      onAcknowledgePrivacyChange={setSocialAcknowledgePrivacy}
+                    />
+                    <button
+                      type="submit"
+                      disabled={oauthPending !== null || !socialConsentReady}
+                      className={`flex min-h-[44px] w-full items-center justify-center rounded-full px-4 text-sm font-semibold transition ${
+                        oauthPending === null && socialConsentReady
+                          ? 'bg-[var(--td-emerald)] text-white hover:bg-[var(--td-emerald-hover)]'
+                          : 'cursor-not-allowed bg-[#d4dce6] text-[#64748b]'
+                      }`}
+                    >
                       {loading ? 'กำลังเชื่อมต่อ…' : `ดำเนินการต่อด้วย ${label}`}
                     </button>
                   </form>
@@ -295,7 +323,7 @@ export function LoginForm({
               autoFocus
               value={emailValue}
               onChange={(e) => setEmailValue(e.target.value)}
-              placeholder="name@example.com"
+              placeholder="กรอกอีเมล"
               className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
           </label>
@@ -309,7 +337,7 @@ export function LoginForm({
               autoComplete="current-password"
               value={passwordValue}
               onChange={(e) => setPasswordValue(e.target.value)}
-              placeholder="กรอกรหัสผ่านของคุณ"
+              placeholder="กรอกรหัสผ่าน"
               className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
           </label>
@@ -317,9 +345,9 @@ export function LoginForm({
           <div className="space-y-2.5 pt-1">
             <button
               type="submit"
-              disabled={pending || unavailable || dobBlocked}
+              disabled={pending || unavailable}
               className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-white transition ${
-                !pending && !unavailable && !dobBlocked
+                !pending && !unavailable
                   ? 'bg-[var(--td-emerald)] hover:bg-[var(--td-emerald-hover)]'
                   : 'cursor-not-allowed bg-[var(--td-muted)]'
               }`}
@@ -354,7 +382,7 @@ export function LoginForm({
           )}
 
           <label className="block text-sm font-medium text-[var(--td-ink)]">
-            <span className="mb-1.5 block">ชื่อที่แสดง (ใช้นามแฝงได้ 2–100 ตัวอักษร)</span>
+            <span className="mb-1.5 block">ชื่อที่แสดง (ใช้ชื่อแฝงได้)</span>
             <input
               type="text"
               name="displayName"
@@ -364,38 +392,10 @@ export function LoginForm({
               maxLength={100}
               value={regName}
               onChange={(e) => setRegName(e.target.value)}
-              placeholder="เช่น ใบชา"
+              placeholder="กรอกชื่อที่แสดง"
               className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
           </label>
-
-          <label className="block text-sm font-medium text-[var(--td-ink)]">
-            <span className="mb-1.5 block">วัน/เดือน/ปีเกิด (ค.ศ.)</span>
-            <input
-              type="date"
-              name="birthDate"
-              required
-              min="1900-01-01"
-              max={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(new Date())}
-              value={regBirthDate}
-              onChange={(e) => setRegBirthDate(e.target.value)}
-              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
-            />
-            <span className="mt-1 block text-xs text-[var(--td-muted)]">
-              เปิดรับเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไป และต้องตรงกับข้อมูลบนบัตรประชาชนเมื่อยืนยันตัวตน
-            </span>
-          </label>
-
-          {dobBlocked && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#f5c2c0] bg-[var(--status-error-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--status-error-text)]"
-            >
-              {dobCheck?.valid === false
-                ? 'กรุณาระบุวัน/เดือน/ปีเกิด (ค.ศ.) ให้ถูกต้อง'
-                : 'ขออภัย เว็บไซต์นี้เปิดให้บริการเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไปเท่านั้น'}
-            </div>
-          )}
 
           <label className="block text-sm font-medium text-[var(--td-ink)]">
             <span className="mb-1.5 block">อีเมล</span>
@@ -406,36 +406,96 @@ export function LoginForm({
               autoComplete="email"
               value={emailValue}
               onChange={(e) => setEmailValue(e.target.value)}
-              placeholder="name@example.com"
+              placeholder="กรอกอีเมล"
               className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
           </label>
 
-          <label className="block text-sm font-medium text-[var(--td-ink)]">
-            <span className="mb-1.5 block">รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)</span>
-            <input
-              type="password"
-              name="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={passwordValue}
-              onChange={(e) => setPasswordValue(e.target.value)}
-              placeholder="ตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร"
-              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
-            />
-          </label>
+          <div className="block text-sm font-medium text-[var(--td-ink)]">
+            <label htmlFor="register-password" className="mb-1.5 block">
+              รหัสผ่าน
+            </label>
+            <div className="relative">
+              <input
+                id="register-password"
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={passwordValue}
+                onChange={(e) => setPasswordValue(e.target.value)}
+                placeholder="กรอกรหัสผ่าน"
+                aria-describedby="register-password-rules"
+                className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white pl-3.5 pr-11 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                style={{ minHeight: 36, paddingBlock: 0 }}
+                className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--td-muted)] transition hover:bg-[var(--td-canvas)] hover:text-[var(--td-ink)]"
+              >
+                {showPassword ? (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </svg>
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
+              </button>
+            </div>
+            <ul
+              id="register-password-rules"
+              aria-live="polite"
+              className="mt-2 space-y-1.5 rounded-xl border border-[var(--td-line)] bg-[var(--td-canvas)] px-3 py-2.5 text-xs font-normal"
+            >
+              {passwordChecks.map((rule) => (
+                <li
+                  key={rule.id}
+                  className={`flex items-center gap-2 transition-colors ${
+                    rule.met
+                      ? 'font-medium text-[var(--td-emerald-hover)]'
+                      : 'text-[var(--td-muted)]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      rule.met
+                        ? 'border-[var(--td-emerald)] bg-[var(--td-emerald)] text-white'
+                        : 'border-[#b8c4d4] bg-white text-transparent'
+                    }`}
+                  >
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 13l4 4L19 7" />
+                    </svg>
+                  </span>
+                  <span>{rule.label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-          <AccountChecks />
+          <AccountChecks
+            acceptTerms={acceptTerms}
+            acknowledgePrivacy={acknowledgePrivacy}
+            onAcceptTermsChange={setAcceptTerms}
+            onAcknowledgePrivacyChange={setAcknowledgePrivacy}
+          />
 
           <div className="space-y-2.5 pt-1">
             <button
               type="submit"
-              disabled={pending || unavailable || dobBlocked}
-              className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-white transition ${
-                !pending && !unavailable && !dobBlocked
-                  ? 'bg-[var(--td-emerald)] hover:bg-[var(--td-emerald-hover)]'
-                  : 'cursor-not-allowed bg-[var(--td-muted)]'
+              disabled={pending || unavailable || !passwordReady || !consentReady}
+              className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold transition ${
+                !pending && !unavailable && passwordReady && consentReady
+                  ? 'bg-[var(--td-emerald)] text-white shadow-sm hover:bg-[var(--td-emerald-hover)]'
+                  : 'cursor-not-allowed bg-[#d4dce6] text-[#64748b]'
               }`}
             >
               {isRegisterPending ? 'กำลังสร้างบัญชี...' : 'สร้างบัญชี'}
@@ -457,17 +517,49 @@ export function LoginForm({
   );
 }
 
-function AccountChecks() {
+function AccountChecks({
+  acceptTerms,
+  acknowledgePrivacy,
+  onAcceptTermsChange,
+  onAcknowledgePrivacyChange,
+}: {
+  acceptTerms: boolean;
+  acknowledgePrivacy: boolean;
+  onAcceptTermsChange: (checked: boolean) => void;
+  onAcknowledgePrivacyChange: (checked: boolean) => void;
+}) {
+  const items = [
+    {
+      name: 'acceptTerms',
+      label: 'ฉันยอมรับข้อกำหนดการใช้บริการ',
+      href: '/terms',
+      action: 'อ่านข้อกำหนด',
+      checked: acceptTerms,
+      onChange: onAcceptTermsChange,
+    },
+    {
+      name: 'acknowledgePrivacy',
+      label: 'ฉันรับทราบประกาศความเป็นส่วนตัว',
+      href: '/privacy',
+      action: 'อ่านประกาศ',
+      checked: acknowledgePrivacy,
+      onChange: onAcknowledgePrivacyChange,
+    },
+  ];
   return (
     <fieldset className="space-y-2 text-sm text-[var(--td-ink)]">
       <legend className="font-semibold">โปรดอ่านและเลือกทั้งสองข้อเพื่อดำเนินการต่อ</legend>
-      {[
-        ['acceptTerms', 'ฉันยอมรับข้อกำหนดการใช้บริการ', '/terms', 'อ่านข้อกำหนด'],
-        ['acknowledgePrivacy', 'ฉันรับทราบประกาศความเป็นส่วนตัว', '/privacy', 'อ่านประกาศ'],
-      ].map(([name, label, href, action]) => (
+      {items.map(({ name, label, href, action, checked, onChange }) => (
         <div key={name}>
-          <label className="flex min-h-9 items-center gap-3">
-            <input type="checkbox" name={name} required className="size-5 shrink-0 accent-[var(--td-emerald-hover)]" />
+          <label className="flex min-h-9 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              name={name}
+              required
+              checked={checked}
+              onChange={(e) => onChange(e.target.checked)}
+              className="size-5 shrink-0 accent-[var(--td-emerald-hover)]"
+            />
             {label}
           </label>
           <Link href={href} target="_blank" rel="noopener noreferrer"
