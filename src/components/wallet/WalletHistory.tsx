@@ -8,7 +8,7 @@ export const money = (satang: number) => '฿' + (satang / 100).toLocaleString('
 });
 const status: Record<string, string> = {
   REQUESTED: 'ส่งคำขอแล้ว', PROCESSING: 'กำลังดำเนินการ', COMPLETED: 'ถอนสำเร็จ',
-  FAILED: 'ไม่สำเร็จ', CANCELLED: 'ยกเลิกแล้ว', SIMULATED: 'จำลองสำเร็จ',
+  FAILED: 'ไม่สำเร็จ', CANCELLED: 'ยกเลิกแล้ว', SIMULATED: 'ถอนสำเร็จ',
 };
 
 export function WalletHistory({ credits, withdrawals }: { credits: Entry[]; withdrawals: Withdrawal[] }) {

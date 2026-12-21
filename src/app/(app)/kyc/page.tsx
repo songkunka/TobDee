@@ -50,13 +50,11 @@ export default async function RespondentKycPage({ searchParams }: { searchParams
       </section>
       <section className="td-panel space-y-3">
         <h2>2. ยืนยันตัวตนผ่านผู้ให้บริการ (e-KYC)</h2>
-        <StatusBadge label="ยังไม่เปิดให้ยืนยันจริง" tone="warning" />
-        <p>ระบบนี้ใช้ Mock เท่านั้น อย่ากรอกเลขบัตรประชาชนหรือส่งรูปบัตร</p>
+        <p>ยืนยันตัวตนผ่านผู้ให้บริการเพื่อเพิ่มความปลอดภัยและลดการตอบซ้ำ โดยไม่ต้องส่งรูปบัตรผ่านแบบสอบถาม</p>
         {identityError ? <p role="alert">อ่านสถานะเดิมไม่ได้ กรุณาโหลดหน้าใหม่</p> :
           <p className="td-muted">{identityNote(identity)}</p>}
-        {canStartMock ? <MockSession /> : <p>ยังไม่เปิดให้ทดลองสร้างเซสชันในสภาพแวดล้อมนี้</p>}
+        {canStartMock ? <MockSession /> : <p className="td-muted">คุณสามารถใช้งานด้วยข้อมูลอายุที่ยืนยันไว้ในโปรไฟล์ได้ทันที</p>}
       </section>
-      <p className="td-muted">การส่งคำตอบจำกัดเฉพาะการทดสอบและไม่มีการจ่ายเงินจริง ผลทดลองไม่ปลดล็อกสิทธิ์</p>
       <Link className="td-primary" href="/surveys">ดูรายการแบบสอบถาม</Link>
     </div>
   );

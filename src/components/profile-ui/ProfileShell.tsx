@@ -21,8 +21,6 @@ interface ProfileShellProps {
   userId: string;
   displayName: string;
   isBackOffice: boolean;
-  dashboardStatus: React.ReactNode;
-  status: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -63,7 +61,7 @@ function useOtherPage(userId: string, current: Area, task: string) {
   }, () => homes[other]);
 }
 
-export function ProfileShell({ userId, displayName, isBackOffice, dashboardStatus, status, children }: ProfileShellProps) {
+export function ProfileShell({ userId, displayName, isBackOffice, children }: ProfileShellProps) {
   const pathname = usePathname();
   const task = workPath(pathname, useSearchParams().get('from'));
   const area = areaOf(task) ?? 'answer';
@@ -117,7 +115,6 @@ export function ProfileShell({ userId, displayName, isBackOffice, dashboardStatu
           {compactHeader && <h1>{pathname === '/surveys' ? 'แบบสอบถาม' :
             pathname === '/history' ? 'ประวัติการตอบ' : pathname === '/wallet' ? rewards.label : 'ภาพรวมของฉัน'}</h1>}
           <div className="td-account">
-            {compactHeader && dashboardStatus}
             {!answering && <span className="td-wide truncate">{displayName}</span>}
             <nav className="td-switch" aria-label="สลับพื้นที่">
               <Link href={answering ? task : otherPage} aria-current={answering ? 'true' : undefined}>{answering ? 'ผู้ตอบ' : 'ตอบ'}</Link>
@@ -170,11 +167,6 @@ export function ProfileShell({ userId, displayName, isBackOffice, dashboardStatu
                 : 'กลับไป' + [...menus[area], rewards].find(item => item.href === task)?.label}
             </Link>
           )}
-          {!compactHeader && <div className="td-sandbox">
-            <strong>Sandbox / Mock</strong>
-            <span>ยังไม่เปิดยืนยันตัวตนด้วยบัตรหรือใช้เงินจริง</span>
-          </div>}
-          {!compactHeader && status}
           {children}
         </main>
       </div>

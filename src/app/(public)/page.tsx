@@ -6,9 +6,9 @@ import { getAuthenticatedContext, resolvePostAuthRoute } from '@/features/auth/s
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'ตอบดี (TobDee) | ตอบแบบสอบถามและเก็บข้อมูล',
+  title: { absolute: 'TobDee | แพลตฟอร์มแบบสอบถามออนไลน์' },
   description:
-    'ตอบดีเชื่อมคนที่อยากตอบแบบสอบถามกับคนที่อยากเก็บข้อมูล ดูวิธีเริ่มต้น เงื่อนไขรางวัล และสถานะการยืนยันตัวตนในช่วงทดสอบ',
+    'แพลตฟอร์มแบบสอบถามออนไลน์ที่เชื่อมผู้ตอบแบบสอบถามและผู้วิจัยอย่างโปร่งใส ปลอดภัย พร้อมรับค่าตอบแทนที่ชัดเจน',
 };
 
 export default async function LandingPage() {

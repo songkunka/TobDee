@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="380" viewBox="0 0 520 380" fill="none">
+  <defs>
+    <filter id="cardShadow" x="-12%" y="-12%" width="128%" height="134%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#062920" flood-opacity="0.22"/>
+    </filter>
+    <filter id="chipShadow" x="-16%" y="-16%" width="136%" height="144%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#062920" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+
+  <!-- Soft geometric mint halo backdrop -->
+  <circle cx="272" cy="196" r="158" fill="#a5e3d6" fill-opacity="0.14"/>
+  <circle cx="272" cy="196" r="126" stroke="#a5e3d6" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="6 8"/>
+
+  <!-- Subtle brand sparkles matching Hero illustration -->
+  <g fill="#a5e3d6">
+    <path d="M58 76L61.5 67L65 76L74 79.5L65 83L61.5 92L58 83L49 79.5Z"/>
+    <path d="M468 278L470.5 271L473 278L480 280.5L473 283L470.5 290L468 283L461 280.5Z" fill-opacity="0.85"/>
+    <circle cx="88" cy="316" r="5" fill-opacity="0.5"/>
+    <circle cx="446" cy="54" r="4" fill-opacity="0.55"/>
+  </g>
+
+  <!-- Main card: Survey Builder preview -->
+  <g filter="url(#cardShadow)">
+    <rect x="44" y="54" width="286" height="272" rx="22" fill="#ffffff"/>
+    <!-- Card top bar -->
+    <path d="M44 76C44 63.85 53.85 54 66 54H308C320.15 54 330 63.85 330 76V98H44V76Z" fill="#f3f9f6"/>
+    <circle cx="68" cy="76" r="5" fill="#a5e3d6"/>
+    <circle cx="84" cy="76" r="5" fill="#20a477"/>
+    <circle cx="100" cy="76" r="5" fill="#147a63"/>
+    <rect x="200" y="66" width="76" height="20" rx="10" fill="#dcf3ea"/>
+    <circle cx="213" cy="76" r="4" fill="#147a63"/>
+    <rect x="223" y="73" width="42" height="6" rx="3" fill="#147a63"/>
+
+    <!-- Question 1 block -->
+    <rect x="64" y="114" width="246" height="92" rx="14" fill="#f8fcfa" stroke="#e2efe9" stroke-width="1.5"/>
+    <rect x="80" y="129" width="132" height="10" rx="5" fill="#193a33"/>
+    <!-- Selected choice -->
+    <circle cx="88" cy="158" r="9" fill="#20a477"/>
+    <path d="M84 158L87 161L92.5 155" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="106" y="154" width="116" height="8" rx="4" fill="#147a63"/>
+    <!-- Second choice -->
+    <circle cx="88" cy="184" r="8" fill="#ffffff" stroke="#b9d6ca" stroke-width="2"/>
+    <rect x="106" y="180" width="88" height="8" rx="4" fill="#c7ddd4"/>
+
+    <!-- Question 2 block -->
+    <rect x="64" y="218" width="246" height="52" rx="14" fill="#f8fcfa" stroke="#e2efe9" stroke-width="1.5"/>
+    <rect x="80" y="232" width="18" height="18" rx="5" fill="#147a63"/>
+    <path d="M85 241L88 244L93.5 238" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="108" y="233" width="112" height="7" rx="3.5" fill="#193a33" fill-opacity="0.8"/>
+    <rect x="108" y="246" width="76" height="6" rx="3" fill="#c7ddd4"/>
+
+    <!-- Publish CTA bar -->
+    <rect x="64" y="284" width="124" height="26" rx="13" fill="#147a63"/>
+    <rect x="84" y="294" width="62" height="6" rx="3" fill="#ffffff"/>
+    <path d="M161 297H171M167 293L171 297L167 301" stroke="#a5e3d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="200" y="284" width="110" height="26" rx="13" fill="#edf6f2"/>
+    <rect x="220" y="294" width="70" height="6" rx="3" fill="#8fb3a5"/>
+  </g>
+
+  <!-- Top-right floating card: Target Audience -->
+  <g filter="url(#chipShadow)">
+    <rect x="292" y="28" width="188" height="106" rx="20" fill="#ffffff"/>
+    <!-- Target badge + header -->
+    <circle cx="322" cy="58" r="15" fill="#e6f5ef"/>
+    <circle cx="322" cy="58" r="7" stroke="#147a63" stroke-width="2.2"/>
+    <circle cx="322" cy="58" r="2.5" fill="#20a477"/>
+    <rect x="346" y="50" width="84" height="8" rx="4" fill="#193a33"/>
+    <rect x="346" y="64" width="54" height="6" rx="3" fill="#9ebcb0"/>
+
+    <!-- Audience avatar pills -->
+    <g transform="translate(310 86)">
+      <circle cx="14" cy="14" r="14" fill="#147a63"/>
+      <circle cx="14" cy="11" r="4.2" fill="#ffffff"/>
+      <path d="M7.5 22C8.8 18.8 11 17.5 14 17.5C17 17.5 19.2 18.8 20.5 22" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+
+      <circle cx="36" cy="14" r="14" fill="#20a477" stroke="#ffffff" stroke-width="2.5"/>
+      <circle cx="36" cy="11" r="4.2" fill="#ffffff"/>
+      <path d="M29.5 22C30.8 18.8 33 17.5 36 17.5C39 17.5 41.2 18.8 42.5 22" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+
+      <circle cx="58" cy="14" r="14" fill="#a5e3d6" stroke="#ffffff" stroke-width="2.5"/>
+      <circle cx="58" cy="11" r="4.2" fill="#106551"/>
+      <path d="M51.5 22C52.8 18.8 55 17.5 58 17.5C61 17.5 63.2 18.8 64.5 22" stroke="#106551" stroke-width="2.2" stroke-linecap="round"/>
+
+      <!-- Filter tag -->
+      <rect x="84" y="4" width="66" height="20" rx="10" fill="#e6f5ef"/>
+      <rect x="96" y="11" width="42" height="6" rx="3" fill="#147a63"/>
+    </g>
+  </g>
+
+  <!-- Bottom-right floating card: Live Insights Chart -->
+  <g filter="url(#chipShadow)">
+    <rect x="278" y="176" width="204" height="162" rx="20" fill="#ffffff"/>
+    <!-- Header row -->
+    <rect x="298" y="196" width="88" height="9" rx="4.5" fill="#193a33"/>
+    <rect x="298" y="211" width="56" height="6" rx="3" fill="#9ebcb0"/>
+    <!-- Check pill -->
+    <circle cx="450" cy="206" r="14" fill="#e6f5ef"/>
+    <path d="M444 206L448 210L456 201.5" stroke="#147a63" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Baseline -->
+    <line x1="298" y1="308" x2="462" y2="308" stroke="#e2efe9" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Rising bar chart -->
+    <rect x="306" y="274" width="24" height="34" rx="7" fill="#d9f0e7"/>
+    <rect x="342" y="258" width="24" height="50" rx="7" fill="#a5e3d6"/>
+    <rect x="378" y="242" width="24" height="66" rx="7" fill="#20a477"/>
+    <rect x="414" y="226" width="24" height="82" rx="7" fill="#147a63"/>
+
+    <!-- Trend line -->
+    <path d="M318 264L354 248L390 232L426 216" stroke="#106551" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0"/>
+    <circle cx="426" cy="216" r="4.5" fill="#ffffff" stroke="#106551" stroke-width="2.5"/>
+  </g>
+</svg>

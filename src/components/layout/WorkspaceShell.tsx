@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { EnvStatusBanner } from '@/components/brand/EnvStatusBanner';
-import { StatusBadge } from '@/components/ui/StatusBadge';
 import { WorkspaceNav, type WorkspaceNavItem } from '@/components/layout/WorkspaceNav';
 import { logoutAction } from '@/features/auth/actions';
-import { getPublicAppEnv } from '@/lib/env';
 
 export type { WorkspaceNavItem };
 
@@ -32,11 +29,8 @@ export function WorkspaceShell({
   navItems,
   children,
 }: WorkspaceShellProps) {
-  const appEnv = getPublicAppEnv();
-
   return (
     <div className="min-h-screen bg-[var(--ci-cream)]">
-      <EnvStatusBanner />
       <header className="flex h-[72px] items-center justify-between gap-4 border-b border-[var(--ci-line)] bg-white px-4 sm:px-7">
         <Link
           href={navItems[0]?.href ?? '/admin'}
@@ -72,11 +66,6 @@ export function WorkspaceShell({
           <WorkspaceNav workspaceLabel={workspaceLabel} items={navItems} />
 
           <div className="td-sidebar-bottom mt-auto space-y-3 border-t border-[var(--ci-line)] pt-4">
-            {appEnv !== 'production' && (
-              <StatusBadge tone="warning" className="w-full justify-center">
-                {appEnv.toUpperCase()} MODE
-              </StatusBadge>
-            )}
             <form action={logoutAction}>
               <button type="submit" className="td-nav-item w-full text-left">
                 ออกจากระบบ

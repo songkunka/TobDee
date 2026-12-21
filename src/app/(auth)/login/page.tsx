@@ -1,6 +1,6 @@
 import { AuthScreen } from '@/components/auth/AuthScreen';
 
-export const metadata = { title: 'เข้าสู่ระบบ | ตอบดี (TobDee)' };
+export const metadata = { title: 'เข้าสู่ระบบ' };
 export const dynamic = 'force-dynamic';
 
 export default async function LoginPage({ searchParams }: {

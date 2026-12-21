@@ -68,7 +68,6 @@
   .wallet-dialog > .wallet-button, form .wallet-button { width: 100%; margin-top: 18px; }
   form small { margin-top: 8px; }
   .wallet-back { color: var(--indigo); font-weight: 600; min-height: 44px; }
-  .wallet-demo { text-align: center; }
   .wallet-danger { background: var(--tb-danger); }
   [role="alert"] { color: #a32c24; }
   @media (max-width: 75rem) {

@@ -10,7 +10,10 @@ const notoSansThai = Noto_Sans_Thai({
 });
 
 export const metadata: Metadata = {
-  title: 'ตอบดี (TobDee) | แบบสอบถามและการเก็บข้อมูล',
+  title: {
+    default: 'TobDee | แพลตฟอร์มแบบสอบถามออนไลน์',
+    template: '%s | TobDee',
+  },
   icons: {
     icon: [
       ...[16, 32, 48, 192].map(size => ({
@@ -23,7 +26,7 @@ export const metadata: Metadata = {
     ],
     apple: { url: '/brand/tobdee-green-180.png', sizes: '180x180' },
   },
-  description: 'ตอบดีเชื่อมคนที่อยากตอบแบบสอบถามกับคนที่อยากเก็บข้อมูล',
+  description: 'แพลตฟอร์มแบบสอบถามออนไลน์ที่เชื่อมผู้ตอบแบบสอบถามและผู้วิจัยอย่างโปร่งใส ปลอดภัย และได้มาตรฐาน',
 };
 
 export default function RootLayout({

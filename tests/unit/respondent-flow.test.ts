@@ -32,7 +32,7 @@ describe('respondent sandbox', () => {
       minutes: null, reward: null, trial: { id, version } };
     for (const card of [item, { ...item, own: false, trial: null }]) {
       const html = renderToStaticMarkup(createElement(SurveyList, { items: [card] }));
-      expect(html).not.toContain('ตรวจสิทธิ์ทดลอง');
+      expect(html).not.toContain('ตรวจสอบสิทธิ์ / กลับมาทำต่อ');
       if (card.own) expect(html).toContain('ตอบเองไม่ได้');
     }
   });

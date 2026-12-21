@@ -43,7 +43,7 @@ export function SurveyPreview({ draft }: { draft: Draft }) {
         </section>
       ))}
       <button type="button" className="td-outline" disabled={!questions.length} onClick={() => setChecked(true)}>
-        ทดลองตรวจคำตอบ
+        ตรวจคำตอบตัวอย่าง
       </button>
       <p role="status">{checked && (missing ? 'กรุณาตรวจอีก ' + missing + ' ข้อ' : 'ตอบครบแล้ว · ไม่มีการส่งข้อมูล')}</p>
     </div>

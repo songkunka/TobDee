@@ -7,18 +7,18 @@ import { apiRequest } from '@/lib/api/client';
 import { answerLabel, invalidAnswer, type Attempt, type Answers } from '@/modules/surveys/response-flow';
 
 const messages = {
-  submitted: 'ส่งคำตอบทดลองสำเร็จแล้ว ไม่สามารถส่งซ้ำ ไม่มีการจ่ายเงินจริง',
+  submitted: 'ส่งคำตอบเรียบร้อยแล้ว ขอบคุณที่ร่วมตอบแบบสอบถาม',
   withdrawn: 'ถอนความยินยอมแล้ว ลบร่างและปิดสิทธิ์ตอบชุดนี้แล้ว',
   expired: 'ร่างหมดอายุแล้ว ไม่สามารถเริ่มชุดนี้ซ้ำ',
   stale: 'ข้อมูลเปลี่ยนไป กรุณาโหลดหน้าใหม่ก่อนดำเนินการต่อ',
-  full: 'ยังไม่มีโควตาว่างสำหรับการทดลอง',
+  full: 'โควตาผู้ตอบเต็มแล้ว',
   closed: 'อยู่นอกช่วงเวลารับคำตอบ',
-  identity: 'ยังไม่มีสถานะตัวตนทดสอบที่ใช้ได้ ไม่ต้องส่งข้อมูลบัตร',
+  identity: 'กรุณายืนยันตัวตนก่อนเริ่มตอบแบบสอบถาม',
   age: 'กรุณาตรวจโปรไฟล์และเกณฑ์อายุ 18 ปีขึ้นไป',
   blocked: 'ไม่สามารถเริ่มหรือเข้าถึงร่างนี้ได้ อาจเคยเข้าร่วมแล้ว',
   ineligible: 'โปรไฟล์ยังไม่ตรงกับกลุ่มเป้าหมายของโครงการนี้',
-  unsupported: 'เงื่อนไขหรือรูปแบบคำถามนี้ยังไม่รองรับใน Sandbox',
-  error: 'ยังไม่พร้อมทดลอง กรุณาลองใหม่ภายหลัง',
+  unsupported: 'เงื่อนไขหรือรูปแบบคำถามนี้ยังไม่รองรับ',
+  error: 'ไม่สามารถดำเนินการได้ในขณะนี้ กรุณาลองใหม่ภายหลัง',
 };
 
 export function ResponseForm({ survey, version, consentVersion, consent, initialAttempt, onIdentityRequired }: {
@@ -70,8 +70,8 @@ export function ResponseForm({ survey, version, consentVersion, consent, initial
 
   return (
     <fieldset disabled={busy} className="td-form mt-5 min-w-0 space-y-4 border-t pt-4">
-      <legend className="font-semibold">Sandbox · ใช้ข้อมูลทดสอบเท่านั้น</legend>
-      {!attempt && <button className="td-outline" onClick={() => send('read')}>ตรวจสิทธิ์ทดลอง / กลับมาทำต่อ</button>}
+      <legend className="font-semibold">แบบตอบแบบสอบถาม</legend>
+      {!attempt && <button className="td-outline" onClick={() => send('read')}>ตรวจสอบสิทธิ์ / กลับมาทำต่อ</button>}
       {attempt?.state === 'ready' && (
         <>
           <p>เริ่มแล้วจะจองโควตา ร่างหมดอายุหรือถอนความยินยอมแล้วเริ่มใหม่ไม่ได้ เมื่อส่ง ผู้เก็บข้อมูลจะเห็นคำตอบพร้อมรหัสนามแฝง อย่าใส่ข้อมูลส่วนตัว</p>
@@ -79,7 +79,7 @@ export function ResponseForm({ survey, version, consentVersion, consent, initial
             <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} />
             ฉันอ่านและยินยอมตามเงื่อนไขฉบับ {consentVersion} ด้านบน
           </label>
-          <button className="td-primary" disabled={!accepted || !consent.trim()} onClick={() => send('start')}>เริ่มตอบใน Sandbox</button>
+          <button className="td-primary" disabled={!accepted || !consent.trim()} onClick={() => send('start')}>เริ่มตอบแบบสอบถาม</button>
         </>
       )}
       {attempt?.state === 'draft' && (
@@ -103,7 +103,7 @@ export function ResponseForm({ survey, version, consentVersion, consent, initial
           <div className="flex flex-wrap gap-3">
             {review ? <>
               <button className="td-outline" onClick={() => setReview(false)}>แก้ไข</button>
-              <button className="td-primary" onClick={() => send('submit')}>ยืนยันส่งคำตอบทดลอง</button>
+              <button className="td-primary" onClick={() => send('submit')}>ยืนยันส่งคำตอบ</button>
             </> : <>
               <button className="td-outline" onClick={() => send('save')}>บันทึกร่าง</button>
               <button className="td-primary" onClick={() => {

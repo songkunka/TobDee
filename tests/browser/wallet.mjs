@@ -65,7 +65,7 @@ try {
     await expect(dialog.getByRole('alert')).toBeVisible();
     await dialog.locator('input').fill('245.50');
     await button('ตรวจสอบรายการ').click();
-    await button('ยืนยันการถอนเงินจำลอง').click();
+    await button('ยืนยันการถอนเงิน').click();
     await button('กลับกระเป๋าเงิน').click();
     await expect(page.locator('.wallet-balance')).toContainText('฿999.50');
     await page.reload();

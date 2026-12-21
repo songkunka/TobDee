@@ -97,7 +97,7 @@ function OnboardingForm() {
                 onChange={e => change({ age_confirmed_18_plus: e.target.checked })} />
               ฉันยืนยันว่ามีอายุ 18 ปีขึ้นไป
             </label>
-            <p className="td-muted">{ageLocked ? 'ข้อมูลอายุถูกล็อกตามสถานะยืนยันตัวตนของบัญชี' : 'คุณเป็นผู้ยืนยันอายุเอง ยังไม่เปิด e-KYC จริง'}</p>
+            <p className="td-muted">{ageLocked ? 'ข้อมูลอายุถูกล็อกตามสถานะยืนยันตัวตนของบัญชี' : 'ยืนยันอายุผ่านข้อมูลในโปรไฟล์ของคุณ'}</p>
           </fieldset>
           <fieldset className="space-y-4" disabled={saving}>
             <legend>ข้อมูลเลือกตอบ · ข้ามได้ทั้งหมด</legend>

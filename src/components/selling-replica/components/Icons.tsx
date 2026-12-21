@@ -34,8 +34,8 @@ export const TobDeeWordmark: React.FC<{ inverted?: boolean; className?: string }
   className = '',
 }) => (
   <span
-    className={`inline-flex items-center gap-2 select-none ${className}`}
-    style={{ color: inverted ? '#FFFFFF' : '#1D2B26' }}
+    className={`inline-flex items-center gap-2 select-none no-underline ${className}`}
+    style={{ color: inverted ? '#FFFFFF' : '#1D2B26', textDecoration: 'none' }}
   >
     <TobDeeMark size={30} inverted={inverted} />
     <span className="flex flex-col leading-none">
@@ -69,6 +69,18 @@ export const ArrowRightIcon: React.FC<{ size?: number }> = ({ size = 14 }) => (
     viewBox="0 0 24 24"
   >
     <path d="M4 12H20M14 18L20 12L14 6" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const ArrowUpIcon: React.FC<{ size?: number }> = ({ size = 15 }) => (
+  <svg
+    aria-hidden="true"
+    fill="none"
+    strokeWidth="2"
+    style={{ color: 'currentColor', width: size, height: size }}
+    viewBox="0 0 24 24"
+  >
+    <path d="M12 19V5M6 11L12 5L18 11" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 

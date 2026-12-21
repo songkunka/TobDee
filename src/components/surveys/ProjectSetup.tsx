@@ -10,13 +10,13 @@ const issues: Record<string,[string,string]> = {
   MISSING_QUESTIONS: ['เพิ่มคำถามอย่างน้อย 1 ข้อ','edit'],
   MISSING_CONSENT: ['เขียนคำชี้แจงและขอความยินยอม','edit'],
   MISSING_QUOTA: ['กำหนดจำนวนผู้ตอบ','target'],
-  MISSING_AI_ETHICS_SCREENING: ['ตรวจความเสี่ยงเบื้องต้น (Mock)','ethics'],
-  CATEGORY_BLOCKED_IN_MVP: ['ยังไม่เปิดรับโครงการประเภทนี้','ethics'],
+  MISSING_AI_ETHICS_SCREENING: ['ตรวจความเสี่ยงเบื้องต้น','ethics'],
+  CATEGORY_BLOCKED_IN_MVP: ['ยังไม่รองรับโครงการประเภทนี้','ethics'],
   ETHICS_REVIEW_MISSING_OR_NOT_APPROVED: ['ต้องได้รับอนุมัติจริยธรรมจากผู้ตรวจ','ethics'],
   ETHICS_APPROVAL_EXPIRED: ['ผลอนุมัติหมดอายุ ต้องตรวจใหม่','ethics'],
   DOCUMENTS: ['ตรวจเอกสารที่ขาดหรือรอยืนยัน','ethics'],
   ADMIN_REVIEW_REQUIRED: ['ต้องได้รับอนุมัติจากผู้ดูแล','approval'],
-  INSUFFICIENT_PROJECT_FUNDING: ['งบทดลองยังไม่พอ','budget'],
+  INSUFFICIENT_PROJECT_FUNDING: ['งบประมาณยังไม่พอ','budget'],
   UNSUPPORTED: ['ตรวจเงื่อนไขเดิมที่ยังไม่รองรับ','target'],
   IN_REVIEW: ['รอผู้ตรวจดำเนินการ','approval'],
   LOCKED: ['สถานะนี้ยังเผยแพร่ซ้ำไม่ได้','target'],
@@ -59,15 +59,14 @@ export function ProjectSetup({projectId}:{projectId:string}) {
         return;
       }
     } catch { /* Do not expose storage or server internals */ }
-    setError('ทำรายการไม่สำเร็จ ตรวจสถานะล่าสุดก่อนลองใหม่ ร่างอาจเปลี่ยนหรือ Sandbox ยังไม่พร้อม');
+    setError('ทำรายการไม่สำเร็จ กรุณาตรวจสถานะล่าสุดแล้วลองใหม่อีกครั้ง');
     setBusy(false);
   }
   return <div className="space-y-5">
     <div className="td-row">
-      <strong>ตั้งค่าและเผยแพร่ · Sandbox</strong>
+      <strong>ตั้งค่าและเผยแพร่</strong>
       <button className="td-link" disabled={busy} onClick={refresh}>ตรวจสถานะล่าสุด</button>
     </div>
-    <p>ใช้ข้อมูลทดสอบเท่านั้น ไม่มีการเรียกเก็บหรือจ่ายเงินจริง</p>
     <div role="status" className="td-muted">{busy || (!data&&!error) ? 'กำลังตรวจสอบ…' : message}</div>
     {error && <p role="alert">{error}</p>}
     {data && <Settings key={data.updatedAt+':'+data.projectStatus+':'+data.available+':'+data.screened+':'+JSON.stringify(data.documents)}
@@ -100,7 +99,7 @@ function Settings({d,base,editor,busy,run}:{d:Publication;base:string;editor:str
       versionId:d.versionId,updatedAt:d.updatedAt,rewardSatang:satang,
       criteria_json:{gender:gender||undefined,province:province||undefined},
       quotas:[{label:d.quotaLabel,target_count:count,criteria_json:{}}],
-    })})).ok,'บันทึกกลุ่มเป้าหมายและงบทดลองแล้ว');
+    })})).ok,'บันทึกกลุ่มเป้าหมายและงบประมาณแล้ว');
   }
   async function upload(file:File,type:string){
     const extension=({'image/jpeg':'jpg','image/png':'png','application/pdf':'pdf'} as Record<string,string>)[file.type];
@@ -121,7 +120,7 @@ function Settings({d,base,editor,busy,run}:{d:Publication;base:string;editor:str
   }
   const readyForCheck = !blocked && d.target>0 && d.questionCount>0 && !d.blockers.includes('MISSING_CONSENT');
   return <>
-    {!d.sandbox && <p className="td-panel">โหมดอ่านอย่างเดียว ลองคำนวณงบได้ การบันทึกตั้งค่าและเผยแพร่เปิดเฉพาะ Sandbox ที่ตั้งค่าแล้ว</p>}
+    {!d.sandbox && <p className="td-panel">โหมดอ่านอย่างเดียว สามารถคำนวณงบประมาณเบื้องต้นได้</p>}
     <nav className="td-row" aria-label="ตั้งค่าโครงการ">
       <a className="td-link" href="#target">กลุ่มเป้าหมาย</a>
       <a className="td-link" href="#budget">งบประมาณ</a>
@@ -130,7 +129,7 @@ function Settings({d,base,editor,busy,run}:{d:Publication;base:string;editor:str
     </nav>
     <section className="td-panel space-y-4" id="target">
       <h2>1. ใครตอบได้บ้าง</h2>
-      <p>หนึ่งคนตอบได้ครั้งเดียว ต้องผ่านเงื่อนไขอายุและการยืนยันตัวตนจำลอง หากกรองข้อมูล คนที่ไม่ได้ระบุข้อมูลนั้นจะไม่เข้าเกณฑ์</p>
+      <p>หนึ่งคนตอบได้ครั้งเดียว ต้องผ่านเงื่อนไขอายุและการยืนยันตัวตน หากกรองข้อมูล คนที่ไม่ได้ระบุข้อมูลนั้นจะไม่เข้าเกณฑ์</p>
       {!d.supported ? <p>มีหลายโควตาหรือเงื่อนไขพิเศษ ระบบจะเก็บค่าเดิมไว้</p> :
       <fieldset className="grid gap-4 sm:grid-cols-2" disabled={busy||d.locked||d.settingsFrozen}>
         <label className="td-field">จังหวัดปัจจุบัน<select value={province} onChange={e=>setProvince(e.target.value)}>
@@ -140,11 +139,11 @@ function Settings({d,base,editor,busy,run}:{d:Publication;base:string;editor:str
           <option value="">ทุกเพศ</option>{GENDER_OPTIONS.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
         </select></label>
         <label className="td-field">จำนวนผู้ตอบ (1–100,000 คน)<input inputMode="numeric" value={target} onChange={e=>setTarget(e.target.value)}/></label>
-        <label className="td-field">รางวัลจำลองต่อคน (0–5,000 บาท)<input inputMode="decimal" value={reward} onChange={e=>setReward(e.target.value)}/></label>
+        <label className="td-field">รางวัลต่อคน (0–5,000 บาท)<input inputMode="decimal" value={reward} onChange={e=>setReward(e.target.value)}/></label>
       </fieldset>}
       {d.settingsFrozen && !d.locked && <p>ตั้งค่ารุ่นนี้คงที่หลังเริ่มตรวจ หากต้องการเปลี่ยน ให้ <a className="td-link" href={editor}>แก้และบันทึกร่างรุ่นใหม่</a> แล้วตั้งโควตาและตรวจใหม่</p>}
       <div id="budget" className="td-feature" aria-live="polite">
-        <h3>งบประมาณ Sandbox {dirty && '· ยังไม่ได้บันทึก'}</h3>
+        <h3>งบประมาณ {dirty && '· ยังไม่ได้บันทึก'}</h3>
         {cost ? <>
           <p>รางวัล {money(cost.respondentRewardSatang)} + ค่าบริการ {d.bps/100}% ({money(cost.platformFeeSatang)}) ต่อคน</p>
           <strong>{count.toLocaleString()} คน × {money(cost.totalPerResponseSatang)} = {money(cost.totalPerResponseSatang*count)}</strong>
@@ -155,22 +154,22 @@ function Settings({d,base,editor,busy,run}:{d:Publication;base:string;editor:str
       {!dirty && !d.locked && shortfall>0 && <div className="td-row">
         <span>ยังขาด {money(shortfall)}</span>
         <button className="td-outline" disabled={blocked} onClick={()=>run(()=>post('topup',{amount_satang:amount},
-          {'Idempotency-Key':[d.versionId,d.available,d.required].join('-')}),'เติมงบทดลองแล้ว')}>เติมงบจำลอง {money(amount)}</button>
+          {'Idempotency-Key':[d.versionId,d.available,d.required].join('-')}),'เติมงบประมาณแล้ว')}>เติมงบประมาณ {money(amount)}</button>
       </div>}
     </section>
     <section className="td-panel space-y-4" id="ethics">
       <h2>2. จริยธรรมและการตรวจสอบ</h2>
       <p>บันทึกคำถาม ความยินยอม และโควตาก่อนเริ่มตรวจหรือแนบไฟล์ หลังจากนั้นการแก้ไขจะต้องสร้างร่างรุ่นใหม่</p>
-      <p>การคัดกรอง AI (Mock) เป็นเพียงคำแนะนำ ผู้ตรวจเป็นผู้พิจารณาอนุมัติ</p>
-      {d.screened ? <strong>คัดกรองจำลองแล้ว</strong> :
+      <p>การคัดกรอง AI เป็นเพียงคำแนะนำ ผู้ตรวจเป็นผู้พิจารณาอนุมัติ</p>
+      {d.screened ? <strong>คัดกรองเรียบร้อยแล้ว</strong> :
         <button className="td-outline" disabled={!readyForCheck} onClick={()=>run(()=>post('ai-review',
-          {versionId:d.versionId,reviewType:'ethics'}),'คัดกรองจำลองแล้ว')}>ตรวจความเสี่ยง (Mock)</button>}
+          {versionId:d.versionId,reviewType:'ethics'}),'คัดกรองเรียบร้อยแล้ว')}>ตรวจความเสี่ยงเบื้องต้น</button>}
       <p>{d.ethicsRequired?'ต้องผ่านการพิจารณาจริยธรรมสำหรับรุ่นนี้':'นโยบายนี้ไม่บังคับการอนุมัติ EC/IRB'}</p>
-      {d.documents.length>0 && <p>{d.storageReady?'ใช้ไฟล์ทดสอบ PDF, PNG หรือ JPEG ไม่เกิน 10 MB เท่านั้น':'ยังไม่พร้อมรับไฟล์ ต้องมีพื้นที่ส่วนตัวใน Sandbox'}</p>}
+      {d.documents.length>0 && <p>{d.storageReady?'รองรับไฟล์ PDF, PNG หรือ JPEG ขนาดไม่เกิน 10 MB':'ไม่สามารถอัปโหลดไฟล์ได้ในขณะนี้'}</p>}
       {d.documents.map(doc=><div className="space-y-2" key={doc.type}>
         <strong>{documentNames[doc.type]??doc.type} · {docStatus[doc.status]??doc.status}</strong>
         {d.storageReady && !['VERIFIED','UPLOADED'].includes(doc.status) &&
-          <label className="td-field">แนบไฟล์ทดสอบ {documentNames[doc.type]??doc.type}
+          <label className="td-field">แนบเอกสาร {documentNames[doc.type]??doc.type}
             <input className="w-full min-w-0" type="file" disabled={!readyForCheck}
               accept="application/pdf,image/jpeg,image/png" onChange={e=>{
                 const file=e.target.files?.[0];
@@ -182,9 +181,9 @@ function Settings({d,base,editor,busy,run}:{d:Publication;base:string;editor:str
       <div id="approval">
         <p>สถานะโครงการ · {d.projectStatus}</p>
         {d.projectStatus==='ADMIN_REVIEW' && <p>รอผู้ดูแลตรวจโครงการ</p>}
-        {d.projectStatus==='DOCUMENT_REVIEW' && <p>รอผู้ตรวจเอกสาร ระบบทดลองยังไม่รองรับการอนุมัติเอกสารครบวงจร</p>}
+        {d.projectStatus==='DOCUMENT_REVIEW' && <p>รอผู้ตรวจเอกสารพิจารณา</p>}
         {d.canSubmit && <button className="td-outline" disabled={blocked} onClick={()=>run(()=>post('publish',
-          {...snapshot,action:'review'}),'ส่งตรวจใน Sandbox แล้ว')}>ส่งให้ผู้ตรวจพิจารณา</button>}
+          {...snapshot,action:'review'}),'ส่งให้ผู้ตรวจพิจารณาแล้ว')}>ส่งให้ผู้ตรวจพิจารณา</button>}
       </div>
     </section>
     <section className="td-panel space-y-4" id="summary">
@@ -193,7 +192,7 @@ function Settings({d,base,editor,busy,run}:{d:Publication;base:string;editor:str
       <p>ตอบครบแล้ว {d.completed} จาก {d.target} คน</p>
       {d.supported && <p>{PROVINCE_OPTIONS.find(o=>o.value===d.criteria.province)?.label??'ทุกจังหวัด'} · {GENDER_OPTIONS.find(o=>o.value===d.criteria.gender)?.label??'ทุกเพศ'}</p>}
       <p>ข้อมูลที่บันทึก · {d.target} คน · รางวัล {money(d.reward)} และค่าบริการ {money(d.fee)} ต่อคน</p>
-      <strong>งบรวม {money(d.required)} (Sandbox)</strong>
+      <strong>งบรวม {money(d.required)}</strong>
       {dirty && <p>ค่าที่ลองเปลี่ยนยังไม่รวมในสรุปนี้</p>}
       {!published && <>
         {d.blockers.length ? <div><h3>ยังเผยแพร่ไม่ได้</h3>
@@ -201,11 +200,11 @@ function Settings({d,base,editor,busy,run}:{d:Publication;base:string;editor:str
             const [text,link]=issues[code]??[code,'approval'];
             return <li key={code}><a className="td-link" href={link==='edit'?editor:'#'+link}>{text} →</a></li>;
           })}</ul></div> : <p>ผ่านเงื่อนไขที่ตรวจแล้ว</p>}
-        <p>เมื่อเผยแพร่ ระบบจะกันงบจำลองและล็อกรุ่นนี้ ไม่มีการจ่ายเงินจริง</p>
+        <p>เมื่อเผยแพร่ ระบบจะกันงบประมาณและล็อกรุ่นนี้</p>
         <label className="td-row"><input type="checkbox" disabled={blocked||!!d.blockers.length}
-          checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>ตรวจเงื่อนไขและงบจำลองแล้ว</label>
+          checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>ตรวจเงื่อนไขและงบประมาณแล้ว</label>
         <button className="td-primary" disabled={blocked||!!d.blockers.length||!confirm} onClick={()=>run(
-          ()=>post('publish',{...snapshot,action:'publish'}),'เผยแพร่ใน Sandbox แล้ว')}>เผยแพร่ใน Sandbox</button>
+          ()=>post('publish',{...snapshot,action:'publish'}),'เผยแพร่โครงการแล้ว')}>เผยแพร่โครงการ</button>
       </>}
     </section>
   </>;

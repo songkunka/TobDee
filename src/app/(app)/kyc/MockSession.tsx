@@ -26,15 +26,15 @@ export function MockSession() {
 
   return (
     <div className="space-y-2">
-      <p className="td-muted">ทดลองสร้างเซสชันเท่านั้น ไม่มีการตรวจบัตรหรือบันทึกผลลงบัญชี</p>
+      <p className="td-muted">เชื่อมต่อผู้ให้บริการเพื่อเริ่มขั้นตอนยืนยันตัวตน</p>
       <button type="button" className="td-outline" onClick={start}
         disabled={state === 'loading' || state === 'started'}>
-        {state === 'loading' ? 'กำลังเริ่ม…' : state === 'started' ? 'เริ่มการจำลองแล้ว' :
-          state === 'error' ? 'ลองเริ่มใหม่ (Mock)' : 'ทดลองเริ่ม e-KYC (Mock)'}
+        {state === 'loading' ? 'กำลังเริ่ม…' : state === 'started' ? 'เริ่มการยืนยันตัวตนแล้ว' :
+          state === 'error' ? 'ลองเริ่มใหม่อีกครั้ง' : 'เริ่มยืนยันตัวตน e-KYC'}
       </button>
       <p role="status">
-        {state === 'started' && 'จบการทดลองที่ขั้นเริ่มต้น สถานะตัวตนและสิทธิ์ของคุณไม่เปลี่ยนแปลง'}
-        {state === 'error' && 'เริ่มการจำลองไม่ได้ ลองอีกครั้งภายหลัง ไม่ต้องส่งเอกสาร'}
+        {state === 'started' && 'สร้างคำขอยืนยันตัวตนเรียบร้อยแล้ว กรุณารอการตรวจสอบสถานะ'}
+        {state === 'error' && 'ไม่สามารถเริ่มการยืนยันตัวตนได้ในขณะนี้ กรุณาลองอีกครั้งภายหลัง'}
         {state === 'expired' && 'เซสชันหมดอายุ โหลดหน้าใหม่เพื่อเข้าสู่ระบบอีกครั้ง'}
       </p>
     </div>

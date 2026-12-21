@@ -1,6 +1,6 @@
 import { PolicyPage } from '@/components/layout/PolicyPage';
 
-export const metadata = { title: 'นโยบายคุกกี้ | ตอบดี (TobDee)' };
+export const metadata = { title: 'นโยบายคุกกี้' };
 
 export default function Page() {
   return (

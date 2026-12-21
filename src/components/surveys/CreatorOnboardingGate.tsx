@@ -42,7 +42,7 @@ export function CreatorOnboardingGate({
     });
     if (result.ok && result.data.user.hasSeenCreatorOnboarding) setHasSeenOnboarding(true);
     else setError(!result.ok && result.error.code === 'ERR_BACKEND_NOT_CONFIGURED'
-      ? 'ยังไม่เปิดให้บันทึกในสภาพแวดล้อมนี้' : 'บันทึกขั้นตอนนี้ไม่ได้ กรุณาลองอีกครั้ง');
+      ? 'ไม่สามารถบันทึกขั้นตอนนี้ได้ในขณะนี้ กรุณาลองอีกครั้ง' : 'บันทึกขั้นตอนนี้ไม่ได้ กรุณาลองอีกครั้ง');
     setAcknowledging(false);
   }
 
@@ -67,7 +67,7 @@ export function CreatorOnboardingGate({
     if (!res.ok) {
       setSubmitting(false);
       setError(res.error.code === 'ERR_BACKEND_NOT_CONFIGURED'
-        ? 'การสร้างโครงการทดลองเปิดเฉพาะ Sandbox ที่ตั้งค่าแล้ว' : "ไม่สามารถสร้างโครงการได้ กรุณาตรวจสอบข้อมูล (หัวข้ออย่างน้อย 3 ตัวอักษร, วัตถุประสงค์อย่างน้อย 5 ตัวอักษร)");
+        ? 'ไม่สามารถสร้างโครงการได้ในขณะนี้ กรุณาลองใหม่ภายหลัง' : "ไม่สามารถสร้างโครงการได้ กรุณาตรวจสอบข้อมูล (หัวข้ออย่างน้อย 3 ตัวอักษร, วัตถุประสงค์อย่างน้อย 5 ตัวอักษร)");
       return;
     }
 
@@ -89,7 +89,7 @@ export function CreatorOnboardingGate({
           </p>
           <ul className="space-y-1.5 rounded-xl bg-[var(--tb-surface-subtle)] p-4 text-xs text-[var(--tb-text-secondary)]">
             <li>• ตั้งชื่อโครงการ ระบุวัตถุประสงค์ และเลือกหมวดหมู่</li>
-            <li>• รางวัลเป็นยอดทดลอง (Sandbox) ไม่มีการจ่ายเงินจริง</li>
+            <li>• กำหนดกลุ่มเป้าหมาย โควตา และค่าตอบแทนได้อย่างยืดหยุ่น</li>
             <li>• ข้อมูลโครงการ หน่วยงาน และเอกสารจริยธรรมจะถูกแยกเก็บเป็นรายโครงการ</li>
           </ul>
           {error && <p role="alert">{error}</p>}

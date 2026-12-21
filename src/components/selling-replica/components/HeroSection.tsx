@@ -22,13 +22,6 @@ export function HeroSection() {
             </Link>
             <Link className="tb-action tb-secondary" href="/login?next=/my-surveys/create">เก็บข้อมูล</Link>
           </div>
-          <p className="tb-notice">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
-              <circle cx="10" cy="10" r="8" />
-              <path d="M10 9v5m0-9v2" />
-            </svg>
-            ช่วงทดลอง (Sandbox) ดูรายละเอียดได้ การส่งคำตอบจำกัดเฉพาะการทดสอบ รางวัลเป็นยอดทดลอง ไม่มีการจ่ายหรือถอนเงินจริง
-          </p>
         </div>
         <Image className="tb-illustration" src={respondent} alt="ภาพประกอบผู้ตอบแบบสอบถามผ่านโทรศัพท์มือถือ" priority />
       </div>

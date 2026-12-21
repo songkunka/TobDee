@@ -58,7 +58,7 @@ export default async function UnifiedWalletPage() {
         credits={entries.filter(entry => entry.direction === 'CREDIT').slice(0, 20)}
         withdrawals={history.data ?? []}
       />
-      <Link href="/refund" className="td-link">ยอดทดลองและนโยบายการคืนเงิน</Link>
+      <Link href="/refund" className="td-link">นโยบายการคืนเงิน</Link>
     </div>
   );
 }

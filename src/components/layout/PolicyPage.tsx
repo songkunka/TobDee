@@ -17,7 +17,7 @@ export async function PolicyPage({ title, summary, sections }: Props) {
       <main id="policy" tabIndex={-1} className="mx-auto max-w-[840px] px-4 py-8 sm:py-12">
         <article className="rounded-3xl border border-[#d4e3dc] bg-white p-5 leading-8 sm:p-10">
           <header className="space-y-3">
-            <p className="text-sm font-semibold text-[#106551]">ตอบดี · ฉบับทดลอง {noticeVersion} · 21 ธันวาคม 2569</p>
+            <p className="text-sm font-semibold text-[#106551]">ตอบดี · เวอร์ชัน {noticeVersion} · 21 ธันวาคม 2569</p>
             <h1 className="text-2xl font-bold leading-snug sm:text-3xl">{title}</h1>
             <p>{summary}</p>
           </header>
@@ -36,8 +36,8 @@ export async function PolicyPage({ title, summary, sections }: Props) {
           ))}
           <aside className="mt-8 space-y-2 border-t border-[#d4e3dc] pt-5 text-sm leading-7">
             <h2 className="text-lg font-semibold">ข้อมูลบริการและช่องทางในบัญชี</h2>
-            <p>ตอบดี (TobDee) · แพลตฟอร์มแบบสอบถามออนไลน์ช่วงทดลอง · tobdee.netlify.app</p>
-            <p>ยังไม่มีการเผยแพร่ชื่อผู้ประกอบการตามกฎหมาย ที่อยู่ หรืออีเมลติดต่อที่ยืนยันแล้ว ช่องทางด้านล่างใช้สำหรับบัญชีของคุณเท่านั้น</p>
+            <p>ตอบดี (TobDee) · แพลตฟอร์มแบบสอบถามออนไลน์ · tobdee.netlify.app</p>
+            <p>คุณสามารถตรวจสอบข้อมูลบัญชีและจัดการสิทธิความเป็นส่วนตัวได้จากเมนูด้านล่าง</p>
             <div className="flex flex-wrap gap-x-5 font-semibold text-[#106551] underline underline-offset-4">
               <Link href="/profile">ดูข้อมูลโปรไฟล์</Link>
               <Link href="/privacy-settings">จัดการคำขอลบข้อมูล</Link>

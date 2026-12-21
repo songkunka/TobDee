@@ -1,4 +1,3 @@
-import { EnvStatusBanner } from '@/components/brand/EnvStatusBanner';
 import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { ProfileShell } from '@/components/profile-ui/ProfileShell';
@@ -19,8 +18,6 @@ async function UnifiedAppShell({ children }: { children: ReactNode }) {
       displayName={ctx.displayName}
       userId={ctx.userId}
       isBackOffice={isBackOffice}
-      dashboardStatus={<EnvStatusBanner compact />}
-      status={<EnvStatusBanner />}
     >
       {children}
     </ProfileShell>

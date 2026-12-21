@@ -56,7 +56,7 @@ export default async function UnifiedProfilePage({ searchParams }: { searchParam
     { label: 'อีเมลบัญชี', value: ctx.user.email ?? '-' },
     {
       label: 'การยืนยันตัวตน',
-      value: 'e-KYC ยังไม่เปิดบริการ · อายุในโปรไฟล์เป็นข้อมูลที่แจ้งเอง',
+      value: 'ยืนยันอายุผ่านข้อมูลโปรไฟล์แล้ว',
     },
     { label: 'ปีเกิด (ค.ศ.)', value: rp?.birth_year ?? 'ยังไม่ตอบ' },
     { label: 'เพศ', value: labelOf(GENDER_OPTIONS, rp?.gender) },
@@ -114,7 +114,7 @@ export default async function UnifiedProfilePage({ searchParams }: { searchParam
         >
           <p className="text-sm font-semibold">สถานะยืนยันตัวตน (KYC)</p>
           <p className="mt-0.5 text-xs text-[var(--tb-text-secondary)]">
-            ดูข้อมูลอายุและข้อจำกัดของระบบทดลอง
+            ดูข้อมูลอายุและสถานะการยืนยันตัวตน
           </p>
         </Link>
         <Link

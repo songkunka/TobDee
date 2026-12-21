@@ -50,7 +50,7 @@ export function useProfileEditor<T extends object>(empty: T) {
       if (!result.ok) {
         setSaving(false);
         setError(result.error.code === 'ERR_BACKEND_NOT_CONFIGURED'
-          ? 'ยังไม่เปิดให้บันทึกโปรไฟล์ในสภาพแวดล้อมนี้'
+          ? 'ไม่สามารถบันทึกโปรไฟล์ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง'
           : result.error.code === 'ERR_AGE_BELOW_MINIMUM'
           ? 'อายุยังไม่ถึงเกณฑ์ กรุณาตรวจสอบปีเกิด'
           : result.error.code === 'ERR_UNAUTHENTICATED'

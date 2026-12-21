@@ -7,8 +7,6 @@
   --indigo: #4846ab;
   color: var(--tb-text-primary);
 
-  .td-mode { font-size: 13px; color: #855111; }
-  .td-mode::before { content: ''; display: inline-block; margin-right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #e2962d; }
   .td-switch { font-size: 14px; background: #e9eeed; white-space: nowrap; }
   .td-switch a { min-height: 36px; }
   .td-switch a[aria-current] { background: white; color: var(--indigo); box-shadow: 0 1px 5px #19233818; }
@@ -100,7 +98,6 @@
     .td-bar .td-width { flex-wrap: wrap; gap: 10px; }
     .td-bar h1 { order: 3; }
     .td-account { display: contents; }
-    .td-mode { order: 4; }
     .td-switch a { padding-inline: 10px; min-width: 0; }
     .td-nav { margin-bottom: 14px; }
   }

@@ -5,7 +5,7 @@ export function TopNav() {
   return (
     <header className="tb-header">
       <nav aria-label="เมนูหลัก" className="tb-container flex flex-wrap items-center justify-between gap-x-2">
-        <a href="#top">
+        <a href="#top" className="tb-brand">
           <TobDeeWordmark /><span className="sr-only">หน้าแรก</span>
         </a>
         <div className="order-last flex w-full flex-wrap justify-between gap-x-2 border-t border-[#d4e3dc] mt-2 lg:order-none lg:mt-0 lg:w-auto lg:gap-8 lg:border-0">
