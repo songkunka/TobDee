@@ -80,6 +80,31 @@ it('allows production registration on Netlify main deploy without optional pin r
   }).accountWrites).toBe(false);
 });
 
+it('supports explicit Closed Beta full workflows on pinned Netlify production only', () => {
+  const closedBeta = {
+    NEXT_PUBLIC_SUPABASE_URL: target(productionRef),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'public-key',
+    SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
+    PRODUCTION_SUPABASE_PROJECT_REF: productionRef,
+    ALLOW_CLOSED_BETA_WORKFLOWS: 'true',
+    CONTEXT: 'production',
+    BRANCH: 'main',
+  };
+  expect(runtimePolicy(closedBeta)).toMatchObject({
+    appEnv: 'production',
+    issues: [],
+    accountWrites: true,
+    sandboxWrites: true,
+    liveServices: false,
+    providers: { identity: 'mock', payment: 'sandbox', ai: 'mock', notification: 'mock' },
+  });
+  // Requires pinned production ref, valid service key, and main production context
+  expect(runtimePolicy({ ...closedBeta, PRODUCTION_SUPABASE_PROJECT_REF: '' }).sandboxWrites).toBe(false);
+  expect(runtimePolicy({ ...closedBeta, SUPABASE_SERVICE_ROLE_KEY: '' }).sandboxWrites).toBe(false);
+  expect(runtimePolicy({ ...closedBeta, BRANCH: 'develop' }).sandboxWrites).toBe(false);
+  expect(runtimePolicy({ ...closedBeta, CONTEXT: 'deploy-preview' }).sandboxWrites).toBe(false);
+});
+
 it('never constructs providers or contacts Supabase on a disallowed write',async()=>{
   useTrialEnv();
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL',target(productionRef));

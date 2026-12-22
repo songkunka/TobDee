@@ -126,21 +126,30 @@ export function runtimePolicy(source: Source = process.env) {
     issues.push('deploy_context_mismatch');
 
   const writeFlag = cleanEnv(source.ALLOW_SANDBOX_WRITES);
+  const closedBetaFlag = cleanEnv(source.ALLOW_CLOSED_BETA_WORKFLOWS);
   const trialRequested = writeFlag === 'true';
+  const closedBetaInProd = appEnv === 'production' && closedBetaFlag === 'true';
   const allMock = parsed.success && parsed.data.IDENTITY_PROVIDER_MODE === trial.identity &&
     parsed.data.PAYMENT_PROVIDER_MODE === trial.payment && parsed.data.AI_PROVIDER_MODE === trial.ai &&
     parsed.data.NOTIFICATION_PROVIDER_MODE === trial.notification;
   const allOff = parsed.success && Object.values(parsed.data).every(v => v === off);
-  if (!parsed.success || (trialRequested ? !allMock : !allOff)) issues.push('provider_configuration_invalid');
+  if (closedBetaFlag !== undefined && !['true', 'false'].includes(closedBetaFlag))
+    issues.push('invalid_write_flag');
+  if (closedBetaInProd && (!matches(production) || staging === production))
+    issues.push('production_target_mismatch');
+  if (!parsed.success || (trialRequested ? !allMock : !(allOff || (closedBetaInProd && allMock))))
+    issues.push('provider_configuration_invalid');
   if (writeFlag !== undefined && !['true','false'].includes(writeFlag))
     issues.push('invalid_write_flag');
   if (trialRequested && appEnv === 'production') issues.push('production_forbids_trials');
-  if (trialRequested && (!source.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+  if ((trialRequested || closedBetaInProd) && (!source.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
       source.SUPABASE_SERVICE_ROLE_KEY.trim() === config.anonKey ||
       source.SUPABASE_SERVICE_ROLE_KEY.includes('your-service-role')))
     issues.push('service_configuration_missing');
-  const sandboxWrites = issues.length === 0 && trialRequested && allMock &&
-    (appEnv === 'development' || appEnv === 'staging');
+  const sandboxWrites =
+    issues.length === 0 &&
+    ((trialRequested && allMock && (appEnv === 'development' || appEnv === 'staging')) ||
+      closedBetaInProd);
   return {
     appEnv, supabaseConfigured, issues, sandboxWrites,
     accountWrites: issues.length === 0 && (allOff || sandboxWrites),
