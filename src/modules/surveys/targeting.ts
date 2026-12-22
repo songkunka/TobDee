@@ -337,3 +337,96 @@ export function summarizeTargetCriteria(
 
   return items;
 }
+
+export interface TargetCriteriaGroupRow {
+  key: string;
+  label: string;
+  values: string[];
+}
+
+function allLabelsFrom(
+  values: readonly string[] | undefined,
+  options: readonly { value: string; label: string }[],
+): string[] {
+  if (!values || values.length === 0) return [];
+  return values.map((v) => options.find((o) => o.value === v)?.label ?? v);
+}
+
+/**
+ * Produces structured category-by-category rows (1 category per row with all
+ * resolved Thai labels) for readable summary views.
+ */
+export function summarizeTargetCriteriaGroups(
+  criteria: TargetCriteria | null | undefined,
+): TargetCriteriaGroupRow[] {
+  if (!criteria) return [];
+  const rows: TargetCriteriaGroupRow[] = [];
+
+  if (criteria.age_min !== undefined || criteria.age_max !== undefined) {
+    const ageLabel =
+      criteria.age_min !== undefined && criteria.age_max !== undefined
+        ? `${criteria.age_min}–${criteria.age_max} ปี`
+        : criteria.age_min !== undefined
+          ? `${criteria.age_min} ปีขึ้นไป`
+          : `ไม่เกิน ${criteria.age_max} ปี`;
+    rows.push({ key: "age", label: "อายุ", values: [ageLabel] });
+  }
+
+  const genders =
+    criteria.genders && criteria.genders.length > 0
+      ? criteria.genders
+      : criteria.gender
+        ? [criteria.gender]
+        : [];
+  const genderLabels = allLabelsFrom(genders, GENDER_OPTIONS);
+  if (genderLabels.length > 0) {
+    rows.push({ key: "gender", label: "เพศ", values: genderLabels });
+  }
+
+  const regionLabels = allLabelsFrom(criteria.regions, REGION_OPTIONS);
+  if (regionLabels.length > 0) {
+    rows.push({ key: "regions", label: "ภูมิภาค", values: regionLabels });
+  }
+
+  const provinces =
+    criteria.provinces && criteria.provinces.length > 0
+      ? criteria.provinces
+      : criteria.province
+        ? [criteria.province]
+        : [];
+  const provinceLabels = allLabelsFrom(provinces, PROVINCE_OPTIONS);
+  if (provinceLabels.length > 0) {
+    rows.push({ key: "provinces", label: "จังหวัด", values: provinceLabels });
+  }
+
+  const educationLabels = allLabelsFrom(
+    criteria.education_levels,
+    EDUCATION_OPTIONS,
+  );
+  if (educationLabels.length > 0) {
+    rows.push({ key: "education", label: "การศึกษา", values: educationLabels });
+  }
+
+  const occupationLabels = allLabelsFrom(
+    criteria.occupations,
+    OCCUPATION_OPTIONS,
+  );
+  if (occupationLabels.length > 0) {
+    rows.push({ key: "occupations", label: "อาชีพ", values: occupationLabels });
+  }
+
+  const incomeLabels = allLabelsFrom(
+    criteria.income_ranges,
+    INCOME_RANGE_OPTIONS,
+  );
+  if (incomeLabels.length > 0) {
+    rows.push({ key: "income", label: "รายได้", values: incomeLabels });
+  }
+
+  const interestLabels = allLabelsFrom(criteria.interests, INTEREST_OPTIONS);
+  if (interestLabels.length > 0) {
+    rows.push({ key: "interests", label: "ความสนใจ", values: interestLabels });
+  }
+
+  return rows;
+}

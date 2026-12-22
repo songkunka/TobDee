@@ -21,6 +21,7 @@ import {
 import {
   normalizeTargetCriteria,
   summarizeTargetCriteria,
+  summarizeTargetCriteriaGroups,
   type TargetCriteria,
 } from '@/modules/surveys/targeting';
 import { projectStatusMeta } from './collector-meta';
@@ -360,10 +361,191 @@ function Settings({
     () => summarizeTargetCriteria(currentCriteria),
     [currentCriteria],
   );
-  const savedSummaryChips = useMemo(
-    () => summarizeTargetCriteria(d.criteria),
+  const savedSummaryGroups = useMemo(
+    () => summarizeTargetCriteriaGroups(d.criteria),
     [d.criteria],
   );
+
+  type ReadinessStatus = 'done' | 'pending' | 'missing';
+  interface ReadinessItem {
+    key: string;
+    title: string;
+    detail: string;
+    status: ReadinessStatus;
+    href: string;
+    ctaLabel: string;
+  }
+
+  const readinessItems = useMemo<ReadinessItem[]>(() => {
+    const hasBlocker = (code: string) => d.blockers.includes(code);
+    const hasEthicsBlocker = d.blockers.some(
+      (b) => b.startsWith('ETHICS_') || b === 'DOCUMENTS',
+    );
+    const items: ReadinessItem[] = [
+      {
+        key: 'questions',
+        title: 'ออกแบบคำถามในแบบสอบถาม',
+        detail:
+          !hasBlocker('MISSING_QUESTIONS') && d.questionCount > 0
+            ? `มีคำถามแล้ว ${d.questionCount} ข้อ (ประมาณ ${d.minutes} นาที)`
+            : 'ยังไม่มีคำถามในแบบสอบถาม ต้องเพิ่มอย่างน้อย 1 ข้อ',
+        status:
+          !hasBlocker('MISSING_QUESTIONS') && d.questionCount > 0
+            ? 'done'
+            : 'missing',
+        href: editor,
+        ctaLabel:
+          !hasBlocker('MISSING_QUESTIONS') && d.questionCount > 0
+            ? 'แก้ไขคำถาม'
+            : 'ไปเพิ่มคำถาม',
+      },
+      {
+        key: 'consent',
+        title: 'คำชี้แจงและขอความยินยอมผู้ตอบ',
+        detail: !hasBlocker('MISSING_CONSENT')
+          ? 'ตั้งค่าข้อความขอความยินยอมเรียบร้อยแล้ว'
+          : 'ยังไม่ได้ระบุข้อความคำชี้แจงและขอความยินยอม',
+        status: !hasBlocker('MISSING_CONSENT') ? 'done' : 'missing',
+        href: editor,
+        ctaLabel: !hasBlocker('MISSING_CONSENT')
+          ? 'ดูข้อความ'
+          : 'ไปตั้งค่าความยินยอม',
+      },
+      {
+        key: 'quota',
+        title: 'กลุ่มเป้าหมายและจำนวนผู้ตอบ (โควตา)',
+        detail:
+          !hasBlocker('MISSING_QUOTA') && !hasBlocker('UNSUPPORTED') && d.target > 0
+            ? `เป้าหมาย ${d.target.toLocaleString()} คน · รางวัล ${money(d.reward)}/คน`
+            : 'ยังไม่ได้กำหนดจำนวนผู้ตอบหรือเงื่อนไขยังไม่รองรับ',
+        status:
+          !hasBlocker('MISSING_QUOTA') && !hasBlocker('UNSUPPORTED') && d.target > 0
+            ? 'done'
+            : 'missing',
+        href: '#target',
+        ctaLabel:
+          !hasBlocker('MISSING_QUOTA') && !hasBlocker('UNSUPPORTED') && d.target > 0
+            ? 'แก้ไขโควตา'
+            : 'ไปตั้งค่าโควตา',
+      },
+      {
+        key: 'ai_screening',
+        title: 'ตรวจความเสี่ยงเบื้องต้น',
+        detail:
+          !hasBlocker('MISSING_AI_ETHICS_SCREENING') && d.screened
+            ? 'ผ่านการคัดกรองเบื้องต้นสำหรับรุ่นนี้แล้ว'
+            : 'ยังไม่ได้กดตรวจความเสี่ยงเบื้องต้นสำหรับรุ่นนี้',
+        status:
+          !hasBlocker('MISSING_AI_ETHICS_SCREENING') && d.screened
+            ? 'done'
+            : 'missing',
+        href: '#ethics',
+        ctaLabel:
+          !hasBlocker('MISSING_AI_ETHICS_SCREENING') && d.screened
+            ? 'ดูผลคัดกรอง'
+            : 'ไปตรวจความเสี่ยง',
+      },
+      {
+        key: 'budget',
+        title: 'งบประมาณโครงการพร้อมกันยอด',
+        detail: !hasBlocker('INSUFFICIENT_PROJECT_FUNDING')
+          ? `ยอดพร้อมใช้ ${money(d.available)} (เพียงพอสำหรับ ${money(d.required)})`
+          : `ยอดพร้อมใช้ ${money(d.available)} · ยังขาดอีก ${money(shortfall)}`,
+        status: !hasBlocker('INSUFFICIENT_PROJECT_FUNDING') ? 'done' : 'missing',
+        href: '#budget',
+        ctaLabel: !hasBlocker('INSUFFICIENT_PROJECT_FUNDING')
+          ? 'ดูงบประมาณ'
+          : 'ไปเติมงบประมาณ',
+      },
+    ];
+
+    if (d.ethicsRequired || d.documents.length > 0 || hasEthicsBlocker) {
+      const ethicsStatus: ReadinessStatus = !hasEthicsBlocker
+        ? 'done'
+        : d.projectStatus === 'DOCUMENT_REVIEW'
+          ? 'pending'
+          : 'missing';
+      items.push({
+        key: 'ethics_docs',
+        title: 'เอกสารและการพิจารณาจริยธรรม (EC/IRB)',
+        detail:
+          ethicsStatus === 'done'
+            ? 'เอกสารและการอนุมัติจริยธรรมครบถ้วนแล้ว'
+            : ethicsStatus === 'pending'
+              ? 'ส่งเอกสารแล้ว อยู่ระหว่างรอผู้ตรวจจริยธรรมพิจารณา'
+              : 'ยังขาดเอกสารหรือยังไม่ได้รับอนุมัติจริยธรรมสำหรับรุ่นนี้',
+        status: ethicsStatus,
+        href: '#ethics',
+        ctaLabel:
+          ethicsStatus === 'done'
+            ? 'ดูเอกสาร'
+            : ethicsStatus === 'pending'
+              ? 'ดูสถานะ'
+              : 'ไปจัดการเอกสาร',
+      });
+    }
+
+    const adminPending = d.projectStatus === 'ADMIN_REVIEW';
+    const adminMissing = hasBlocker('ADMIN_REVIEW_REQUIRED') && !adminPending;
+    const adminStatus: ReadinessStatus = adminPending
+      ? 'pending'
+      : adminMissing
+        ? 'missing'
+        : 'done';
+    items.push({
+      key: 'admin_approval',
+      title: 'การอนุมัติโครงการจากผู้ดูแลระบบ',
+      detail:
+        adminStatus === 'done'
+          ? 'ได้รับการอนุมัติจากผู้ดูแลระบบแล้ว'
+          : adminStatus === 'pending'
+            ? 'ส่งเรื่องแล้ว อยู่ระหว่างรอผู้ดูแลระบบตรวจสอบ'
+            : 'ยังไม่ได้ส่งโครงการให้ผู้ดูแลระบบพิจารณาอนุมัติ',
+      status: adminStatus,
+      href: '#ethics',
+      ctaLabel:
+        adminStatus === 'done'
+          ? 'ดูสถานะ'
+          : adminStatus === 'pending'
+            ? 'ดูสถานะรอตรวจ'
+            : 'ไปส่งตรวจโครงการ',
+    });
+
+    // Preserve any unexpected blockers (e.g., CATEGORY_BLOCKED_IN_MVP, LOCKED)
+    const handledCodes = new Set([
+      'MISSING_QUESTIONS',
+      'MISSING_CONSENT',
+      'MISSING_QUOTA',
+      'UNSUPPORTED',
+      'MISSING_AI_ETHICS_SCREENING',
+      'INSUFFICIENT_PROJECT_FUNDING',
+      'ETHICS_REVIEW_MISSING_OR_NOT_APPROVED',
+      'ETHICS_APPROVAL_EXPIRED',
+      'DOCUMENTS',
+      'ADMIN_REVIEW_REQUIRED',
+      'IN_REVIEW',
+    ]);
+    for (const code of d.blockers) {
+      if (handledCodes.has(code)) continue;
+      const [text, link] = issues[code] ?? [code, 'approval'];
+      items.push({
+        key: `extra-${code}`,
+        title: text,
+        detail: 'ต้องแก้ไขเงื่อนไขนี้ก่อนจึงจะเผยแพร่โครงการได้',
+        status: 'missing',
+        href: link === 'edit' ? editor : '#' + link,
+        ctaLabel: 'ไปตรวจสอบ',
+      });
+    }
+
+    return items;
+  }, [d, editor, shortfall]);
+
+  const doneCount = readinessItems.filter((item) => item.status === 'done').length;
+  const totalChecks = readinessItems.length;
+  const missingCount = readinessItems.filter((item) => item.status === 'missing').length;
+  const pendingCount = readinessItems.filter((item) => item.status === 'pending').length;
+  const readinessPct = totalChecks > 0 ? Math.round((doneCount / totalChecks) * 100) : 0;
 
   const post = async (
     path: string,
@@ -918,79 +1100,225 @@ function Settings({
       </section>
 
       {/* Step 4: Readiness Check & Publish */}
-      <section className="cp-card space-y-4" id="summary">
-        <div className="cp-card-head">
+      <section className="cp-card space-y-5" id="summary">
+        <div className="cp-card-head" style={{ marginBottom: 0 }}>
           <div>
             <h2>4. {published ? 'โครงการเผยแพร่แล้ว' : 'ตรวจความพร้อมก่อนเผยแพร่'}</h2>
             <p>
               รุ่น {d.versionNumber} · {d.questionCount} ข้อ · ประมาณ {d.minutes} นาที · ตอบครบแล้ว{' '}
-              {d.completed} จาก {d.target} คน
+              {d.completed.toLocaleString()} จาก {d.target.toLocaleString()} คน
             </p>
+          </div>
+          {!published && (
+            <span
+              className={`cp-pill ${
+                d.blockers.length === 0
+                  ? 'cp-pill-success'
+                  : missingCount > 0
+                    ? 'cp-pill-danger'
+                    : 'cp-pill-warning'
+              }`}
+            >
+              {d.blockers.length === 0
+                ? `พร้อมเผยแพร่แล้ว (${doneCount}/${totalChecks})`
+                : `ผ่านแล้ว ${doneCount} / ${totalChecks} เงื่อนไข`}
+            </span>
+          )}
+        </div>
+
+        {!published && (
+          <div className="cp-ready-progress">
+            <div className="cp-bar-track" aria-hidden="true">
+              <div
+                className={`cp-bar-fill ${d.blockers.length === 0 ? 'cp-bar-fill-mint' : ''}`}
+                style={{ width: `${readinessPct}%` }}
+              />
+            </div>
+            <div className="cp-ready-progress-meta">
+              <span>
+                ผ่านแล้ว <strong>{doneCount}</strong> ข้อ
+                {missingCount > 0 && (
+                  <>
+                    {' '}· ยังไม่ครบ <strong className="cp-text-danger">{missingCount}</strong> ข้อ
+                  </>
+                )}
+                {pendingCount > 0 && (
+                  <>
+                    {' '}· รอตรวจสอบ <strong className="cp-text-warn">{pendingCount}</strong> ข้อ
+                  </>
+                )}
+              </span>
+              <span>{readinessPct}%</span>
+            </div>
+          </div>
+        )}
+
+        <div className="cp-summary-grid">
+          {/* Structured Target Audience Card */}
+          <div className="cp-summary-card">
+            <div className="cp-summary-card-head">
+              <h3>คุณสมบัติกลุ่มเป้าหมาย</h3>
+              {!d.locked && !d.settingsFrozen && (
+                <a href="#target" className="cp-summary-edit-link">
+                  แก้ไขเงื่อนไข
+                </a>
+              )}
+            </div>
+
+            {!d.supported ? (
+              <p className="cp-hint" style={{ margin: 0 }}>
+                เงื่อนไขเฉพาะโครงการ
+              </p>
+            ) : savedSummaryGroups.length === 0 ? (
+              <div className="cp-target-summary-empty">
+                เปิดรับผู้ตอบทุกกลุ่มที่มีอายุ 18 ปีขึ้นไป (ไม่จำกัดคุณสมบัติเพิ่มเติม)
+              </div>
+            ) : (
+              <dl className="cp-target-summary-list">
+                {savedSummaryGroups.map((group) => (
+                  <div className="cp-target-summary-row" key={group.key}>
+                    <dt>{group.label}</dt>
+                    <dd>
+                      {group.values.map((val) => (
+                        <span className="cp-target-summary-chip" key={val}>
+                          {val}
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+
+          {/* Structured Budget Card */}
+          <div className="cp-summary-card">
+            <div className="cp-summary-card-head">
+              <h3>งบประมาณรวมที่ต้องกันไว้</h3>
+              {!d.locked && (
+                <a href="#budget" className="cp-summary-edit-link">
+                  จัดการงบประมาณ
+                </a>
+              )}
+            </div>
+
+            <div className="cp-budget-hero">
+              <span className="cp-budget-total">{money(d.required)}</span>
+              {shortfall > 0 ? (
+                <span className="cp-pill cp-pill-danger">ยังขาด {money(shortfall)}</span>
+              ) : (
+                <span className="cp-pill cp-pill-success">งบประมาณเพียงพอ</span>
+              )}
+            </div>
+
+            <dl className="cp-budget-rows">
+              <div>
+                <dt>จำนวนผู้ตอบเป้าหมาย</dt>
+                <dd>{d.target.toLocaleString()} คน</dd>
+              </div>
+              <div>
+                <dt>รางวัลต่อผู้ตอบ 1 คน</dt>
+                <dd>{money(d.reward)}</dd>
+              </div>
+              <div>
+                <dt>ค่าบริการแพลตฟอร์ม ({d.bps / 100}%)</dt>
+                <dd>{money(d.fee)} / คน</dd>
+              </div>
+              <div>
+                <dt>ยอดพร้อมใช้ในโครงการ</dt>
+                <dd>{money(d.available)}</dd>
+              </div>
+            </dl>
           </div>
         </div>
 
-        <dl className="cp-dl">
-          <div>
-            <dt>คุณสมบัติกลุ่มเป้าหมาย</dt>
-            <dd>
-              {!d.supported
-                ? 'เงื่อนไขเฉพาะโครงการ'
-                : savedSummaryChips.length === 0
-                  ? 'ผู้ตอบทุกกลุ่มที่มีอายุ 18 ปีขึ้นไป'
-                  : savedSummaryChips.join(' · ')}
-            </dd>
+        {dirty && (
+          <div className="cp-notice">
+            มีการแก้ไขกลุ่มเป้าหมายหรือโควตาด้านบนที่ยังไม่บันทึก กด <strong>บันทึกการตั้งค่า</strong> ในส่วนที่ 2 เพื่ออัปเดตสรุปนี้
           </div>
-          <div>
-            <dt>งบประมาณรวมที่ต้องกันไว้</dt>
-            <dd>
-              {money(d.required)} ({d.target} คน · รางวัล {money(d.reward)} + ค่าบริการ{' '}
-              {money(d.fee)})
-            </dd>
-          </div>
-        </dl>
-
-        {dirty && <p className="cp-hint">ค่าที่แก้ไขด้านบนยังไม่ถูกบันทึกในสรุปนี้</p>}
+        )}
 
         {!published && (
           <>
-            {d.blockers.length ? (
-              <div>
-                <h3 style={{ fontSize: 14.5, margin: 0 }}>รายการที่ต้องดำเนินการก่อนเผยแพร่</h3>
-                <ul className="cp-blockers">
-                  {d.blockers.map((code) => {
-                    const [text, link] = issues[code] ?? [code, 'approval'];
-                    return (
-                      <li key={code}>
-                        <a href={link === 'edit' ? editor : '#' + link}>
-                          <span>{text}</span>
-                          <span>→</span>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
+            <div className="space-y-3">
+              <div className="cp-ready-list-head">
+                <h3>รายการตรวจความพร้อมก่อนเผยแพร่</h3>
+                <p className="cp-hint" style={{ margin: 0 }}>
+                  กดที่รายการกรอบสีแดงเพื่อข้ามไปดำเนินการในส่วนนั้นได้ทันที
+                </p>
               </div>
-            ) : (
+
+              <ul className="cp-ready-list">
+                {readinessItems.map((item) => (
+                  <li key={item.key}>
+                    <a
+                      href={item.href}
+                      className={`cp-ready-item cp-ready-item-${item.status}`}
+                    >
+                      <span className="cp-ready-icon" aria-hidden="true">
+                        {item.status === 'done' ? (
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        ) : item.status === 'pending' ? (
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="9" />
+                            <polyline points="12 7 12 12 15 14" />
+                          </svg>
+                        ) : (
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="12" y1="8" x2="12" y2="13" />
+                            <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+                          </svg>
+                        )}
+                      </span>
+
+                      <span className="cp-ready-body">
+                        <span className="cp-ready-title-row">
+                          <strong className="cp-ready-title">{item.title}</strong>
+                          <span className={`cp-ready-badge cp-ready-badge-${item.status}`}>
+                            {item.status === 'done'
+                              ? 'ผ่านแล้ว'
+                              : item.status === 'pending'
+                                ? 'รอตรวจสอบ'
+                                : 'ยังไม่ครบ'}
+                          </span>
+                        </span>
+                        <span className="cp-ready-detail">{item.detail}</span>
+                      </span>
+
+                      <span className="cp-ready-cta">
+                        <span>{item.ctaLabel}</span>
+                        <span aria-hidden="true">→</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {d.blockers.length === 0 && (
               <div className="cp-notice cp-notice-success">
-                ผ่านเงื่อนไขที่ตรวจสอบทั้งหมด พร้อมเผยแพร่โครงการแล้ว
+                ผ่านเงื่อนไขที่ตรวจสอบทั้งหมดแล้ว ยืนยันด้านล่างเพื่อเผยแพร่โครงการได้ทันที
               </div>
             )}
 
-            <p className="cp-hint" style={{ margin: 0 }}>
-              เมื่อเผยแพร่ ระบบจะกันงบประมาณตามโควตาและล็อกแบบสอบถามรุ่นนี้
-            </p>
+            <div className="cp-publish-bar">
+              <div className="space-y-2">
+                <p className="cp-hint" style={{ margin: 0 }}>
+                  เมื่อเผยแพร่ ระบบจะกันงบประมาณตามโควตาและล็อกแบบสอบถามรุ่นนี้
+                </p>
+                <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={blocked || !!d.blockers.length}
+                    checked={confirm}
+                    onChange={(e) => setConfirm(e.target.checked)}
+                  />
+                  <span>ตรวจเงื่อนไขและงบประมาณแล้ว</span>
+                </label>
+              </div>
 
-            <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
-              <input
-                type="checkbox"
-                disabled={blocked || !!d.blockers.length}
-                checked={confirm}
-                onChange={(e) => setConfirm(e.target.checked)}
-              />
-              <span>ตรวจเงื่อนไขและงบประมาณแล้ว</span>
-            </label>
-
-            <div>
               <button
                 type="button"
                 className="cp-btn-primary"

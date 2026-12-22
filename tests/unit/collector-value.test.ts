@@ -5,6 +5,7 @@ import {
   evaluateTargetingMatch,
   normalizeTargetCriteria,
   summarizeTargetCriteria,
+  summarizeTargetCriteriaGroups,
   type RespondentTargetingProfile,
 } from "@/modules/surveys/targeting";
 
@@ -130,18 +131,24 @@ describe("Phase 2 Collector Value — Multi-Attribute Targeting Engine", () => {
     expect(fail.unmetCriteria).toEqual(["age", "income", "occupation", "interest"]);
   });
 
-  it("formats concise Thai targeting summary chips", () => {
-    const chips = summarizeTargetCriteria({
+  it("formats concise Thai targeting summary chips and structured category rows", () => {
+    const sample = {
       age_min: 22,
       age_max: 35,
       genders: ["female"],
-      regions: ["bangkok_metro"],
+      regions: ["bangkok_metro", "north"],
       income_ranges: ["20001_35000"],
-    });
+    };
+    const chips = summarizeTargetCriteria(sample);
     expect(chips).toContain("อายุ 22–35 ปี");
     expect(chips).toContain("เพศ: หญิง");
     expect(chips.some((c) => c.includes("กรุงเทพฯ และปริมณฑล"))).toBe(true);
     expect(chips.some((c) => c.includes("20,001 – 35,000"))).toBe(true);
+
+    const groups = summarizeTargetCriteriaGroups(sample);
+    expect(groups.map((g) => g.label)).toEqual(["อายุ", "เพศ", "ภูมิภาค", "รายได้"]);
+    expect(groups[0].values).toEqual(["22–35 ปี"]);
+    expect(groups[2].values).toHaveLength(2);
   });
 });
 

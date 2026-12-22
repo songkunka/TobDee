@@ -1148,3 +1148,86 @@
     transition: none;
   }
 }
+
+/* Section 4 Readiness Summary & Checklist Dark Mode */
+[data-theme="dark"] .cp-summary-card {
+  background: var(--td-surface-alt);
+  border-color: var(--td-line);
+}
+
+[data-theme="dark"] .cp-target-summary-row,
+[data-theme="dark"] .cp-budget-hero {
+  border-bottom-color: var(--td-line);
+}
+
+[data-theme="dark"] .cp-target-summary-chip {
+  background: var(--td-surface);
+  border-color: var(--td-line);
+  color: var(--td-ink);
+}
+
+[data-theme="dark"] .cp-budget-total {
+  color: var(--td-ink);
+}
+
+[data-theme="dark"] .cp-ready-item-missing {
+  background: rgba(190, 42, 54, 0.14);
+  border-color: rgba(240, 118, 129, 0.48);
+}
+
+[data-theme="dark"] .cp-ready-item-missing:hover {
+  background: rgba(190, 42, 54, 0.22);
+  border-color: rgba(248, 146, 155, 0.72);
+}
+
+[data-theme="dark"] .cp-ready-item-missing .cp-ready-detail,
+[data-theme="dark"] .cp-text-danger {
+  color: #fca5a5 !important;
+}
+
+[data-theme="dark"] .cp-ready-item-missing .cp-ready-icon {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .cp-ready-badge-missing {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fecaca;
+}
+
+[data-theme="dark"] .cp-ready-item-missing .cp-ready-cta {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: rgba(248, 146, 155, 0.45);
+  color: #fecaca;
+}
+
+[data-theme="dark"] .cp-ready-item-pending {
+  background: rgba(217, 155, 38, 0.14);
+  border-color: rgba(245, 198, 95, 0.45);
+}
+
+[data-theme="dark"] .cp-ready-item-pending .cp-ready-icon,
+[data-theme="dark"] .cp-ready-badge-pending {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde68a;
+}
+
+[data-theme="dark"] .cp-ready-item-pending .cp-ready-cta {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: rgba(245, 198, 95, 0.45);
+  color: #fde68a;
+}
+
+[data-theme="dark"] .cp-ready-item-done {
+  background: rgba(20, 150, 116, 0.13);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+[data-theme="dark"] .cp-ready-badge-done {
+  background: rgba(20, 150, 116, 0.26);
+  color: #a7f3d0;
+}
+
+[data-theme="dark"] .cp-ready-item-done .cp-ready-cta {
+  color: #6ee7c3;
+}
