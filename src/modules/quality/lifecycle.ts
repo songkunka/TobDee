@@ -105,13 +105,16 @@ export function canTransitionResponseStatus(input: {
     }
   }
 
-  if (
-    input.from === "REJECTED_APPEALABLE" &&
-    input.to === "REJECTED_FINAL" &&
-    input.actorRole !== "system" &&
-    input.actorRole !== "admin"
-  ) {
-    return { allowed: false, reason: "system_or_admin_required" };
+  if (input.from === "REJECTED_APPEALABLE" && input.to === "REJECTED_FINAL") {
+    if (input.actorRole !== "system" && input.actorRole !== "admin") {
+      return { allowed: false, reason: "system_or_admin_required" };
+    }
+    if (!input.appealDeadlineAt) {
+      return { allowed: false, reason: "appeal_notification_pending" };
+    }
+    if (now.getTime() <= Date.parse(input.appealDeadlineAt)) {
+      return { allowed: false, reason: "appeal_window_still_open" };
+    }
   }
 
   return { allowed: true };

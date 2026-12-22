@@ -3,10 +3,15 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured, runtimePolicy } from '@/lib/env';
 import { sanitizeNextPath } from '@/features/auth/schemas';
 import { resolvePostAuthRoute } from '@/features/auth/service';
+import { resolveCanonicalOrigin } from '@/lib/security/hardening';
 import { evaluateBirthDateEligibility } from '@/modules/profiles/completion';
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = resolveCanonicalOrigin(
+    request.url,
+    process.env.NEXT_PUBLIC_SITE_URL,
+  );
   const code = searchParams.get('code');
   const nextParam = searchParams.get('next');
   const safeNext = nextParam ? sanitizeNextPath(nextParam) : undefined;

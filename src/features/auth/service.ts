@@ -6,6 +6,7 @@ import {
   BACK_OFFICE_ROLES,
   decidePostAuthRoute,
 } from '@/lib/routing';
+import { isStrictAvatarPath } from '@/lib/security/hardening';
 
 export { BACK_OFFICE_ROLES, decidePostAuthRoute };
 
@@ -48,6 +49,9 @@ export const getAuthenticatedContext = cache(
       supabase.from('user_roles').select('role').eq('user_id', user.id),
     ]);
     const profile = account?.data;
+    if (profile?.status && profile.status !== 'active') {
+      return null;
+    }
 
     const roles = (roleRows ?? []).map((row) => row.role as AppRole);
     const fallbackName =
@@ -56,12 +60,28 @@ export const getAuthenticatedContext = cache(
         ? user.user_metadata.display_name.trim()
         : 'ผู้ใช้งาน';
 
-    const rawAvatarPath = user.user_metadata?.avatar_path;
-    const rawAvatarTs = user.user_metadata?.avatar_updated_at;
-    const avatarUrl =
-      typeof rawAvatarPath === 'string' && rawAvatarPath.startsWith(`${user.id}/`)
-        ? `/api/v1/profile/avatar?v=${typeof rawAvatarTs === 'number' ? rawAvatarTs : 1}`
+    const appMeta =
+      user.app_metadata && typeof user.app_metadata === 'object'
+        ? (user.app_metadata as Record<string, unknown>)
+        : {};
+    const userMeta =
+      user.user_metadata && typeof user.user_metadata === 'object'
+        ? (user.user_metadata as Record<string, unknown>)
+        : {};
+    const trustedPath = isStrictAvatarPath(appMeta.avatar_path, user.id)
+      ? appMeta.avatar_path
+      : isStrictAvatarPath(userMeta.avatar_path, user.id)
+        ? userMeta.avatar_path
         : null;
+    const rawAvatarTs =
+      typeof appMeta.avatar_updated_at === 'number'
+        ? appMeta.avatar_updated_at
+        : typeof userMeta.avatar_updated_at === 'number'
+          ? userMeta.avatar_updated_at
+          : 1;
+    const avatarUrl = trustedPath
+      ? `/api/v1/profile/avatar?v=${rawAvatarTs}`
+      : null;
 
     return {
       userId: user.id,

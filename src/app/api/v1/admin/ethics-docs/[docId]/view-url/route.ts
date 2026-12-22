@@ -1,6 +1,7 @@
 import { runtimePolicy } from '@/lib/env';
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
+import { isStrictEthicsDocPath } from "@/lib/security/hardening";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -48,10 +49,16 @@ export async function GET(
     return apiError(ERROR_CODES.NOT_FOUND, 404);
   }
 
+  if (!isStrictEthicsDocPath(doc.storage_path, String(doc.project_id ?? ""))) {
+    return apiError(ERROR_CODES.FORBIDDEN, 403, {
+      reason: "invalid_storage_path_prefix",
+    });
+  }
+
   const { storage } = createProviders();
   const signed = await storage.createSignedDownloadUrl({
     bucket: "ethics-docs",
-    path: doc.storage_path as string,
+    path: doc.storage_path,
     expiresInSeconds: 300,
   });
 

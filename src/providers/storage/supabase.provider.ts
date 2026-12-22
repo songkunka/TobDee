@@ -55,7 +55,7 @@ export class SupabaseStorageProvider implements FileStorageProvider {
 
     const { data, error } = await client.storage
       .from(input.bucket)
-      .createSignedUrl(input.path, input.expiresInSeconds);
+      .createSignedUrl(input.path, input.expiresInSeconds, { download: true });
 
     if (error || !data) {
       throw new Error(`Failed to create signed download URL: ${error?.message ?? "unknown"}`);

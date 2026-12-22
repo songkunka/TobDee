@@ -28,9 +28,13 @@ export class MockIdentityProvider implements IdentityVerificationProvider {
       createdAt: new Date().toISOString(),
     });
 
+    const redirect = new URL(input.callbackUrl);
+    redirect.searchParams.set("sessionId", sessionId);
+    redirect.searchParams.set("mock", "true");
+
     return {
       sessionId,
-      redirectUrl: `${input.callbackUrl}?sessionId=${encodeURIComponent(sessionId)}&mock=true`,
+      redirectUrl: redirect.toString(),
       isMock: true,
     };
   }

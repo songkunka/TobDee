@@ -1,19 +1,16 @@
 import ExcelJS from "exceljs";
 import { apiError } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
+import { neutralizeSpreadsheetCell } from "@/lib/security/hardening";
+import { deriveProjectScopedPseudonym } from "@/lib/security/pseudonym";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
 } from "@/lib/supabase/v1";
 
 function csvCell(value: unknown): string {
-  const raw =
-    value === null || value === undefined
-      ? ""
-      : typeof value === "object"
-        ? JSON.stringify(value)
-        : String(value);
-  const escaped = raw.replace(/"/g, '""');
+  const safe = neutralizeSpreadsheetCell(value);
+  const escaped = safe.replace(/"/g, '""');
   return `"${escaped}"`;
 }
 
@@ -62,6 +59,7 @@ export async function GET(
   }
 
   // Fetch pseudonymized responses + answers ONLY.
+  // Exclude WITHDRAWN and unpaid REJECTED_FINAL responses.
   // Never fetch email, full name, phone, national ID, KYC docs, or bank details.
   const { data: responses, error } = await adminClient
     .from("survey_responses")
@@ -70,7 +68,7 @@ export async function GET(
     )
     .eq("survey_id", survey.id)
     .not("submitted_at", "is", null)
-    .neq("status", "WITHDRAWN")
+    .not("status", "in", "(WITHDRAWN,REJECTED_FINAL)")
     .order("started_at", { ascending: true });
 
   if (error) {
@@ -90,8 +88,14 @@ export async function GET(
     ),
   );
 
-  // Fetch non-PII demographic attributes by pseudonym_id (gender, region, education_level, occupations, income_range)
-  const pseudonyms = Array.from(new Set(rows.map((r) => r.pseudonym_id as string)));
+  // Fetch non-PII demographic attributes by non-null pseudonym_id
+  const pseudonyms = Array.from(
+    new Set(
+      rows
+        .map((r) => r.pseudonym_id)
+        .filter((pid): pid is string => typeof pid === "string" && pid.length > 0),
+    ),
+  );
   const demoMap = new Map<string, Record<string, unknown>>();
   if (pseudonyms.length > 0) {
     const { data: demoRows } = await adminClient
@@ -120,7 +124,8 @@ export async function GET(
   ];
 
   const dataRows = rows.map((r) => {
-    const demo = demoMap.get(r.pseudonym_id as string);
+    const demo =
+      typeof r.pseudonym_id === "string" ? demoMap.get(r.pseudonym_id) : undefined;
     const answerMap = new Map(
       ((r.response_answers as Array<{ question_id: string; answer_json: unknown }> | null) ?? []).map(
         (a) => [a.question_id, a.answer_json],
@@ -128,28 +133,30 @@ export async function GET(
     );
     return [
       r.id,
-      r.pseudonym_id,
+      deriveProjectScopedPseudonym(
+        projectId,
+        typeof r.pseudonym_id === "string" ? r.pseudonym_id : null,
+      ),
       r.status,
       r.attempt_number,
       r.duration_seconds ?? "",
       r.started_at,
       r.submitted_at ?? "",
-      demo?.gender ?? "",
-      demo?.region ?? "",
-      demo?.education_level ?? "",
-      Array.isArray(demo?.occupations) ? (demo.occupations as string[]).join("; ") : "",
-      demo?.income_range ?? "",
-      ...questionIds.map((qId) => {
-        const val = answerMap.get(qId);
-        return typeof val === "object" && val !== null ? JSON.stringify(val) : (val ?? "");
-      }),
+      neutralizeSpreadsheetCell(demo?.gender ?? ""),
+      neutralizeSpreadsheetCell(demo?.region ?? ""),
+      neutralizeSpreadsheetCell(demo?.education_level ?? ""),
+      neutralizeSpreadsheetCell(
+        Array.isArray(demo?.occupations) ? (demo.occupations as string[]).join("; ") : "",
+      ),
+      neutralizeSpreadsheetCell(demo?.income_range ?? ""),
+      ...questionIds.map((qId) => neutralizeSpreadsheetCell(answerMap.get(qId))),
     ];
   });
 
   if (format === "xlsx") {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet("Responses");
-    sheet.addRow(headers);
+    sheet.addRow(headers.map((h) => neutralizeSpreadsheetCell(h)));
     for (const row of dataRows) {
       sheet.addRow(row);
     }
@@ -161,6 +168,7 @@ export async function GET(
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "Content-Disposition": `attachment; filename="tobdee-survey-${projectId}.xlsx"`,
         "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   }
@@ -178,6 +186,7 @@ export async function GET(
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="tobdee-survey-${projectId}.csv"`,
       "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

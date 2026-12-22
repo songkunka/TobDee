@@ -1,5 +1,6 @@
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { isSupabaseConfigured } from '@/lib/env';
+import { sanitizeForAudit } from '@/lib/security/pii';
 
 export interface AuditEventInput {
   actorId?: string | null;
@@ -27,7 +28,7 @@ export async function recordAuditEvent(input: AuditEventInput): Promise<void> {
       resource_type: input.resourceType,
       resource_id: input.resourceId ?? null,
       outcome: input.outcome,
-      metadata_json: input.metadata ?? {},
+      metadata_json: sanitizeForAudit(input.metadata ?? {}),
     });
   } catch {
     // Audit logging failure must not crash user flows in Phase 1,

@@ -2,6 +2,7 @@ import { runtimePolicy } from '@/lib/env';
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
+import { buildScopedIdempotencyKey } from "@/lib/security/hardening";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -39,8 +40,11 @@ export async function POST(request: Request) {
     return apiError(ERROR_CODES.UNAUTHENTICATED, 401);
   }
 
-  const idempotencyKey = request.headers.get("Idempotency-Key")?.trim();
-  if (!idempotencyKey) {
+  const scopedKey = buildScopedIdempotencyKey(
+    user.id,
+    request.headers.get("Idempotency-Key"),
+  );
+  if (!scopedKey) {
     return apiError(ERROR_CODES.VALIDATION_FAILED, 400, {
       reason: "idempotency_key_header_required",
     });
@@ -74,21 +78,58 @@ export async function POST(request: Request) {
     });
   }
 
-  const { payment } = createProviders();
+  // Check for existing idempotent request scoped strictly to this user.
+  // Never overwrite an existing withdrawal row (prevents cross-user hijack & zero-balance replay).
+  const { data: existingReq } = await adminClient
+    .from("withdrawal_requests")
+    .select("id, user_id, amount_satang, fee_satang, status")
+    .eq("user_id", user.id)
+    .eq("idempotency_key", scopedKey)
+    .maybeSingle();
+
+  if (existingReq) {
+    if (Number(existingReq.amount_satang) !== parsed.data.amount_satang) {
+      return apiError(ERROR_CODES.FORBIDDEN, 409, {
+        reason: "idempotency_payload_mismatch",
+      });
+    }
+    if (existingReq.status === "REQUESTED") {
+      return apiError(ERROR_CODES.FORBIDDEN, 409, {
+        reason: "withdrawal_already_in_progress",
+      });
+    }
+    return apiSuccess(
+      {
+        withdrawalId: existingReq.id,
+        amountSatang: Number(existingReq.amount_satang),
+        feeSatang: Number(existingReq.fee_satang),
+        status: String(existingReq.status).toLowerCase(),
+        mode: "sandbox",
+        isMock: true,
+        replayed: true,
+      },
+      200,
+      { isMock: true, mode: "sandbox" },
+    );
+  }
+
   const { data: wdReq, error: reqErr } = await adminClient
     .from("withdrawal_requests")
-    .upsert(
-      {
-        user_id: user.id,
-        amount_satang: parsed.data.amount_satang,
-        fee_satang: feeSatang,
-        status: "REQUESTED",
-        idempotency_key: idempotencyKey,
-      },
-      { onConflict: "idempotency_key" },
-    )
+    .insert({
+      user_id: user.id,
+      amount_satang: parsed.data.amount_satang,
+      fee_satang: feeSatang,
+      status: "REQUESTED",
+      idempotency_key: scopedKey,
+    })
     .select("id, amount_satang, fee_satang, status")
     .single();
+
+  if (reqErr?.code === "23505") {
+    return apiError(ERROR_CODES.FORBIDDEN, 409, {
+      reason: "withdrawal_already_in_progress",
+    });
+  }
 
   if (reqErr || !wdReq) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
@@ -98,7 +139,7 @@ export async function POST(request: Request) {
 
   try {
     await postLedgerTransaction(adminClient, {
-      idempotencyKey: `wd-req:${idempotencyKey}`,
+      idempotencyKey: `wd-req:${scopedKey}`,
       txType: "WITHDRAWAL_REQUESTED",
       referenceType: "withdrawal_requests",
       referenceId: wdReq.id as string,
@@ -108,25 +149,46 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "";
+    const failureReason = msg.includes("ERR_INSUFFICIENT_BALANCE")
+      ? "insufficient_respondent_balance"
+      : "ledger_debit_failed";
+
+    // Mark failed immediately so rejected requests never remain orphaned in REQUESTED
+    // (which would otherwise permanently block PDPA erasure).
+    await adminClient
+      .from("withdrawal_requests")
+      .update({
+        status: "FAILED",
+        failure_reason: failureReason,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", wdReq.id);
+
     if (msg.includes("ERR_INSUFFICIENT_BALANCE")) {
       return apiError(ERROR_CODES.FORBIDDEN, 422, {
         reason: "insufficient_respondent_balance",
       });
     }
+    if (msg.includes("ERR_IDEMPOTENCY_CONFLICT")) {
+      return apiError(ERROR_CODES.FORBIDDEN, 409, {
+        reason: "idempotency_payload_mismatch",
+      });
+    }
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
+  const { payment } = createProviders();
   const payout = await payment.createPayout({
     withdrawalRequestId: wdReq.id as string,
     amountSatang: parsed.data.amount_satang,
     currency: "THB",
     destinationRef: parsed.data.destination_ref,
-    idempotencyKey,
+    idempotencyKey: scopedKey,
   });
 
   if (payout.status === "completed") {
     await postLedgerTransaction(adminClient, {
-      idempotencyKey: `wd-done:${idempotencyKey}`,
+      idempotencyKey: `wd-done:${scopedKey}`,
       txType: "WITHDRAWAL_COMPLETED",
       referenceType: "withdrawal_requests",
       referenceId: wdReq.id as string,
@@ -145,7 +207,7 @@ export async function POST(request: Request) {
       .eq("id", wdReq.id);
   } else if (payout.status === "failed") {
     await postLedgerTransaction(adminClient, {
-      idempotencyKey: `wd-fail:${idempotencyKey}`,
+      idempotencyKey: `wd-fail:${scopedKey}`,
       txType: "WITHDRAWAL_FAILED",
       referenceType: "withdrawal_requests",
       referenceId: wdReq.id as string,

@@ -2,6 +2,7 @@ import { publicationSandbox } from '@/modules/surveys/sandbox';
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
+import { buildScopedIdempotencyKey } from "@/lib/security/hardening";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -39,8 +40,11 @@ export async function POST(
     return apiError(ERROR_CODES.UNAUTHENTICATED, 401);
   }
 
-  const key = request.headers.get("Idempotency-Key")?.trim();
-  if (!key || key.length > 100) {
+  const idempotencyKey = buildScopedIdempotencyKey(
+    projectId,
+    request.headers.get("Idempotency-Key"),
+  );
+  if (!idempotencyKey) {
     return apiError(ERROR_CODES.VALIDATION_FAILED, 400, {
       reason: "idempotency_key_header_required",
     });
@@ -65,7 +69,40 @@ export async function POST(
     });
   }
 
-  const idempotencyKey = projectId + ":" + parsed.data.amount_satang + ":" + key;
+  // Enforce strict idempotency keyed on projectId + Idempotency-Key (never including amount_satang).
+  const { data: existingPayment } = await adminClient
+    .from("payment_transactions")
+    .select("external_ref, amount_satang, status, mode")
+    .eq("idempotency_key", idempotencyKey)
+    .maybeSingle();
+
+  if (existingPayment) {
+    if (Number(existingPayment.amount_satang) !== parsed.data.amount_satang) {
+      return apiError(ERROR_CODES.FORBIDDEN, 409, {
+        reason: "idempotency_payload_mismatch",
+      });
+    }
+    const { data: existingLedger } = await adminClient
+      .from("ledger_transactions")
+      .select("id")
+      .eq("idempotency_key", `topup:${idempotencyKey}`)
+      .maybeSingle();
+
+    const existingMode = existingPayment.mode === "live" ? "live" : "sandbox";
+    return apiSuccess(
+      {
+        transactionId: existingLedger?.id ?? null,
+        externalRef: existingPayment.external_ref,
+        amountSatang: Number(existingPayment.amount_satang),
+        mode: existingMode,
+        isMock: existingMode === "sandbox",
+        replayed: true,
+      },
+      200,
+      { isMock: existingMode === "sandbox", mode: existingMode },
+    );
+  }
+
   const { payment } = createProviders();
   const intent = await payment.createTopupIntent({
     projectId,
@@ -74,9 +111,19 @@ export async function POST(
     idempotencyKey,
   });
 
-  if (!intent.isMock || intent.mode !== "sandbox") return apiError(ERROR_CODES.FORBIDDEN, 403);
-  const { error: paymentError } = await adminClient.from("payment_transactions").upsert(
-    {
+  if (!intent.isMock || intent.mode !== "sandbox") {
+    return apiError(ERROR_CODES.FORBIDDEN, 403);
+  }
+  if (intent.status !== "succeeded") {
+    return apiError(ERROR_CODES.FORBIDDEN, 422, {
+      reason: "payment_intent_not_succeeded",
+      status: intent.status,
+    });
+  }
+
+  const { error: paymentError } = await adminClient
+    .from("payment_transactions")
+    .insert({
       provider: payment.providerName,
       external_ref: intent.externalRef,
       idempotency_key: idempotencyKey,
@@ -84,11 +131,17 @@ export async function POST(
       currency: "THB",
       status: intent.status,
       mode: intent.mode,
-    },
-    { onConflict: "idempotency_key", ignoreDuplicates: true },
-  );
+    });
 
-  if (paymentError) return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
+  if (paymentError?.code === "23505") {
+    return apiError(ERROR_CODES.FORBIDDEN, 409, {
+      reason: "topup_already_in_progress",
+    });
+  }
+  if (paymentError) {
+    return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
+  }
+
   const txId = await postLedgerTransaction(adminClient, {
     idempotencyKey: `topup:${idempotencyKey}`,
     txType: "PROJECT_TOPUP",

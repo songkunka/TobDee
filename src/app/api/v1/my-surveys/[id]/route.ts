@@ -1,7 +1,10 @@
 import { runtimePolicy } from '@/lib/env';
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/v1";
+import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+} from "@/lib/supabase/v1";
 import { updateProjectSchema } from "@/modules/surveys/schemas";
 
 const EDITABLE_STATUSES = new Set(["DRAFT", "NEEDS_REVISION"]);
@@ -50,7 +53,8 @@ export async function PATCH(
   if (!runtimePolicy().sandboxWrites) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const { id } = await context.params;
   const supabase = await createSupabaseServerClient();
-  if (!supabase) {
+  const adminClient = createSupabaseAdminClient();
+  if (!supabase || !adminClient) {
     return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   }
 
@@ -107,7 +111,7 @@ export async function PATCH(
     ethicsPatch = { requires_ethics_approval: Boolean(policy?.requires_ec_irb) };
   }
 
-  const { data: updated, error } = await supabase
+  const { data: updated, error } = await adminClient
     .from("research_projects")
     .update({
       ...parsed.data,

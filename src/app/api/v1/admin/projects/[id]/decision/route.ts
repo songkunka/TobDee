@@ -99,6 +99,25 @@ export async function POST(
     });
   }
 
+  // Perform CAS status transition BEFORE recording the review row so a losing
+  // concurrent request can never persist a stray APPROVED_FOR_PLATFORM row.
+  const { data: changed, error: failed } = await adminClient
+    .from("research_projects")
+    .update({ status: targetStatus, updated_at: new Date().toISOString() })
+    .eq("id", projectId)
+    .eq("status", project.status)
+    .select("id")
+    .maybeSingle();
+
+  if (failed) {
+    return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
+  }
+  if (!changed) {
+    return apiError(ERROR_CODES.FORBIDDEN, 409, {
+      reason: "concurrent_status_change",
+    });
+  }
+
   const { data: review, error: revErr } = await adminClient
     .from("admin_project_reviews")
     .insert({
@@ -114,12 +133,6 @@ export async function POST(
   if (revErr || !review) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
-
-  const {data: changed,error: failed} = await adminClient
-    .from("research_projects")
-    .update({ status: targetStatus, updated_at: new Date().toISOString() })
-    .eq("id", projectId).eq("status",project.status).select("id").maybeSingle();
-  if (failed || !changed) return apiError(ERROR_CODES.INTERNAL_ERROR,409);
 
   await recordAuditLog({
     actorId: user.id,

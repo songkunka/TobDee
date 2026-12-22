@@ -1,6 +1,7 @@
 import { runtimePolicy } from "@/lib/env";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
+import { isStrictAvatarPath } from "@/lib/security/hardening";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -50,12 +51,88 @@ function contentTypeForPath(path: string): string {
   return "image/webp";
 }
 
-function readAvatarPath(userMetadata: unknown, userId: string): string | null {
-  if (!userMetadata || typeof userMetadata !== "object") return null;
-  const raw = (userMetadata as Record<string, unknown>).avatar_path;
-  if (typeof raw !== "string" || !raw.startsWith(`${userId}/`)) return null;
-  if (raw.includes("..")) return null;
-  return raw;
+/**
+ * Reads avatar_path prioritizing server-controlled sources:
+ * 1) public.users.avatar_path
+ * 2) user.app_metadata.avatar_path (service_role only, immutable by client)
+ * 3) legacy user.user_metadata.avatar_path (only if passing strict regex)
+ */
+async function resolveTrustedAvatarPath(
+  admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>,
+  user: { id: string; app_metadata?: unknown; user_metadata?: unknown },
+): Promise<string | null> {
+  const { data: userRow } = await admin
+    .from("users")
+    .select("avatar_path")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const dbPath = (userRow as { avatar_path?: unknown } | null)?.avatar_path;
+  if (isStrictAvatarPath(dbPath, user.id)) {
+    return dbPath;
+  }
+
+  const appMeta =
+    user.app_metadata && typeof user.app_metadata === "object"
+      ? (user.app_metadata as Record<string, unknown>)
+      : {};
+  if (isStrictAvatarPath(appMeta.avatar_path, user.id)) {
+    return appMeta.avatar_path;
+  }
+
+  const userMeta =
+    user.user_metadata && typeof user.user_metadata === "object"
+      ? (user.user_metadata as Record<string, unknown>)
+      : {};
+  if (isStrictAvatarPath(userMeta.avatar_path, user.id)) {
+    return userMeta.avatar_path;
+  }
+
+  return null;
+}
+
+async function persistTrustedAvatarPath(
+  admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>,
+  user: { id: string; app_metadata?: unknown; user_metadata?: unknown },
+  nextPath: string | null,
+  ts: number | null,
+): Promise<boolean> {
+  // Best-effort update on public.users (gracefully tolerates pre-migration schema).
+  await admin
+    .from("users")
+    .update({
+      avatar_path: nextPath,
+      avatar_updated_at: ts ? new Date(ts).toISOString() : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id)
+    .then(() => null, () => null);
+
+  const existingAppMeta =
+    user.app_metadata && typeof user.app_metadata === "object"
+      ? (user.app_metadata as Record<string, unknown>)
+      : {};
+  const existingUserMeta =
+    user.user_metadata && typeof user.user_metadata === "object"
+      ? (user.user_metadata as Record<string, unknown>)
+      : {};
+
+  // Use admin.updateUserById so both cookie AND Bearer-authenticated callers succeed,
+  // and authoritative avatar_path lives in server-only app_metadata.
+  const { error } = await admin.auth.admin.updateUserById(user.id, {
+    app_metadata: {
+      ...existingAppMeta,
+      avatar_path: nextPath,
+      avatar_updated_at: ts,
+    },
+    user_metadata: {
+      ...existingUserMeta,
+      avatar_path: nextPath,
+      avatar_updated_at: ts,
+    },
+  });
+
+  return !error;
 }
 
 export async function GET() {
@@ -73,7 +150,7 @@ export async function GET() {
     return apiError(ERROR_CODES.UNAUTHENTICATED, 401);
   }
 
-  const avatarPath = readAvatarPath(user.user_metadata, user.id);
+  const avatarPath = await resolveTrustedAvatarPath(admin, user);
   if (!avatarPath) {
     return new Response(null, { status: 404 });
   }
@@ -146,7 +223,7 @@ export async function POST(request: Request) {
     })
     .catch(() => null);
 
-  const prevPath = readAvatarPath(user.user_metadata, user.id);
+  const prevPath = await resolveTrustedAvatarPath(admin, user);
   const nextPath = `${user.id}/avatar.${ext}`;
 
   const { error: uploadError } = await admin.storage
@@ -160,19 +237,13 @@ export async function POST(request: Request) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
-  if (prevPath && prevPath !== nextPath) {
+  if (prevPath && prevPath !== nextPath && isStrictAvatarPath(prevPath, user.id)) {
     await admin.storage.from(AVATAR_BUCKET).remove([prevPath]).catch(() => null);
   }
 
   const ts = Date.now();
-  const { error: metaError } = await supabase.auth.updateUser({
-    data: {
-      avatar_path: nextPath,
-      avatar_updated_at: ts,
-    },
-  });
-
-  if (metaError) {
+  const persisted = await persistTrustedAvatarPath(admin, user, nextPath, ts);
+  if (!persisted) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
@@ -200,19 +271,13 @@ export async function DELETE() {
     return apiError(ERROR_CODES.UNAUTHENTICATED, 401);
   }
 
-  const prevPath = readAvatarPath(user.user_metadata, user.id);
-  if (prevPath) {
+  const prevPath = await resolveTrustedAvatarPath(admin, user);
+  if (prevPath && isStrictAvatarPath(prevPath, user.id)) {
     await admin.storage.from(AVATAR_BUCKET).remove([prevPath]).catch(() => null);
   }
 
-  const { error: metaError } = await supabase.auth.updateUser({
-    data: {
-      avatar_path: null,
-      avatar_updated_at: null,
-    },
-  });
-
-  if (metaError) {
+  const persisted = await persistTrustedAvatarPath(admin, user, null, null);
+  if (!persisted) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 

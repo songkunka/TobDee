@@ -2,7 +2,10 @@ import { publicationSandbox } from '@/modules/surveys/sandbox';
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/v1";
+import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+} from "@/lib/supabase/v1";
 import { DEFAULT_SYSTEM_CONFIGS } from "@/modules/config/pricing";
 import { createProviders } from "@/providers";
 import { sanitizeSurveyForAI } from "@/providers/ai/interface";
@@ -21,7 +24,8 @@ export async function POST(
   if (!publicationSandbox()) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const { id: projectId } = await context.params;
   const supabase = await createSupabaseServerClient();
-  if (!supabase) {
+  const adminClient = createSupabaseAdminClient();
+  if (!supabase || !adminClient) {
     return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   }
 
@@ -135,7 +139,7 @@ export async function POST(
       ? await ai.reviewQuestionnaire(sanitizedInput)
       : await ai.screenEthicsRisk(sanitizedInput);
 
-  const { data: saved, error: insertError } = await supabase
+  const { data: saved, error: insertError } = await adminClient
     .from("ai_reviews")
     .insert({
       project_id: projectId,

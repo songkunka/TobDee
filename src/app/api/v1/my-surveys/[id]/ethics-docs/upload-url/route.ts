@@ -3,12 +3,21 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
+import { isMatchingEthicsExtension } from "@/lib/security/hardening";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/v1";
 import { createProviders } from "@/providers";
 import {
   ALLOWED_ETHICS_MIME_TYPES,
   validatePrivateFileUpload,
 } from "@/providers/storage/interface";
+
+const MAX_ETHICS_DOCS_PER_PROJECT = 10;
+const UPLOADABLE_PROJECT_STATUSES = new Set([
+  "DRAFT",
+  "NEEDS_REVISION",
+  "WAITING_FOR_DOCUMENTS",
+  "NEEDS_ETHICS_REVIEW",
+]);
 
 const uploadUrlSchema = z
   .object({
@@ -39,7 +48,7 @@ export async function POST(
 
   const { data: project } = await supabase
     .from("research_projects")
-    .select("id")
+    .select("id, status")
     .eq("id", projectId)
     .eq("owner_id", user.id)
     .maybeSingle();
@@ -48,14 +57,40 @@ export async function POST(
     return apiError(ERROR_CODES.NOT_FOUND, 404);
   }
 
+  if (!UPLOADABLE_PROJECT_STATUSES.has(String(project.status))) {
+    return apiError(ERROR_CODES.FORBIDDEN, 409, {
+      reason: "project_not_accepting_ethics_uploads",
+      status: project.status,
+    });
+  }
+
   const admin = createSupabaseAdminClient();
   if (!admin || (await admin.storage.getBucket('ethics-docs')).data?.public !== false)
     return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
+
+  const { count: existingDocsCount } = await admin
+    .from("ethics_documents")
+    .select("id", { count: "exact", head: true })
+    .eq("project_id", projectId);
+
+  if ((existingDocsCount ?? 0) >= MAX_ETHICS_DOCS_PER_PROJECT) {
+    return apiError(ERROR_CODES.FORBIDDEN, 429, {
+      reason: "ethics_doc_limit_reached",
+      maxDocs: MAX_ETHICS_DOCS_PER_PROJECT,
+    });
+  }
+
   const body: unknown = await request.json().catch(() => null);
   const parsed = uploadUrlSchema.safeParse(body);
   if (!parsed.success) {
     return apiError(ERROR_CODES.VALIDATION_FAILED, 400, {
       issues: parsed.error.flatten(),
+    });
+  }
+
+  if (!isMatchingEthicsExtension(parsed.data.mimeType, parsed.data.extension)) {
+    return apiError(ERROR_CODES.VALIDATION_FAILED, 400, {
+      reason: "mime_extension_mismatch",
     });
   }
 

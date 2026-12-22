@@ -78,6 +78,45 @@ export async function POST(
     return apiError(ERROR_CODES.NOT_FOUND, 404);
   }
 
+  // Conflict-of-interest check: admin cannot decide on their own response or their own project's response.
+  const [{ data: surveyRow }, { data: respondentRow }] = await Promise.all([
+    adminClient
+      .from("surveys")
+      .select("project_id")
+      .eq("id", response.survey_id)
+      .maybeSingle(),
+    response.pseudonym_id
+      ? adminClient
+          .from("respondent_profiles")
+          .select("user_id")
+          .eq("pseudonym_id", response.pseudonym_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const projectId = surveyRow?.project_id as string | undefined;
+  const respondentUserId = respondentRow?.user_id as string | undefined;
+
+  if (respondentUserId && respondentUserId === user.id) {
+    return apiError(ERROR_CODES.FORBIDDEN, 403, {
+      reason: "cannot_decide_own_response",
+    });
+  }
+
+  if (projectId) {
+    const { data: projectRow } = await adminClient
+      .from("research_projects")
+      .select("owner_id")
+      .eq("id", projectId)
+      .maybeSingle();
+
+    if (projectRow?.owner_id === user.id) {
+      return apiError(ERROR_CODES.FORBIDDEN, 403, {
+        reason: "cannot_decide_own_project_response",
+      });
+    }
+  }
+
   const targetStatus: ResponseStatus =
     parsed.data.decision === "APPROVE"
       ? "APPROVED"
@@ -115,18 +154,10 @@ export async function POST(
       Number(appealConfig?.value_json) ||
       DEFAULT_SYSTEM_CONFIGS.appeal_window_hours;
 
-    const { data: respondent } = response.pseudonym_id
-      ? await adminClient
-          .from("respondent_profiles")
-          .select("user_id")
-          .eq("pseudonym_id", response.pseudonym_id)
-          .maybeSingle()
-      : { data: null };
-
     // Appeal window starts ONLY when the notification is actually sent.
     const { notification } = createProviders();
     const sent = await notification.send({
-      userId: (respondent?.user_id as string | undefined) ?? "unknown",
+      userId: respondentUserId ?? "unknown",
       channel: "in_app",
       templateKey: "response_rejected_appealable",
       payload: {
@@ -148,10 +179,23 @@ export async function POST(
     updatePayload.appeal_deadline_at = appealDeadlineAt;
   }
 
-  await adminClient
+  // Atomic optimistic CAS guard prevents concurrent APPROVE + REJECT_FINAL double accounting.
+  const { data: transitioned, error: transitionError } = await adminClient
     .from("survey_responses")
     .update(updatePayload)
-    .eq("id", responseId);
+    .eq("id", responseId)
+    .eq("status", response.status)
+    .select("id")
+    .maybeSingle();
+
+  if (transitionError) {
+    return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
+  }
+  if (!transitioned) {
+    return apiError(ERROR_CODES.FORBIDDEN, 409, {
+      reason: "concurrent_status_change",
+    });
+  }
 
   if (response.status === "APPEAL_OPEN") {
     await adminClient
@@ -167,56 +211,44 @@ export async function POST(
   }
 
   // Ledger settlement or reserve release (ONLY at APPROVED or REJECTED_FINAL).
+  // Uses one unified terminal idempotency key per response (`decision-final:${responseId}`)
+  // so reward settlement and reserve release are mutually exclusive even under replay.
   if (targetStatus === "APPROVED" || targetStatus === "REJECTED_FINAL") {
-    const { data: surveyRow } = await adminClient
-      .from("surveys")
-      .select("project_id")
-      .eq("id", response.survey_id)
-      .maybeSingle();
-
     const { data: versionRow } = await adminClient
       .from("survey_versions")
       .select("reward_satang_snapshot, platform_fee_satang_snapshot, total_cost_per_response_satang")
       .eq("id", response.survey_version_id)
       .maybeSingle();
 
-    const projectId = surveyRow?.project_id as string | undefined;
     if (projectId && versionRow) {
-      if (targetStatus === "APPROVED" && response.pseudonym_id) {
-        const { data: respUser } = await adminClient
-          .from("respondent_profiles")
-          .select("user_id")
-          .eq("pseudonym_id", response.pseudonym_id)
-          .maybeSingle();
+      const rewardSatang = Number(versionRow.reward_satang_snapshot);
+      const platformFeeSatang = Number(versionRow.platform_fee_satang_snapshot);
+      const totalCostSatang = Number(versionRow.total_cost_per_response_satang);
 
-        if (respUser?.user_id) {
-          await postLedgerTransaction(adminClient, {
-            idempotencyKey: `settle:${responseId}`,
-            txType: "REWARD_SETTLED",
-            referenceType: "survey_responses",
-            referenceId: responseId,
-            mode: "sandbox",
-            createdBy: user.id,
-            entries: buildRewardSettlementEntries({
-              projectId,
-              respondentUserId: respUser.user_id as string,
-              rewardSatang: Number(versionRow.reward_satang_snapshot),
-              platformFeeSatang: Number(versionRow.platform_fee_satang_snapshot),
-            }),
-          });
-        }
-      } else if (targetStatus === "REJECTED_FINAL") {
+      if (targetStatus === "APPROVED" && respondentUserId && totalCostSatang > 0) {
         await postLedgerTransaction(adminClient, {
-          idempotencyKey: `release:${responseId}`,
+          idempotencyKey: `decision-final:${responseId}`,
+          txType: "REWARD_SETTLED",
+          referenceType: "survey_responses",
+          referenceId: responseId,
+          mode: "sandbox",
+          createdBy: user.id,
+          entries: buildRewardSettlementEntries({
+            projectId,
+            respondentUserId,
+            rewardSatang,
+            platformFeeSatang,
+          }),
+        });
+      } else if (targetStatus === "REJECTED_FINAL" && totalCostSatang > 0) {
+        await postLedgerTransaction(adminClient, {
+          idempotencyKey: `decision-final:${responseId}`,
           txType: "RESERVE_RELEASED",
           referenceType: "survey_responses",
           referenceId: responseId,
           mode: "sandbox",
           createdBy: user.id,
-          entries: buildReserveReleaseEntries(
-            projectId,
-            Number(versionRow.total_cost_per_response_satang),
-          ),
+          entries: buildReserveReleaseEntries(projectId, totalCostSatang),
         });
       }
     }

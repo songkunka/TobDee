@@ -2,6 +2,11 @@ import { publicationSandbox } from '@/modules/surveys/sandbox';
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
+import {
+  isMatchingEthicsExtension,
+  isStrictEthicsDocPath,
+  matchesDocumentMagicBytes,
+} from "@/lib/security/hardening";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/v1";
 import { recordAuditLog } from "@/modules/audit/service";
 import { ALLOWED_ETHICS_MIME_TYPES } from "@/providers/storage/interface";
@@ -103,11 +108,17 @@ export async function POST(
   if (!version || version.is_locked || version.status !== 'DRAFT' || version.id !== parsed.data.approved_version_id)
     return apiError(ERROR_CODES.FORBIDDEN, 409);
 
-  // Ensure path stays scoped inside this project's private prefix.
-  if (parsed.data.storage_path.split('/')[0] !== projectId ||
-      !/^[a-f0-9-]{36}\.(pdf|png|jpe?g)$/.test(parsed.data.storage_path.slice(projectId.length+1))) {
+  // Ensure path stays scoped inside this project's private prefix and matches MIME extension.
+  if (!isStrictEthicsDocPath(parsed.data.storage_path, projectId)) {
     return apiError(ERROR_CODES.FORBIDDEN, 403, {
       reason: "invalid_storage_path_prefix",
+    });
+  }
+
+  const ext = parsed.data.storage_path.split(".").pop() ?? "";
+  if (!isMatchingEthicsExtension(parsed.data.mime_type, ext)) {
+    return apiError(ERROR_CODES.VALIDATION_FAILED, 400, {
+      reason: "mime_extension_mismatch",
     });
   }
 
@@ -115,7 +126,32 @@ export async function POST(
   if (missing || !file || file.metadata?.mimetype !== parsed.data.mime_type || file.metadata?.size !== parsed.data.size_bytes)
     return apiError(ERROR_CODES.VALIDATION_FAILED, 422);
 
-  const { data: doc, error } = await supabase
+  // Verify actual magic bytes of uploaded object; delete spoofed/oversized objects immediately.
+  const { data: blob, error: dlErr } = await admin.storage
+    .from("ethics-docs")
+    .download(parsed.data.storage_path);
+  if (dlErr || !blob) {
+    return apiError(ERROR_CODES.VALIDATION_FAILED, 422, {
+      reason: "uploaded_object_unreadable",
+    });
+  }
+
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (
+    bytes.byteLength <= 0 ||
+    bytes.byteLength > 10 * 1024 * 1024 ||
+    !matchesDocumentMagicBytes(bytes, parsed.data.mime_type)
+  ) {
+    await admin.storage
+      .from("ethics-docs")
+      .remove([parsed.data.storage_path])
+      .catch(() => null);
+    return apiError(ERROR_CODES.VALIDATION_FAILED, 422, {
+      reason: "invalid_document_signature",
+    });
+  }
+
+  const { data: doc, error } = await admin
     .from("ethics_documents")
     .insert({
       project_id: projectId,

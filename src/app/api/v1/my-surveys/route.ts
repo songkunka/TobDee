@@ -1,7 +1,10 @@
 import { runtimePolicy } from '@/lib/env';
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/v1";
+import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+} from "@/lib/supabase/v1";
 import { recordAuditLog } from "@/modules/audit/service";
 import {
   DEFAULT_SYSTEM_CONFIGS,
@@ -41,7 +44,8 @@ export async function GET() {
 export async function POST(request: Request) {
   if (!runtimePolicy().sandboxWrites) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   const supabase = await createSupabaseServerClient();
-  if (!supabase) {
+  const adminClient = createSupabaseAdminClient();
+  if (!supabase || !adminClient) {
     return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   }
 
@@ -95,7 +99,7 @@ export async function POST(request: Request) {
     configMap.get("platform_fee_bps") ?? DEFAULT_SYSTEM_CONFIGS.platform_fee_bps;
   const pricing = calculateResponseCostSatang(rewardSatang, feeBps);
 
-  const { data: project, error: projectError } = await supabase
+  const { data: project, error: projectError } = await adminClient
     .from("research_projects")
     .insert({
       owner_id: user.id,
@@ -117,7 +121,7 @@ export async function POST(request: Request) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
-  const { data: survey, error: surveyError } = await supabase
+  const { data: survey, error: surveyError } = await adminClient
     .from("surveys")
     .insert({
       project_id: project.id,
@@ -132,7 +136,7 @@ export async function POST(request: Request) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
-  const { data: version, error: versionError } = await supabase
+  const { data: version, error: versionError } = await adminClient
     .from("survey_versions")
     .insert({
       survey_id: survey.id,

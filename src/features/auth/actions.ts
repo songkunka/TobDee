@@ -166,18 +166,34 @@ export async function loginAction(
   const [{ data: existingUser }, destination] = await Promise.all([
     supabase
       .from('users')
-      .select('id')
+      .select('id, status')
       .eq('id', data.user.id)
       .maybeSingle(),
     resolvePostAuthRoute(data.user.id, safeNext),
-    recordAuditEvent({
+  ]);
+
+  if (existingUser?.status && existingUser.status !== 'active') {
+    await supabase.auth.signOut().catch(() => null);
+    await recordAuditEvent({
       actorId: data.user.id,
       action: 'auth.login',
       resourceType: 'session',
       resourceId: data.user.id,
-      outcome: 'success',
-    }),
-  ]);
+      outcome: 'denied',
+      metadata: { reason: `account_${existingUser.status}` },
+    });
+    return {
+      error: 'บัญชีนี้ถูกระงับหรือปิดการใช้งานแล้ว กรุณาติดต่อทีมงานเพื่อขอความช่วยเหลือ',
+    };
+  }
+
+  await recordAuditEvent({
+    actorId: data.user.id,
+    action: 'auth.login',
+    resourceType: 'session',
+    resourceId: data.user.id,
+    outcome: 'success',
+  });
 
   if (!existingUser && runtimePolicy().accountWrites) {
     await Promise.all([

@@ -2,7 +2,10 @@ import { runtimePolicy } from "@/lib/env";
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
 import { getProviderModes } from "@/lib/supabase/env";
-import { createSupabaseServerClient } from "@/lib/supabase/v1";
+import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+} from "@/lib/supabase/v1";
 import { decline } from "@/modules/profiles/answers";
 import {
   calculateRespondentCompletion,
@@ -22,54 +25,173 @@ interface MatchingMetadata {
   household_size: string | null;
 }
 
-function readUserProfileMetadata(userMetadata: unknown): {
+function asIsoTimestamp(raw: unknown): string | null {
+  return typeof raw === "string" && !Number.isNaN(Date.parse(raw)) ? raw : null;
+}
+
+function asIsoDate(raw: unknown): string | null {
+  return typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
+}
+
+function pickLatestIso(...candidates: Array<string | null | undefined>): string | null {
+  let latest: string | null = null;
+  let latestMs = -Infinity;
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const ms = Date.parse(candidate);
+    if (!Number.isNaN(ms) && ms > latestMs) {
+      latestMs = ms;
+      latest = candidate;
+    }
+  }
+  return latest;
+}
+
+/**
+ * Reads profile metadata prioritizing server-controlled `app_metadata`
+ * (immutable by clients via PUT /auth/v1/user) over legacy `user_metadata`.
+ * For the 24-hour cooldown timestamp, picks the most recent valid timestamp
+ * across server DB, app_metadata, and legacy user_metadata so clients can never
+ * wipe user_metadata to bypass cooldown.
+ */
+function readTrustedProfileMetadata(
+  appMetadata: unknown,
+  userMetadata: unknown,
+  dbMatchingUpdatedAt?: string | null,
+): {
   birth_date: string | null;
   matching: MatchingMetadata;
   matching_profile_updated_at: string | null;
 } {
-  const meta =
+  const appMeta =
+    appMetadata && typeof appMetadata === "object"
+      ? (appMetadata as Record<string, unknown>)
+      : {};
+  const userMeta =
     userMetadata && typeof userMetadata === "object"
       ? (userMetadata as Record<string, unknown>)
       : {};
-  const rawDob = meta.birth_date;
-  const birth_date =
-    typeof rawDob === "string" && /^\d{4}-\d{2}-\d{2}$/.test(rawDob)
-      ? rawDob
-      : null;
 
-  const rawMatching =
-    meta.matching_profile && typeof meta.matching_profile === "object"
-      ? (meta.matching_profile as Record<string, unknown>)
+  const birth_date =
+    asIsoDate(appMeta.birth_date) ?? asIsoDate(userMeta.birth_date);
+
+  const appMatching =
+    appMeta.matching_profile && typeof appMeta.matching_profile === "object"
+      ? (appMeta.matching_profile as Record<string, unknown>)
+      : {};
+  const userMatching =
+    userMeta.matching_profile && typeof userMeta.matching_profile === "object"
+      ? (userMeta.matching_profile as Record<string, unknown>)
       : {};
 
-  const rawUpdatedAt = meta.matching_profile_updated_at;
-  const matching_profile_updated_at =
-    typeof rawUpdatedAt === "string" && !Number.isNaN(Date.parse(rawUpdatedAt))
-      ? rawUpdatedAt
-      : null;
+  const matching: MatchingMetadata = {
+    marital_status:
+      typeof appMatching.marital_status === "string"
+        ? appMatching.marital_status
+        : typeof userMatching.marital_status === "string"
+          ? userMatching.marital_status
+          : null,
+    residence_type:
+      typeof appMatching.residence_type === "string"
+        ? appMatching.residence_type
+        : typeof userMatching.residence_type === "string"
+          ? userMatching.residence_type
+          : null,
+    household_size:
+      typeof appMatching.household_size === "string"
+        ? appMatching.household_size
+        : typeof userMatching.household_size === "string"
+          ? userMatching.household_size
+          : null,
+  };
+
+  const matching_profile_updated_at = pickLatestIso(
+    dbMatchingUpdatedAt ?? null,
+    asIsoTimestamp(appMeta.matching_profile_updated_at),
+    asIsoTimestamp(userMeta.matching_profile_updated_at),
+  );
+
+  return { birth_date, matching, matching_profile_updated_at };
+}
+
+async function checkIsKycVerified(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
+  adminClient: ReturnType<typeof createSupabaseAdminClient>,
+  userId: string,
+): Promise<{
+  isVerified: boolean;
+  status: string;
+  provider: string | null;
+  verifiedAt: string | null;
+}> {
+  const { data: identity } = await supabase
+    .from("identity_verifications")
+    .select("status, provider, verified_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (identity?.status === "verified") {
+    return {
+      isVerified: true,
+      status: "verified",
+      provider: (identity.provider as string | null) ?? null,
+      verifiedAt: (identity.verified_at as string | null) ?? null,
+    };
+  }
+
+  if (adminClient) {
+    const { data: vaultIdentity } = await adminClient
+      .schema("identity_vault")
+      .from("user_identities")
+      .select("legal_verification_status, verified_at")
+      .eq("user_id", userId)
+      .maybeSingle()
+      .then((res) => res, () => ({ data: null }));
+
+    const vaultStatus = (
+      vaultIdentity as { legal_verification_status?: string; verified_at?: string | null } | null
+    )?.legal_verification_status;
+    if (vaultStatus === "verified" || vaultStatus === "mock_verified") {
+      return {
+        isVerified: true,
+        status: vaultStatus,
+        provider: vaultStatus === "mock_verified" ? "sandbox" : "kyc",
+        verifiedAt:
+          (vaultIdentity as { verified_at?: string | null } | null)?.verified_at ?? null,
+      };
+    }
+  }
 
   return {
-    birth_date,
-    matching: {
-      marital_status:
-        typeof rawMatching.marital_status === "string"
-          ? rawMatching.marital_status
-          : null,
-      residence_type:
-        typeof rawMatching.residence_type === "string"
-          ? rawMatching.residence_type
-          : null,
-      household_size:
-        typeof rawMatching.household_size === "string"
-          ? rawMatching.household_size
-          : null,
-    },
-    matching_profile_updated_at,
+    isVerified: false,
+    status: (identity?.status as string | undefined) ?? "unverified",
+    provider: (identity?.provider as string | null) ?? null,
+    verifiedAt: (identity?.verified_at as string | null) ?? null,
   };
+}
+
+async function readDbMatchingUpdatedAt(
+  adminClient: ReturnType<typeof createSupabaseAdminClient>,
+  userId: string,
+): Promise<string | null> {
+  if (!adminClient) return null;
+  const { data } = await adminClient
+    .from("respondent_profiles")
+    .select("matching_profile_updated_at")
+    .eq("user_id", userId)
+    .maybeSingle()
+    .then((res) => res, () => ({ data: null }));
+  return asIsoTimestamp(
+    (data as { matching_profile_updated_at?: unknown } | null)
+      ?.matching_profile_updated_at,
+  );
 }
 
 export async function GET() {
   const supabase = await createSupabaseServerClient();
+  const adminClient = createSupabaseAdminClient();
   if (!supabase) {
     return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   }
@@ -82,19 +204,14 @@ export async function GET() {
     return apiError(ERROR_CODES.UNAUTHENTICATED, 401);
   }
 
-  const [{ data: profile, error }, { data: identity }] = await Promise.all([
+  const [{ data: profile, error }, kycInfo, dbUpdatedAt] = await Promise.all([
     supabase
       .from("respondent_profiles")
       .select(PROFILE_SELECT_COLUMNS)
       .eq("user_id", user.id)
       .maybeSingle(),
-    supabase
-      .from("identity_verifications")
-      .select("status, provider, verified_at")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    checkIsKycVerified(supabase, adminClient, user.id),
+    readDbMatchingUpdatedAt(adminClient, user.id),
   ]);
 
   if (error) {
@@ -103,12 +220,15 @@ export async function GET() {
 
   const modes = getProviderModes();
   const completion = calculateRespondentCompletion(profile ?? {});
-  const isKycVerified = identity?.status === "verified";
   const ageEligibility = evaluateSelfDeclaredAgeEligibility(
     profile?.birth_year,
     Boolean(profile?.age_confirmed_18_plus),
   );
-  const meta = readUserProfileMetadata(user.user_metadata);
+  const meta = readTrustedProfileMetadata(
+    user.app_metadata,
+    user.user_metadata,
+    dbUpdatedAt,
+  );
   const cooldown = evaluateMatchingProfileCooldown(
     meta.matching_profile_updated_at,
   );
@@ -128,15 +248,15 @@ export async function GET() {
       completion,
       cooldown,
       kyc: {
-        status: identity?.status ?? "unverified",
-        provider: identity?.provider ?? null,
-        verifiedAt: identity?.verified_at ?? null,
-        isVerified: isKycVerified,
+        status: kycInfo.status,
+        provider: kycInfo.provider,
+        verifiedAt: kycInfo.verifiedAt,
+        isVerified: kycInfo.isVerified,
       },
       ageEligibility: {
         ...ageEligibility,
-        ageVerificationSource: isKycVerified ? "kyc" : "self_declared",
-        eligible: isKycVerified && ageEligibility.eligible,
+        ageVerificationSource: kycInfo.isVerified ? "provider_kyc" : "self_declared",
+        eligible: kycInfo.isVerified && ageEligibility.eligible,
       },
       privacy: {
         isPrivateByDefault: true,
@@ -153,7 +273,8 @@ export async function PATCH(request: Request) {
     return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   }
   const supabase = await createSupabaseServerClient();
-  if (!supabase) {
+  const adminClient = createSupabaseAdminClient();
+  if (!supabase || !adminClient) {
     return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
   }
 
@@ -173,7 +294,21 @@ export async function PATCH(request: Request) {
     });
   }
 
-  const currentMeta = readUserProfileMetadata(user.user_metadata);
+  const [{ data: existingProfile }, kycInfo, dbUpdatedAt] = await Promise.all([
+    adminClient
+      .from("respondent_profiles")
+      .select("birth_year, age_confirmed_18_plus")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    checkIsKycVerified(supabase, adminClient, user.id),
+    readDbMatchingUpdatedAt(adminClient, user.id),
+  ]);
+
+  const currentMeta = readTrustedProfileMetadata(
+    user.app_metadata,
+    user.user_metadata,
+    dbUpdatedAt,
+  );
   const {
     onboarding_completed,
     birth_date,
@@ -214,22 +349,7 @@ export async function PATCH(request: Request) {
     }
   }
 
-  const [{ data: existingProfile }, { data: identity }] = await Promise.all([
-    supabase
-      .from("respondent_profiles")
-      .select("birth_year, age_confirmed_18_plus")
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("identity_verifications")
-      .select("status")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
-
-  const isKycVerified = identity?.status === "verified";
+  const isKycVerified = kycInfo.isVerified;
 
   // Once KYC is verified, birth date / birth year and age confirmation are locked.
   if (isKycVerified) {
@@ -297,11 +417,41 @@ export async function PATCH(request: Request) {
   }
 
   const nowIso = new Date().toISOString();
+  const nextMatching: MatchingMetadata = { ...currentMeta.matching };
+  if (marital_status !== undefined) nextMatching.marital_status = marital_status;
+  if (residence_type !== undefined) nextMatching.residence_type = residence_type;
+  if (household_size !== undefined) nextMatching.household_size = household_size;
+
+  // Stamp server-controlled app_metadata FIRST so concurrent requests cannot race
+  // and Bearer-authenticated clients always persist the 24h cooldown reliably.
+  const existingAppMeta =
+    user.app_metadata && typeof user.app_metadata === "object"
+      ? (user.app_metadata as Record<string, unknown>)
+      : {};
+  const nextAppMeta: Record<string, unknown> = {
+    ...existingAppMeta,
+    matching_profile: nextMatching,
+  };
+  if (birth_date !== undefined) {
+    nextAppMeta.birth_date = birth_date;
+  }
+  if (touchesMatchingData) {
+    nextAppMeta.matching_profile_updated_at = nowIso;
+  }
+
+  const { error: metaError } = await adminClient.auth.admin.updateUserById(
+    user.id,
+    { app_metadata: nextAppMeta },
+  );
+  if (metaError) {
+    return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
+  }
+
   const upsertPayload: Record<string, unknown> = {
     user_id: user.id,
     ...patchFields,
-    age_verification_source: isKycVerified ? "kyc" : "self_declared",
-    profile_source: "self_reported",
+    age_verification_source: isKycVerified ? "provider_kyc" : "self_declared",
+    profile_source: isKycVerified ? "verified" : "self_reported",
     updated_at: nowIso,
   };
 
@@ -310,7 +460,7 @@ export async function PATCH(request: Request) {
     upsertPayload.onboarding_step = "complete";
   }
 
-  const { data: updated, error } = await supabase
+  const { data: updated, error } = await adminClient
     .from("respondent_profiles")
     .upsert(upsertPayload, { onConflict: "user_id" })
     .select(PROFILE_SELECT_COLUMNS)
@@ -320,35 +470,20 @@ export async function PATCH(request: Request) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
-  // Persist exact birth_date, extended matching attributes, and 24-hour cooldown timestamp.
-  const metaUpdates: Record<string, unknown> = {};
-  const nextMatching: MatchingMetadata = { ...currentMeta.matching };
-  let shouldUpdateMeta = false;
+  // Best-effort sync of new server-side columns on respondent_profiles (when P0 SQL migration is applied).
+  const extendedDbPatch: Record<string, unknown> = {};
+  if (touchesMatchingData) extendedDbPatch.matching_profile_updated_at = nowIso;
+  if (birth_date !== undefined) extendedDbPatch.birth_date = birth_date;
+  if (marital_status !== undefined) extendedDbPatch.marital_status = marital_status;
+  if (residence_type !== undefined) extendedDbPatch.residence_type = residence_type;
+  if (household_size !== undefined) extendedDbPatch.household_size = household_size;
 
-  if (birth_date !== undefined) {
-    metaUpdates.birth_date = birth_date;
-    shouldUpdateMeta = true;
-  }
-  if (marital_status !== undefined) {
-    nextMatching.marital_status = marital_status;
-    shouldUpdateMeta = true;
-  }
-  if (residence_type !== undefined) {
-    nextMatching.residence_type = residence_type;
-    shouldUpdateMeta = true;
-  }
-  if (household_size !== undefined) {
-    nextMatching.household_size = household_size;
-    shouldUpdateMeta = true;
-  }
-  if (touchesMatchingData) {
-    metaUpdates.matching_profile_updated_at = nowIso;
-    shouldUpdateMeta = true;
-  }
-
-  if (shouldUpdateMeta) {
-    metaUpdates.matching_profile = nextMatching;
-    await supabase.auth.updateUser({ data: metaUpdates }).catch(() => null);
+  if (Object.keys(extendedDbPatch).length > 0) {
+    await adminClient
+      .from("respondent_profiles")
+      .update(extendedDbPatch)
+      .eq("user_id", user.id)
+      .then(() => null, () => null);
   }
 
   const nextUpdatedAt = touchesMatchingData

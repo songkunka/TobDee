@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { getSupabasePublicEnv } from '@/lib/env';
+import { shouldUseSecureCookies } from '@/lib/security/hardening';
 
 type CookieToSet = {
   name: string;
@@ -24,16 +25,20 @@ export async function updateSession(request: NextRequest) {
     return { response, user: null, supabase: null, configured: true };
   }
 
+  const secureCookie = shouldUseSecureCookies();
   const supabase = createServerClient(
     config.url,
     config.anonKey,
     {
+      cookieOptions: {
+        secure: secureCookie,
+      },
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (cookiesToSet: CookieToSet[]) => {
           cookiesToSet.forEach(({ name, value, options }) => {
             request.cookies.set(name, value);
-            response.cookies.set(name, value, options);
+            response.cookies.set(name, value, { ...options, secure: secureCookie });
           });
         },
       },

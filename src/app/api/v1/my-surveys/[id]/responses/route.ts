@@ -1,5 +1,6 @@
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
+import { deriveProjectScopedPseudonym } from "@/lib/security/pseudonym";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -45,8 +46,8 @@ export async function GET(
     return apiSuccess({ responses: [] });
   }
 
-  // Strictly pseudonymized research data only — never join identity_vault,
-  // identity_verifications, users.email, or payout_accounts.
+  // Strictly project-scoped pseudonymized research data only — never join identity_vault,
+  // identity_verifications, users.email, or payout_accounts, and exclude unpaid REJECTED_FINAL.
   const { data: responses, error } = await adminClient
     .from("survey_responses")
     .select(
@@ -54,7 +55,7 @@ export async function GET(
     )
     .eq("survey_id", survey.id)
     .not("submitted_at", "is", null)
-    .neq("status", "WITHDRAWN")
+    .not("status", "in", "(WITHDRAWN,REJECTED_FINAL)")
     .order("started_at", { ascending: false })
     .limit(500);
 
@@ -64,7 +65,10 @@ export async function GET(
 
   const normalized = (responses ?? []).map((row) => ({
     id: row.id,
-    pseudonym_id: row.pseudonym_id,
+    pseudonym_id: deriveProjectScopedPseudonym(
+      projectId,
+      typeof row.pseudonym_id === "string" ? row.pseudonym_id : null,
+    ),
     status: row.status,
     attempt_number: row.attempt_number,
     duration_seconds: row.duration_seconds,

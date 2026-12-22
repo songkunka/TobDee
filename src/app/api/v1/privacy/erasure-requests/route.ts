@@ -62,6 +62,24 @@ export async function POST(request: Request) {
     });
   }
 
+  // Prevent duplicate open erasure requests for the same user.
+  const { data: existingOpen } = await adminClient
+    .from("erasure_requests")
+    .select("id, status, blocking_reasons, created_at")
+    .eq("user_id", user.id)
+    .in("status", ["REQUESTED", "PENDING_OBLIGATIONS", "IN_PROGRESS"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (existingOpen) {
+    return apiError(ERROR_CODES.FORBIDDEN, 409, {
+      reason: "erasure_request_already_open",
+      existingRequestId: existingOpen.id,
+      status: existingOpen.status,
+    });
+  }
+
   // Evaluate Pre-Erasure Gate for unsettled obligations before proceeding.
   const { data: profile } = await supabase
     .from("respondent_profiles")
@@ -74,18 +92,19 @@ export async function POST(request: Request) {
   let openAppeals = 0;
 
   if (profile?.pseudonym_id) {
+    // Include SUBMITTED and REJECTED_APPEALABLE alongside PENDING_REVIEW so unsettled obligations cannot bypass the gate.
     const { count: pendingCount } = await adminClient
       .from("survey_responses")
       .select("id", { count: "exact", head: true })
       .eq("pseudonym_id", profile.pseudonym_id)
-      .eq("status", "PENDING_REVIEW");
+      .in("status", ["SUBMITTED", "PENDING_REVIEW", "REJECTED_APPEALABLE"]);
     pendingReviewResponses = pendingCount ?? 0;
 
     const { count: underCount } = await adminClient
       .from("survey_responses")
       .select("id", { count: "exact", head: true })
       .eq("pseudonym_id", profile.pseudonym_id)
-      .eq("status", "UNDER_REVIEW");
+      .in("status", ["UNDER_REVIEW", "APPEAL_OPEN"]);
     underReviewResponses = underCount ?? 0;
 
     const { count: appealCount } = await adminClient

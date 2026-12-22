@@ -63,15 +63,15 @@ it('never constructs providers or contacts Supabase on a disallowed write',async
     create(request),save(request,context),profile(request)])) expect(response.status).toBe(503);
 });
 
-it('reports the same safe diagnostics under both health response contracts', async()=>{
+it('returns minimal public liveness without leaking internal policy diagnostics on health endpoints', async () => {
   useTrialEnv();
-  for(const mode of ['mock','live']) {
-    vi.stubEnv('AI_PROVIDER_MODE',mode);
+  for (const mode of ['mock', 'live']) {
+    vi.stubEnv('AI_PROVIDER_MODE', mode);
     const one = await health().json();
     const two = await v1().json();
-    expect(one).toMatchObject(runtimePolicy());
-    expect(two.data).toMatchObject(runtimePolicy());
-    expect(two.meta.isMock).toBe(mode==='mock');
-    expect(JSON.stringify([one,two])).not.toMatch(/test-only|127[.]0[.]0[.]1/);
+    expect(one).toEqual({ ok: true, status: 'ok', service: 'tobdee' });
+    expect(two.data).toEqual({ status: 'ok', service: 'tobdee' });
+    const serialized = JSON.stringify([one, two]);
+    expect(serialized).not.toMatch(/sandboxWrites|accountWrites|providers|issues|appEnv|isMock|test-only|127[.]0[.]0[.]1/);
   }
 });
