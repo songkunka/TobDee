@@ -7,6 +7,7 @@ import {
   createSupabaseServerClient,
 } from "@/lib/supabase/v1";
 import { recordAuditLog } from "@/modules/audit/service";
+import { createNotification } from "@/modules/notifications/service";
 import {
   canTransitionProjectStatus,
   type ProjectStatus,
@@ -61,7 +62,7 @@ export async function POST(
 
   const { data: project } = await adminClient
     .from("research_projects")
-    .select("id, owner_id, status, requires_ethics_approval")
+    .select("id, owner_id, title, status, requires_ethics_approval")
     .eq("id", projectId)
     .maybeSingle();
 
@@ -142,6 +143,24 @@ export async function POST(
     entityId: projectId,
     before: { status: project.status },
     after: { status: targetStatus, decision: parsed.data.decision },
+  });
+
+  const projectTitle = typeof project.title === "string" ? project.title : "โครงการของคุณ";
+  await createNotification(adminClient, {
+    userId: String(project.owner_id),
+    category: "project",
+    title:
+      parsed.data.decision === "APPROVED_FOR_PLATFORM"
+        ? "โครงการผ่านการอนุมัติแล้ว"
+        : parsed.data.decision === "NEEDS_REVISION"
+          ? "โครงการต้องแก้ไขเพิ่มเติม"
+          : "โครงการไม่ผ่านการอนุมัติ",
+    body:
+      parsed.data.decision === "APPROVED_FOR_PLATFORM"
+        ? `โครงการ "${projectTitle}" ผ่านการพิจารณาแล้ว สามารถตรวจสอบงบประมาณและกดเผยแพร่ได้ทันที`
+        : `โครงการ "${projectTitle}": ${parsed.data.reason}`,
+    href: `/my-surveys/${projectId}/settings`,
+    metadata: { projectId, decision: parsed.data.decision },
   });
 
   return apiSuccess({ review, status: targetStatus });

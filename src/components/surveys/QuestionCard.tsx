@@ -1,7 +1,9 @@
 'use client';
 
 import { isChoice, move, newOption, types, type Question } from '@/modules/surveys/builder';
+import { extractExpectedOptionValues } from '@/modules/quality/auto-check';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import { InfoTip } from '@/components/ui/InfoTip';
 import type { useConfirmation } from './ConfirmDialog';
 
 export type EditableQuestion = Question & { editorKey: string };
@@ -38,23 +40,75 @@ export function QuestionCard({ q, index, count, active, onActivate, change, shif
 }) {
   const name = 'คำถามที่ ' + (index + 1);
   const id = q.editorKey;
-  const advanced = q.is_screening || q.randomize_options || Object.keys(q.config_json).length > 0;
+  const hasUnknownConfig = Object.keys(q.config_json ?? {}).some(
+    (k) => k !== 'expected_option_values',
+  );
+  const supportsRandomize = isChoice(q.question_type);
+  const supportsScreening = isChoice(q.question_type) || q.question_type === 'yes_no';
+  const expectedValues = extractExpectedOptionValues(q.config_json);
+
+  const screeningCandidates =
+    q.question_type === 'yes_no'
+      ? [
+          { value: 'yes', label: 'ใช่' },
+          { value: 'no', label: 'ไม่ใช่' },
+        ]
+      : q.options.map((o, idx) => ({
+          value: o.value,
+          label: o.label.trim() || `ตัวเลือกที่ ${idx + 1}`,
+        }));
+
+  function updateExpectedValues(nextValues: string[]) {
+    const rest = { ...(q.config_json ?? {}) };
+    if (nextValues.length > 0) {
+      rest.expected_option_values = nextValues;
+    } else {
+      delete rest.expected_option_values;
+    }
+    change({ config_json: rest });
+  }
+
+  function toggleScreening(enabled: boolean) {
+    if (!enabled) {
+      const rest = { ...(q.config_json ?? {}) };
+      delete rest.expected_option_values;
+      change({ is_screening: false, config_json: rest });
+      return;
+    }
+    const defaultPick =
+      expectedValues.length > 0
+        ? expectedValues
+        : screeningCandidates[0]
+          ? [screeningCandidates[0].value]
+          : [];
+    const rest = { ...(q.config_json ?? {}) };
+    if (defaultPick.length > 0) {
+      rest.expected_option_values = defaultPick;
+    }
+    change({ is_screening: true, is_required: true, config_json: rest });
+  }
 
   function switchType(type: Question['question_type']) {
     const choice = isChoice(type);
+    const keepScreening = choice || type === 'yes_no';
+    const nextPatch = (): Partial<Question> => ({
+      question_type: type,
+      options: choice ? (q.options.length ? q.options : [newOption(), newOption()]) : [],
+      randomize_options: choice ? q.randomize_options : false,
+      is_screening: keepScreening ? q.is_screening : false,
+      config_json: {},
+    });
+
     if (!choice && q.options.some(o => o.label.trim())) {
       ask({
         title: 'เปลี่ยนประเภท' + name + '?',
         description: 'เมื่อเปลี่ยนเป็น “' + types[type] + '” ตัวเลือกเดิมทั้งหมดของข้อนี้จะถูกลบออกจากร่าง',
         action: 'เปลี่ยนประเภท',
-        onConfirm: () => change({ question_type: type, options: [] }),
+        onConfirm: () => change(nextPatch()),
       });
       return;
     }
-    change({
-      question_type: type,
-      options: choice ? (q.options.length ? q.options : [newOption(), newOption()]) : [],
-    });
+    change(nextPatch());
   }
 
   function handleDelete() {
@@ -97,7 +151,7 @@ export function QuestionCard({ q, index, count, active, onActivate, change, shif
             className="sb-type-select"
             aria-label={'ประเภท' + name}
             value={q.question_type}
-            disabled={advanced}
+            disabled={hasUnknownConfig}
             onChange={e => switchType(e.target.value as Question['question_type'])}
           >
             {Object.entries(types).map(([key, text]) => (
@@ -107,7 +161,7 @@ export function QuestionCard({ q, index, count, active, onActivate, change, shif
         </label>
       </div>
 
-      {advanced && <p className="td-muted">ข้อนี้มีการตั้งค่าพิเศษ จึงคงประเภทเดิมไว้</p>}
+      {hasUnknownConfig && <p className="td-muted">ข้อนี้มีการตั้งค่าพิเศษ จึงคงประเภทเดิมไว้</p>}
 
       <label className="min-w-0">
         <span className="sr-only">คำอธิบาย{name}</span>
@@ -157,7 +211,15 @@ export function QuestionCard({ q, index, count, active, onActivate, change, shif
                     focusEditor(id + '-' + (i + delta));
                   }}
                   remove={() => {
-                    change({ options: q.options.filter((_, j) => i !== j) });
+                    const remaining = q.options.filter((_, j) => i !== j);
+                    const nextExpected = expectedValues.filter((v) => v !== opt.value);
+                    const nextConfig = { ...(q.config_json ?? {}) };
+                    if (nextExpected.length > 0) {
+                      nextConfig.expected_option_values = nextExpected;
+                    } else {
+                      delete nextConfig.expected_option_values;
+                    }
+                    change({ options: remaining, config_json: nextConfig });
                     focusEditor(
                       q.options.length === 1
                         ? id + '-add'
@@ -200,6 +262,88 @@ export function QuestionCard({ q, index, count, active, onActivate, change, shif
         <div className="gf-type-preview" aria-hidden="true">ช่องกรอกตัวเลข (เช่น 0 – 100)</div>
       ) : (
         <div className="gf-type-preview" aria-hidden="true">ตัวเลือกวันที่ (วว / ดด / ปปปป)</div>
+      )}
+
+      {/* Quality Controls: Randomize Options + Attention/Screening Check */}
+      {supportsScreening && (
+        <div className="sb-quality-bar">
+          <div className="sb-quality-toggles">
+            {supportsRandomize && (
+              <div className="sb-quality-item">
+                <label className="sb-toggle">
+                  <input
+                    type="checkbox"
+                    checked={q.randomize_options}
+                    onChange={(e) => change({ randomize_options: e.target.checked })}
+                  />
+                  <span>สุ่มลำดับตัวเลือก</span>
+                </label>
+                <InfoTip
+                  label="สุ่มลำดับตัวเลือก"
+                  title="สุ่มลำดับตัวเลือกอัตโนมัติ"
+                  text="ระบบจะสลับลำดับตัวเลือกให้ผู้ตอบแต่ละคนเพื่อลดอคติจากตำแหน่งข้อ โดยลำดับจะคงเดิมสำหรับผู้ตอบคนเดิมแม้กดรีเฟรชหน้า"
+                  align="start"
+                />
+              </div>
+            )}
+
+            <div className="sb-quality-item">
+              <label className="sb-toggle">
+                <input
+                  type="checkbox"
+                  checked={q.is_screening}
+                  onChange={(e) => toggleScreening(e.target.checked)}
+                />
+                <span>ข้อตรวจความตั้งใจ</span>
+              </label>
+              <InfoTip
+                label="ข้อตรวจความตั้งใจ"
+                title="ข้อตรวจความตั้งใจ (Attention Check)"
+                text="ใช้แทรกคำถามเช็กว่าผู้ตอบอ่านคำถามจริง เช่น 'กรุณาเลือกข้อ 3 เพื่อยืนยัน' หากผู้ตอบเลือกไม่ตรงตัวเลือกที่กำหนด ระบบจะติดธงส่งให้ทีมงานกลางตรวจคุณภาพอัตโนมัติ"
+                align="start"
+              />
+            </div>
+          </div>
+
+          {q.is_screening && (
+            <div className="sb-screening-picker">
+              <span className="sb-screening-label">
+                ตัวเลือกที่ถูกต้องสำหรับข้อนี้ ({q.question_type === 'multiple_choice' ? 'เลือกได้หลายข้อ' : 'เลือก 1 ข้อ'}):
+              </span>
+              <div className="sb-screening-chips" role="group" aria-label="เลือกคำตอบที่ถูกต้องสำหรับตรวจความตั้งใจ">
+                {screeningCandidates.map((cand) => {
+                  const picked = expectedValues.includes(cand.value);
+                  return (
+                    <button
+                      key={cand.value}
+                      type="button"
+                      className="sb-screening-chip"
+                      aria-pressed={picked}
+                      onClick={() => {
+                        if (q.question_type === 'multiple_choice') {
+                          updateExpectedValues(
+                            picked
+                              ? expectedValues.filter((v) => v !== cand.value)
+                              : [...expectedValues, cand.value],
+                          );
+                        } else {
+                          updateExpectedValues([cand.value]);
+                        }
+                      }}
+                    >
+                      {cand.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {expectedValues.length === 0 && (
+                <span className="sb-screening-warn">
+                  กรุณาเลือกคำตอบที่ถูกต้องอย่างน้อย 1 ตัวเลือก
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       <div className="sb-foot">

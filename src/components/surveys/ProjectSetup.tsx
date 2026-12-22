@@ -24,6 +24,7 @@ import {
   type TargetCriteria,
 } from '@/modules/surveys/targeting';
 import { projectStatusMeta } from './collector-meta';
+import { InfoTip } from '@/components/ui/InfoTip';
 import './collector-pages.css';
 
 const issues: Record<string, [string, string]> = {
@@ -484,7 +485,15 @@ function Settings({
       <section className="cp-card space-y-5" id="target">
         <div className="cp-card-head">
           <div>
-            <h2>2. กลุ่มเป้าหมาย โควตา และงบประมาณ</h2>
+            <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+              <span>2. กลุ่มเป้าหมาย โควตา และงบประมาณ</span>
+              <InfoTip
+                label="หลักการจับคู่กลุ่มเป้าหมายหลายมิติ"
+                title="วิธีคำนวณกลุ่มเป้าหมาย"
+                text="หากเลือกหลายตัวเลือกในหัวข้อเดียวกัน (เช่น กทม. + ปทุมธานี) ผู้ตอบตรงอย่างน้อย 1 ข้อก็ผ่าน แต่หากเลือกข้ามหัวข้อ (เช่น อายุ + รายได้) ผู้ตอบต้องตรงครบทุกหัวข้อที่กำหนด"
+                align="start"
+              />
+            </h2>
             <p>
               เลือกคุณสมบัติผู้ตอบได้ละเอียดครบทุกมิติ หากไม่เลือกเงื่อนไขใด ระบบจะเปิดรับผู้ตอบทุกกลุ่มที่มีอายุ 18 ปีขึ้นไปและยืนยันตัวตนแล้ว
             </p>

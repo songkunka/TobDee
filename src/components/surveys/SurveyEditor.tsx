@@ -16,6 +16,7 @@ import {
   type Section,
 } from '@/modules/surveys/builder';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { focusEditor, QuestionCard, type EditableQuestion } from './QuestionCard';
 import { SurveyPreview } from './SurveyPreview';
 import { useConfirmation } from './ConfirmDialog';
@@ -41,13 +42,25 @@ function editable(data: Draft): EditableDraft {
 }
 
 function duplicateQuestion(q: EditableQuestion): EditableQuestion {
+  const oldToNew = new Map<string, string>();
+  const nextOptions = q.options.map((opt) => {
+    const nextValue = makeKey();
+    oldToNew.set(opt.value, nextValue);
+    return { ...opt, value: nextValue };
+  });
+
+  const nextConfig: Record<string, unknown> = { ...(q.config_json ?? {}) };
+  if (Array.isArray(nextConfig.expected_option_values)) {
+    nextConfig.expected_option_values = nextConfig.expected_option_values.map((val) =>
+      typeof val === 'string' && oldToNew.has(val) ? oldToNew.get(val)! : val,
+    );
+  }
+
   return {
     ...q,
     editorKey: makeKey(),
-    options: q.options.map((opt) => ({
-      ...opt,
-      value: makeKey(),
-    })),
+    config_json: nextConfig,
+    options: nextOptions,
   };
 }
 
@@ -779,7 +792,15 @@ function FormBuilderCore({
                     </label>
                   </div>
                   <label className="td-field">
-                    ข้อความขอความยินยอมก่อนเริ่มตอบ
+                    <span className="inline-flex items-center gap-1.5">
+                      ข้อความขอความยินยอมก่อนเริ่มตอบ
+                      <InfoTip
+                        label="ข้อความขอความยินยอมก่อนเริ่มตอบ"
+                        title="เอกสารชี้แจงและขอความยินยอม"
+                        text="ผู้ตอบทุกคนต้องอ่านและกดยอมรับข้อความนี้ก่อนเริ่มทำแบบสอบถามตามมาตรฐาน PDPA ควรระบุวัตถุประสงค์ ระยะเวลาเก็บข้อมูล และยืนยันการเก็บข้อมูลแบบนามแฝงให้ชัดเจน"
+                        align="start"
+                      />
+                    </span>
                     <span className="td-muted">
                       ระบุวัตถุประสงค์ ระยะเวลาเก็บข้อมูล และวิธีถอนตัว หลีกเลี่ยงคำถามที่ขอข้อมูลระบุตัวตนโดยตรง
                     </span>

@@ -1,0 +1,617 @@
+'use client';
+
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { DeeDee } from '@/components/brand/DeeDee';
+import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import { InfoTip } from '@/components/ui/InfoTip';
+import {
+  aggregateQuestionAnalytics,
+  type AnalyticsQuestionInput,
+  type AnalyticsResponseInput,
+  type QuestionAnalyticsResult,
+} from '@/modules/surveys/analytics';
+import { types as questionTypeLabels } from '@/modules/surveys/builder';
+import { formatDurationThai, qualityFlagLabel } from './collector-meta';
+import {
+  ProjectSectionHeader,
+  type ProjectHeaderSummary,
+} from './ProjectSectionHeader';
+import './collector-pages.css';
+import './project-analytics.css';
+
+export interface ProjectAnalyticsResponseItem extends AnalyticsResponseInput {
+  flags: string[];
+}
+
+type ScopeFilter = 'all' | 'approved';
+type TypeFilter = 'all' | 'choice' | 'rating' | 'number' | 'text';
+
+function computeMedian(sorted: readonly number[]): number {
+  if (sorted.length === 0) return 0;
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? sorted[mid]
+    : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+function matchesTypeFilter(qType: string, filter: TypeFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'choice') {
+    return (
+      qType === 'single_choice' ||
+      qType === 'multiple_choice' ||
+      qType === 'yes_no'
+    );
+  }
+  if (filter === 'rating') return qType === 'rating';
+  if (filter === 'number') return qType === 'number';
+  return qType === 'short_text' || qType === 'long_text' || qType === 'date';
+}
+
+function formatNumberThai(value: number): string {
+  return value.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+}
+
+function QuestionAnalyticsCard({
+  item,
+  index,
+}: {
+  item: QuestionAnalyticsResult;
+  index: number;
+}) {
+  const [textQuery, setTextQuery] = useState('');
+  const [expanded, setExpanded] = useState(false);
+
+  const typeLabel =
+    questionTypeLabels[item.questionType as keyof typeof questionTypeLabels] ??
+    item.questionType;
+
+  const filteredTexts = useMemo(() => {
+    const entries = item.textEntries ?? [];
+    const q = textQuery.trim().toLowerCase();
+    if (!q) return entries;
+    return entries.filter((entry) => entry.toLowerCase().includes(q));
+  }, [item.textEntries, textQuery]);
+
+  const maxChoiceCount = useMemo(() => {
+    if (!item.choiceRows || item.choiceRows.length === 0) return 0;
+    return Math.max(...item.choiceRows.map((row) => row.count));
+  }, [item.choiceRows]);
+
+  const visibleTexts = expanded ? filteredTexts : filteredTexts.slice(0, 8);
+  const hiddenTextCount = Math.max(0, filteredTexts.length - visibleTexts.length);
+
+  return (
+    <article className="pa-q-card">
+      <header className="pa-q-head">
+        <div className="pa-q-title-wrap">
+          <span className="pa-q-index" aria-label={`ข้อที่ ${index + 1}`}>
+            {index + 1}
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <h3 className="pa-q-title">{item.text}</h3>
+            <div className="pa-q-meta">
+              <span className="pa-q-tag">{typeLabel}</span>
+              {item.isScreening && (
+                <span className="pa-q-tag pa-q-tag-screening">
+                  ข้อตรวจความตั้งใจ
+                </span>
+              )}
+              {item.isRequired && <span>บังคับตอบ</span>}
+            </div>
+          </div>
+        </div>
+
+        <div className="pa-q-counts">
+          <span>
+            ตอบแล้ว <strong>{item.answeredCount.toLocaleString('th-TH')}</strong>
+          </span>
+          {item.skippedCount > 0 && (
+            <span>· ข้าม {item.skippedCount.toLocaleString('th-TH')}</span>
+          )}
+        </div>
+      </header>
+
+      {/* Choice / Multiple Choice / Yes-No */}
+      {item.choiceRows && (
+        item.answeredCount === 0 ? (
+          <p className="pa-no-answer">ยังไม่มีคำตอบสำหรับข้อนี้ในช่วงข้อมูลที่เลือก</p>
+        ) : (
+          <div className="pa-bars">
+            {item.choiceRows.map((row) => {
+              const isLeading = maxChoiceCount > 0 && row.count === maxChoiceCount;
+              return (
+                <div
+                  key={row.key}
+                  className="pa-bar-row"
+                  data-leading={isLeading ? 'true' : 'false'}
+                >
+                  <div className="pa-bar-top">
+                    <span className="pa-bar-label">{row.label}</span>
+                    <span className="pa-bar-stat">
+                      <strong>{row.count.toLocaleString('th-TH')}</strong> คน ({row.percent}%)
+                    </span>
+                  </div>
+                  <div className="pa-bar-track" role="presentation">
+                    <div
+                      className="pa-bar-fill"
+                      style={{ width: `${Math.min(100, Math.max(0, row.percent))}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
+      )}
+
+      {/* Rating (1–5) */}
+      {item.ratingSummary && (
+        item.answeredCount === 0 ? (
+          <p className="pa-no-answer">ยังไม่มีคะแนนสำหรับข้อนี้ในช่วงข้อมูลที่เลือก</p>
+        ) : (
+          <div className="pa-rating-layout">
+            <div className="pa-rating-summary">
+              <div className="pa-rating-score">
+                {item.ratingSummary.average.toFixed(1)}
+                <span> / 5</span>
+              </div>
+              <div
+                className="pa-rating-stars"
+                aria-label={`คะแนนเฉลี่ย ${item.ratingSummary.average} จาก 5`}
+              >
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <span
+                    key={star}
+                    style={{
+                      opacity: star <= Math.round(item.ratingSummary!.average) ? 1 : 0.25,
+                    }}
+                  >
+                    ★
+                  </span>
+                ))}
+              </div>
+              <div className="pa-rating-sub">
+                มัธยฐาน {item.ratingSummary.median} · {item.answeredCount.toLocaleString('th-TH')} คน
+              </div>
+            </div>
+
+            <div className="pa-rating-bars">
+              {item.ratingSummary.distribution.map((row) => (
+                <div key={row.score} className="pa-rating-row">
+                  <span className="pa-rating-level">{row.score} ดาว</span>
+                  <div className="pa-bar-track" role="presentation">
+                    <div
+                      className="pa-bar-fill"
+                      style={{ width: `${Math.min(100, Math.max(0, row.percent))}%` }}
+                    />
+                  </div>
+                  <span className="pa-rating-count">
+                    {row.count.toLocaleString('th-TH')} ({row.percent}%)
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      )}
+
+      {/* Numeric Summary */}
+      {item.questionType === 'number' && (
+        !item.numberSummary ? (
+          <p className="pa-no-answer">ยังไม่มีคำตอบตัวเลขสำหรับข้อนี้ในช่วงข้อมูลที่เลือก</p>
+        ) : (
+          <div className="pa-num-grid">
+            <div className="pa-num-cell">
+              <small>ค่าต่ำสุด</small>
+              <strong>{formatNumberThai(item.numberSummary.min)}</strong>
+            </div>
+            <div className="pa-num-cell">
+              <small>ค่าเฉลี่ย</small>
+              <strong>{formatNumberThai(item.numberSummary.average)}</strong>
+            </div>
+            <div className="pa-num-cell">
+              <small>มัธยฐาน</small>
+              <strong>{formatNumberThai(item.numberSummary.median)}</strong>
+            </div>
+            <div className="pa-num-cell">
+              <small>ค่าสูงสุด</small>
+              <strong>{formatNumberThai(item.numberSummary.max)}</strong>
+            </div>
+          </div>
+        )
+      )}
+
+      {/* Open-Ended Text & Date */}
+      {item.textEntries && (
+        item.textEntries.length === 0 ? (
+          <p className="pa-no-answer">ยังไม่มีข้อความคำตอบสำหรับข้อนี้ในช่วงข้อมูลที่เลือก</p>
+        ) : (
+          <div className="pa-text-wrap">
+            {item.textEntries.length > 5 && (
+              <input
+                type="search"
+                className="pa-text-filter"
+                value={textQuery}
+                onChange={(e) => {
+                  setTextQuery(e.target.value);
+                  setExpanded(false);
+                }}
+                placeholder={`ค้นหาใน ${item.textEntries.length} คำตอบข้อความ...`}
+                aria-label={`ค้นหาคำตอบในข้อ ${index + 1}`}
+              />
+            )}
+
+            {visibleTexts.length === 0 ? (
+              <p className="pa-no-answer">ไม่พบคำตอบที่ตรงกับคำค้นหา</p>
+            ) : (
+              <ul className="pa-text-list">
+                {visibleTexts.map((entry, idx) => (
+                  <li key={idx} className="pa-text-item">
+                    {entry}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {hiddenTextCount > 0 && (
+              <button
+                type="button"
+                className="pa-more-btn"
+                onClick={() => setExpanded(true)}
+              >
+                แสดงคำตอบเพิ่มเติมอีก {hiddenTextCount.toLocaleString('th-TH')} รายการ
+              </button>
+            )}
+            {expanded && filteredTexts.length > 8 && (
+              <button
+                type="button"
+                className="pa-more-btn"
+                onClick={() => setExpanded(false)}
+              >
+                ย่อรายการคำตอบ
+              </button>
+            )}
+          </div>
+        )
+      )}
+    </article>
+  );
+}
+
+export function ProjectAnalyticsClient({
+  project,
+  questions,
+  responses,
+  quotaTarget,
+  quotaFilled,
+}: {
+  project: ProjectHeaderSummary;
+  questions: AnalyticsQuestionInput[];
+  responses: ProjectAnalyticsResponseItem[];
+  quotaTarget: number;
+  quotaFilled: number;
+}) {
+  const [scope, setScope] = useState<ScopeFilter>('all');
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
+  const [search, setSearch] = useState('');
+
+  const approvedResponses = useMemo(
+    () =>
+      responses.filter((r) => r.status === 'APPROVED' || r.status === 'PAID'),
+    [responses],
+  );
+
+  const scopedResponses = scope === 'approved' ? approvedResponses : responses;
+
+  const stats = useMemo(() => {
+    const durations = scopedResponses
+      .map((r) => r.durationSeconds)
+      .filter((d): d is number => typeof d === 'number' && d > 0)
+      .sort((a, b) => a - b);
+
+    const avgDuration =
+      durations.length > 0
+        ? Math.round(durations.reduce((s, v) => s + v, 0) / durations.length)
+        : 0;
+    const medianDuration = computeMedian(durations);
+
+    const scores = scopedResponses
+      .map((r) => r.qualityScore)
+      .filter((s): s is number => typeof s === 'number' && Number.isFinite(s));
+    const avgQuality =
+      scores.length > 0
+        ? Math.round(scores.reduce((s, v) => s + v, 0) / scores.length)
+        : null;
+
+    const flagCounts = new Map<string, number>();
+    let flaggedResponses = 0;
+    for (const r of scopedResponses) {
+      if (r.flags.length > 0) flaggedResponses += 1;
+      for (const code of r.flags) {
+        flagCounts.set(code, (flagCounts.get(code) ?? 0) + 1);
+      }
+    }
+
+    return {
+      avgDuration,
+      medianDuration,
+      avgQuality,
+      flaggedResponses,
+      flagEntries: Array.from(flagCounts.entries()).sort((a, b) => b[1] - a[1]),
+    };
+  }, [scopedResponses]);
+
+  const analytics = useMemo(
+    () => aggregateQuestionAnalytics(questions, scopedResponses),
+    [questions, scopedResponses],
+  );
+
+  const filteredQuestions = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return analytics
+      .map((item, globalIndex) => ({ item, globalIndex }))
+      .filter(({ item }) => {
+        if (!matchesTypeFilter(item.questionType, typeFilter)) return false;
+        if (!q) return true;
+        return (
+          item.text.toLowerCase().includes(q) ||
+          item.sectionTitle.toLowerCase().includes(q)
+        );
+      });
+  }, [analytics, typeFilter, search]);
+
+  const groupedBySection = useMemo(() => {
+    const groups: Array<{
+      sectionTitle: string;
+      items: Array<{ item: QuestionAnalyticsResult; globalIndex: number }>;
+    }> = [];
+    for (const entry of filteredQuestions) {
+      const last = groups[groups.length - 1];
+      if (last && last.sectionTitle === entry.item.sectionTitle) {
+        last.items.push(entry);
+      } else {
+        groups.push({ sectionTitle: entry.item.sectionTitle, items: [entry] });
+      }
+    }
+    return groups;
+  }, [filteredQuestions]);
+
+  const distinctSectionCount = useMemo(
+    () => new Set(questions.map((q) => q.sectionTitle)).size,
+    [questions],
+  );
+
+  const quotaPercent =
+    quotaTarget > 0
+      ? Math.min(100, Math.round((quotaFilled / quotaTarget) * 100))
+      : 0;
+
+  return (
+    <div className="cp-view">
+      <ProjectSectionHeader project={project} active="analytics" />
+
+      {/* Top KPI Summary Strip */}
+      <div className="cp-kpis">
+        <div className="cp-kpi cp-kpi-accent">
+          <div>
+            <small className="pa-kpi-label">
+              คำตอบที่นำมาวิเคราะห์
+              <InfoTip
+                label="ขอบเขตคำตอบที่นับในกราฟ"
+                title="ขอบเขตคำตอบที่นับในกราฟ"
+                text="นับเฉพาะคำตอบที่ส่งเข้าสู่ระบบแล้ว โดยคัดรายการที่ผู้ตอบถอนความยินยอมและคำตอบที่ไม่ผ่านเกณฑ์สิ้นสุดออกอัตโนมัติ คุณสามารถสลับดูเฉพาะคำตอบที่อนุมัติแล้วได้จากตัวกรองด้านล่าง"
+                align="start"
+              />
+            </small>
+            <strong>{scopedResponses.length.toLocaleString('th-TH')}</strong>
+            <span className="cp-kpi-sub">
+              อนุมัติแล้ว {approvedResponses.length.toLocaleString('th-TH')} จาก{' '}
+              {responses.length.toLocaleString('th-TH')} รายการ
+            </span>
+          </div>
+          <span className="cp-kpi-icon" aria-hidden="true">
+            <Icon name="responses" size={21} />
+          </span>
+        </div>
+
+        <div className="cp-kpi">
+          <div>
+            <small>ความคืบหน้าโควตา</small>
+            <strong>{quotaTarget > 0 ? `${quotaPercent}%` : '–'}</strong>
+            <span className="cp-kpi-sub">
+              {quotaTarget > 0
+                ? `${quotaFilled.toLocaleString('th-TH')} / ${quotaTarget.toLocaleString('th-TH')} คน`
+                : 'ยังไม่ได้ตั้งเป้าหมายโควตา'}
+            </span>
+          </div>
+          <span className="cp-kpi-icon cp-kpi-icon-mint" aria-hidden="true">
+            <Icon name="analytics" size={21} />
+          </span>
+        </div>
+
+        <div className="cp-kpi">
+          <div>
+            <small>เวลาตอบเฉลี่ย</small>
+            <strong>{formatDurationThai(stats.avgDuration)}</strong>
+            <span className="cp-kpi-sub">
+              {stats.medianDuration > 0
+                ? `ค่ามัธยฐาน ${formatDurationThai(stats.medianDuration)}`
+                : 'ยังไม่มีข้อมูลเวลาตอบ'}
+            </span>
+          </div>
+          <span className="cp-kpi-icon" aria-hidden="true">
+            <Icon name="clock" size={21} />
+          </span>
+        </div>
+
+        <div className="cp-kpi">
+          <div>
+            <small className="pa-kpi-label">
+              คะแนนคุณภาพเฉลี่ย
+              <InfoTip
+                label="เกณฑ์ตรวจคุณภาพอัตโนมัติ"
+                title="ระบบตรวจคุณภาพอัตโนมัติ"
+                text="ระบบคำนวณคะแนนคุณภาพเต็ม 100 จาก 3 สัญญาณ ได้แก่ ข้อตรวจความตั้งใจไม่ตรงเกณฑ์ การตอบเร็วเกินจริง และรูปแบบการเลือกซ้ำเดิมทุกข้อ รายการที่พบสัญญาณจะถูกส่งตรวจเพิ่มเติมโดยคงสิทธิ์อุทธรณ์ของผู้ตอบไว้ครบถ้วน"
+                align="end"
+              />
+            </small>
+            <strong>
+              {stats.avgQuality !== null ? `${stats.avgQuality} / 100` : '–'}
+            </strong>
+            <span className="cp-kpi-sub">
+              {stats.flaggedResponses > 0
+                ? `พบสัญญาณแจ้งเตือน ${stats.flaggedResponses.toLocaleString('th-TH')} รายการ`
+                : 'ไม่พบสัญญาณผิดปกติ'}
+            </span>
+          </div>
+          <span className="cp-kpi-icon" aria-hidden="true">
+            <Icon name="privacy" size={21} />
+          </span>
+        </div>
+      </div>
+
+      {/* Empty states */}
+      {questions.length === 0 ? (
+        <section className="cp-card cp-empty">
+          <DeeDee pose="sit" placement="empty" />
+          <h3>ยังไม่มีคำถามในแบบสอบถามนี้</h3>
+          <p>เริ่มออกแบบคำถามและเผยแพร่โครงการ เพื่อให้ระบบสรุปสถิติและกราฟวิเคราะห์รายข้อให้อัตโนมัติ</p>
+          <Link href={`/my-surveys/${project.id}/edit`} className="cp-btn-primary">
+            <Icon name="create" size={16} /> ออกแบบคำถาม
+          </Link>
+        </section>
+      ) : responses.length === 0 ? (
+        <section className="cp-card cp-empty">
+          <DeeDee pose="sit" placement="empty" />
+          <h3>ยังไม่มีคำตอบสำหรับวิเคราะห์</h3>
+          <p>
+            เมื่อเริ่มมีผู้ตอบส่งแบบสอบถาม ระบบจะสร้างกราฟแจกแจงตัวเลือก ค่าเฉลี่ยคะแนน
+            สถิติตัวเลข และรายการคำตอบข้อความแบบนามแฝงให้โดยอัตโนมัติ
+          </p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <Link href={`/my-surveys/${project.id}/settings`} className="cp-btn-primary">
+              ตั้งค่าและเผยแพร่
+            </Link>
+            <Link href={`/my-surveys/${project.id}/edit`} className="cp-btn-secondary">
+              ตรวจทานคำถาม
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* Compact Quality Signals Summary */}
+          {stats.flagEntries.length > 0 && (
+            <div className="pa-quality-strip" role="status">
+              <div className="pa-quality-strip-left">
+                <span className="pa-quality-strip-title">
+                  สัญญาณคุณภาพที่ตรวจพบในชุดข้อมูลนี้:
+                </span>
+                {stats.flagEntries.map(([code, count]) => (
+                  <span key={code} className="pa-quality-chip">
+                    {qualityFlagLabel(code)} · {count}
+                  </span>
+                ))}
+              </div>
+              <Link
+                href={`/my-surveys/${project.id}/responses`}
+                className="cp-btn-secondary"
+              >
+                ตรวจสอบรายรายการ
+              </Link>
+            </div>
+          )}
+
+          {/* Scope + Type + Search Toolbar */}
+          <div className="pa-toolbar">
+            <div
+              className="pa-scope-group"
+              role="group"
+              aria-label="เลือกชุดคำตอบที่นำมาวิเคราะห์"
+            >
+              <button
+                type="button"
+                className="pa-scope-btn"
+                aria-pressed={scope === 'all'}
+                onClick={() => setScope('all')}
+              >
+                คำตอบที่ส่งทั้งหมด ({responses.length.toLocaleString('th-TH')})
+              </button>
+              <button
+                type="button"
+                className="pa-scope-btn"
+                aria-pressed={scope === 'approved'}
+                onClick={() => setScope('approved')}
+              >
+                เฉพาะที่อนุมัติแล้ว ({approvedResponses.length.toLocaleString('th-TH')})
+              </button>
+            </div>
+
+            <div className="pa-filter-controls">
+              <select
+                className="pa-select"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
+                aria-label="กรองตามประเภทคำถาม"
+              >
+                <option value="all">ทุกประเภทคำถาม ({questions.length})</option>
+                <option value="choice">ตัวเลือก / ใช่-ไม่ใช่</option>
+                <option value="rating">ให้คะแนน (1–5)</option>
+                <option value="number">ตัวเลข</option>
+                <option value="text">ข้อความและวันที่</option>
+              </select>
+
+              <input
+                type="search"
+                className="pa-search-input"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="ค้นหาคำถาม..."
+                aria-label="ค้นหาคำถาม"
+              />
+            </div>
+          </div>
+
+          {/* Per-Question Analytics Cards */}
+          {filteredQuestions.length === 0 ? (
+            <section className="cp-card cp-empty">
+              <h3>ไม่พบคำถามตามเงื่อนไขที่เลือก</h3>
+              <p>ลองล้างคำค้นหาหรือเปลี่ยนตัวกรองประเภทคำถามเพื่อดูทั้งหมด</p>
+              <button
+                type="button"
+                className="cp-btn-secondary"
+                onClick={() => {
+                  setTypeFilter('all');
+                  setSearch('');
+                }}
+              >
+                แสดงคำถามทั้งหมด
+              </button>
+            </section>
+          ) : (
+            groupedBySection.map((group) => (
+              <section key={group.sectionTitle} className="pa-section-block">
+                {distinctSectionCount > 1 && (
+                  <div className="pa-section-heading">
+                    <h2>{group.sectionTitle}</h2>
+                    <span>{group.items.length} ข้อ</span>
+                  </div>
+                )}
+                <div className="pa-q-list">
+                  {group.items.map(({ item, globalIndex }) => (
+                    <QuestionAnalyticsCard
+                      key={item.questionId}
+                      item={item}
+                      index={globalIndex}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))
+          )}
+        </>
+      )}
+    </div>
+  );
+}

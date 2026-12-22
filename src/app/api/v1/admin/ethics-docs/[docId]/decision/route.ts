@@ -6,6 +6,7 @@ import {
 } from "@/lib/supabase/v1";
 import { adminEthicsDocDecisionSchema } from "@/modules/admin/schemas";
 import { recordAuditLog } from "@/modules/audit/service";
+import { createNotification } from "@/modules/notifications/service";
 
 export async function POST(
   request: Request,
@@ -61,7 +62,7 @@ export async function POST(
 
   const { data: project } = await adminClient
     .from("research_projects")
-    .select("id, owner_id, status")
+    .select("id, owner_id, title, status")
     .eq("id", doc.project_id)
     .maybeSingle();
 
@@ -201,6 +202,24 @@ export async function POST(
       reviewDecision,
       expiryDate: effectiveExpiry,
     },
+  });
+
+  const projectTitle = typeof project.title === "string" ? project.title : "โครงการของคุณ";
+  await createNotification(adminClient, {
+    userId: String(project.owner_id),
+    category: "project",
+    title:
+      parsed.data.decision === "VERIFIED"
+        ? "เอกสารจริยธรรมผ่านการตรวจสอบแล้ว"
+        : parsed.data.decision === "NEEDS_REVISION"
+          ? "ขอเอกสารจริยธรรมเพิ่มเติม"
+          : "เอกสารจริยธรรมไม่ผ่านการรับรอง",
+    body:
+      parsed.data.decision === "VERIFIED"
+        ? `เอกสารของโครงการ "${projectTitle}" ผ่านการตรวจสอบเรียบร้อยแล้ว`
+        : `โครงการ "${projectTitle}": ${parsed.data.reason}`,
+    href: `/my-surveys/${project.id}/settings#ethics`,
+    metadata: { docId, projectId: project.id, decision: parsed.data.decision },
   });
 
   return apiSuccess({

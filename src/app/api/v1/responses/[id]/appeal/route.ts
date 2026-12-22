@@ -5,6 +5,7 @@ import {
   createSupabaseServerClient,
 } from "@/lib/supabase/v1";
 import { recordAuditLog } from "@/modules/audit/service";
+import { createNotification } from "@/modules/notifications/service";
 import {
   canTransitionResponseStatus,
   type ResponseStatus,
@@ -137,6 +138,15 @@ export async function POST(
       responseStatus: "APPEAL_OPEN",
       appealStatus: appeal.status,
     },
+  });
+
+  await createNotification(adminClient, {
+    userId: user.id,
+    category: "appeal",
+    title: "ส่งคำร้องอุทธรณ์เรียบร้อยแล้ว",
+    body: "ทีมงานกลางได้รับคำร้องอุทธรณ์ของคุณแล้ว และจะแจ้งผลการพิจารณาให้ทราบทางนี้ทันทีเมื่อเสร็จสิ้น",
+    href: "/history",
+    metadata: { responseId, appealId: appeal.id },
   });
 
   return apiSuccess(

@@ -51,23 +51,44 @@ export default async function CollectorAnalyticsPage() {
   const flagsBySurvey = new Map<string, number>();
 
   if (adminClient && surveyIds.length > 0) {
-    const [{ data: responses }, { data: quotas }, { data: flags }] =
+    const [{ data: responses }, { data: versions }, { data: flags }] =
       await Promise.all([
         adminClient
           .from('survey_responses')
           .select('survey_id, status, duration_seconds')
           .in('survey_id', surveyIds)
           .not('submitted_at', 'is', null)
-          .neq('status', 'WITHDRAWN'),
+          .not('status', 'in', '(WITHDRAWN,REJECTED_FINAL)'),
         adminClient
-          .from('quotas')
-          .select('survey_id, target_count, completed_count')
-          .in('survey_id', surveyIds),
+          .from('survey_versions')
+          .select('id, survey_id, version_number')
+          .in('survey_id', surveyIds)
+          .order('version_number', { ascending: false }),
         adminClient
           .from('quality_flags')
           .select('id, survey_responses!inner(survey_id)')
           .in('survey_responses.survey_id', surveyIds),
       ]);
+
+    const latestVersionBySurvey = new Map<string, string>();
+    const surveyByVersion = new Map<string, string>();
+    for (const v of versions ?? []) {
+      const sid = String(v.survey_id);
+      if (!latestVersionBySurvey.has(sid)) {
+        const vid = String(v.id);
+        latestVersionBySurvey.set(sid, vid);
+        surveyByVersion.set(vid, sid);
+      }
+    }
+
+    const latestVersionIds = Array.from(latestVersionBySurvey.values());
+    const { data: quotas } =
+      latestVersionIds.length > 0
+        ? await adminClient
+            .from('quotas')
+            .select('survey_version_id, target_count, completed_count')
+            .in('survey_version_id', latestVersionIds)
+        : { data: [] };
 
     for (const r of responses ?? []) {
       const sid = String(r.survey_id);
@@ -81,7 +102,8 @@ export default async function CollectorAnalyticsPage() {
     }
 
     for (const q of quotas ?? []) {
-      const sid = String(q.survey_id);
+      const sid = surveyByVersion.get(String(q.survey_version_id));
+      if (!sid) continue;
       const list = quotasBySurvey.get(sid) ?? [];
       list.push({
         target_count: Number(q.target_count ?? 0),

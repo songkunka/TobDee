@@ -3,6 +3,7 @@
 import { DeeDee } from '@/components/brand/DeeDee';
 import Link from 'next/link';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import { InfoTip } from '@/components/ui/InfoTip';
 import {
   formatDurationThai,
   projectStatusMeta,
@@ -94,7 +95,15 @@ export function CollectorAnalyticsClient({
 
         <div className="cp-kpi">
           <div>
-            <small>รายการแจ้งเตือนคุณภาพ</small>
+            <small style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              รายการแจ้งเตือนคุณภาพ
+              <InfoTip
+                label="เกณฑ์ตรวจคุณภาพอัตโนมัติ"
+                title="การตรวจคุณภาพอัตโนมัติ"
+                text="รวมคำตอบที่ระบบตรวจพบสัญญาณผิดปกติ เช่น ตอบเร็วเกินจริง เลือกคำตอบซ้ำรูปแบบเดิมทุกข้อ หรือไม่ผ่านข้อตรวจความตั้งใจ เพื่อส่งเข้าพิจารณาคุณภาพอย่างเป็นธรรม"
+                align="end"
+              />
+            </small>
             <strong>{totalFlagged.toLocaleString('th-TH')}</strong>
             <span className="cp-kpi-sub">ตรวจคัดกรองอัตโนมัติ</span>
           </div>
@@ -191,8 +200,14 @@ export function CollectorAnalyticsClient({
                       <td style={{ textAlign: 'right' }}>
                         <div className="cp-table-actions">
                           <Link
-                            href={`/my-surveys/${p.id}/responses`}
+                            href={`/my-surveys/${p.id}/analytics`}
                             className="cp-btn-ghost"
+                          >
+                            วิเคราะห์รายข้อ
+                          </Link>
+                          <Link
+                            href={`/my-surveys/${p.id}/responses`}
+                            className="cp-btn-secondary"
                           >
                             ดูคำตอบ
                           </Link>

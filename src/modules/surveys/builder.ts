@@ -81,6 +81,14 @@ export function problem(draft: Draft): string | null {
             new Set(q.options.map(o => o.value)).size !== q.options.length)
           return at + ' มีตัวเลือกซ้ำกัน';
       }
+      if (q.is_screening && (isChoice(q.question_type) || q.question_type === 'yes_no')) {
+        const expected = Array.isArray(q.config_json?.expected_option_values)
+          ? q.config_json.expected_option_values
+          : [];
+        if (expected.length === 0) {
+          return at + ' กรุณากำหนดคำตอบที่ถูกต้องสำหรับข้อตรวจความตั้งใจ';
+        }
+      }
     }
   }
   return surveyDraftUpdateSchema.safeParse(draft).success ? null : 'กรุณาตรวจความยาวข้อความและจำนวนข้อ';

@@ -1,0 +1,129 @@
+.td-infotip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.td-infotip-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  min-height: 19px !important;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--td-field);
+  background: transparent;
+  color: var(--td-muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+
+.td-infotip-btn:hover,
+.td-infotip-btn:focus-visible,
+.td-infotip[data-open='true'] .td-infotip-btn {
+  border-color: var(--td-emerald);
+  background: var(--td-tint);
+  color: var(--td-emerald);
+}
+
+/* Fixed Portal Popover — escapes overflow:hidden & flips/clamps cleanly inside viewport */
+.td-infotip-portal {
+  position: fixed;
+  z-index: 9999;
+  width: min(296px, calc(100vw - 24px));
+  padding: 0;
+  border-radius: 13px;
+  background: var(--td-navy);
+  color: #edf3fa;
+  border: 1px solid var(--td-navy-line);
+  box-shadow: 0 14px 34px rgba(10, 17, 30, 0.28);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.58;
+  text-align: left;
+  white-space: normal;
+  word-break: break-word;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: auto;
+  transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.td-infotip-scroll {
+  padding: 12px 14px;
+  border-radius: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.td-infotip-portal[data-placement='top'] {
+  transform: translateY(4px);
+}
+
+.td-infotip-portal[data-placement='bottom'] {
+  transform: translateY(-4px);
+}
+
+.td-infotip-portal[data-ready='true'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Caret arrow dynamically tracks the trigger icon after horizontal clamping */
+.td-infotip-portal::before {
+  content: '';
+  position: absolute;
+  left: var(--td-tip-arrow-x, 50%);
+  width: 9px;
+  height: 9px;
+  background: inherit;
+  border-color: var(--td-navy-line);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.td-infotip-portal[data-placement='top']::before {
+  bottom: -5px;
+  transform: translateX(-50%) rotate(45deg);
+  border-width: 0 1px 1px 0;
+}
+
+.td-infotip-portal[data-placement='bottom']::before {
+  top: -5px;
+  transform: translateX(-50%) rotate(45deg);
+  border-width: 1px 0 0 1px;
+}
+
+.td-infotip-title {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.td-infotip-body {
+  display: block;
+}
+
+[data-theme='dark'] .td-infotip-portal {
+  background: #1a2840;
+  border-color: #32496e;
+  box-shadow: 0 16px 38px rgba(2, 6, 16, 0.62);
+}
+
+[data-theme='dark'] .td-infotip-portal::before {
+  border-color: #32496e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .td-infotip-portal {
+    transition: none;
+  }
+}

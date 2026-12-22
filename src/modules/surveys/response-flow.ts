@@ -4,11 +4,13 @@ export interface Question {
   description: string;
   question_type: 'short_text' | 'long_text' | 'date' | 'number' | 'rating' | 'single_choice' | 'multiple_choice' | 'yes_no';
   is_required: boolean;
+  randomize_options?: boolean;
 
   question_options: { id: string; label: string }[];
 }
 
 export interface Snapshot {
+  responseId?: string;
   version: string;
   consent: string;
   consentVersion: string;

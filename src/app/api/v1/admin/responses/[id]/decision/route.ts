@@ -7,6 +7,7 @@ import {
   createSupabaseServerClient,
 } from "@/lib/supabase/v1";
 import { recordAuditLog } from "@/modules/audit/service";
+import { createNotification } from "@/modules/notifications/service";
 import { DEFAULT_SYSTEM_CONFIGS } from "@/modules/config/pricing";
 import {
   buildReserveReleaseEntries,
@@ -268,6 +269,34 @@ export async function POST(
       reserveReleaseEligible: targetStatus === "REJECTED_FINAL",
     },
   });
+
+  if (respondentUserId) {
+    await createNotification(adminClient, {
+      userId: respondentUserId,
+      category:
+        targetStatus === "APPROVED"
+          ? "reward"
+          : response.status === "APPEAL_OPEN"
+            ? "appeal"
+            : "quality",
+      title:
+        targetStatus === "APPROVED"
+          ? response.status === "APPEAL_OPEN"
+            ? "อุทธรณ์ผ่าน — อนุมัติรางวัลแล้ว"
+            : "คำตอบผ่านการตรวจสอบแล้ว"
+          : targetStatus === "REJECTED_APPEALABLE"
+            ? "คำตอบไม่ผ่านเกณฑ์ (เปิดสิทธิ์อุทธรณ์)"
+            : "ผลการพิจารณาอุทธรณ์สิ้นสุดแล้ว",
+      body:
+        targetStatus === "APPROVED"
+          ? "คำตอบของคุณผ่านการพิจารณาเรียบร้อยแล้ว ยอดรางวัลถูกโอนเข้ากระเป๋าเงินของคุณแล้ว"
+          : targetStatus === "REJECTED_APPEALABLE"
+            ? "คำตอบของคุณไม่ผ่านเกณฑ์คุณภาพ คุณสามารถตรวจสอบรายละเอียดและยื่นอุทธรณ์ได้ภายในระยะเวลาที่กำหนด"
+            : `ผลการพิจารณาอุทธรณ์: ${parsed.data.reason_note}`,
+      href: targetStatus === "APPROVED" ? "/wallet" : "/history",
+      metadata: { responseId, status: targetStatus },
+    });
+  }
 
   return apiSuccess({
     responseId,

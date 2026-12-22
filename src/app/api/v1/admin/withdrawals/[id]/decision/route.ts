@@ -7,6 +7,7 @@ import {
 } from "@/lib/supabase/v1";
 import { adminWithdrawalDecisionSchema } from "@/modules/admin/schemas";
 import { recordAuditLog } from "@/modules/audit/service";
+import { createNotification } from "@/modules/notifications/service";
 import {
   buildWithdrawalCompletedEntries,
   buildWithdrawalFailureReversalEntries,
@@ -184,6 +185,27 @@ export async function POST(
       failureReason: parsed.data.failure_reason ?? null,
     },
   });
+
+  if (targetStatus === "COMPLETED" || targetStatus === "FAILED") {
+    const amountBaht = (amountSatang / 100).toLocaleString("th-TH", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    await createNotification(adminClient, {
+      userId: String(wd.user_id),
+      category: "withdrawal",
+      title:
+        targetStatus === "COMPLETED"
+          ? "โอนเงินรางวัลสำเร็จแล้ว"
+          : "คำขอถอนเงินไม่สำเร็จ — คืนยอดแล้ว",
+      body:
+        targetStatus === "COMPLETED"
+          ? `โอนเงินรางวัลจำนวน ฿${amountBaht} เรียบร้อยแล้ว (เลขอ้างอิง: ${parsed.data.transfer_ref ?? "-"})`
+          : `ไม่สามารถโอนเงิน ฿${amountBaht} ได้ (${parsed.data.failure_reason ?? "โปรดตรวจสอบข้อมูลบัญชี"}) ระบบคืนยอดกลับเข้ากระเป๋าเงินแล้ว`,
+      href: "/wallet",
+      metadata: { withdrawalId, status: targetStatus },
+    });
+  }
 
   return apiSuccess({
     withdrawalId,

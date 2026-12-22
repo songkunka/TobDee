@@ -19,7 +19,7 @@ export function ProjectSectionHeader({
   active,
 }: {
   project: ProjectHeaderSummary;
-  active: 'overview' | 'responses' | 'settings';
+  active: 'overview' | 'responses' | 'analytics' | 'settings';
 }) {
   const st = projectStatusMeta(project.status);
   const base = `/my-surveys/${encodeURIComponent(project.id)}`;
@@ -86,6 +86,14 @@ export function ProjectSectionHeader({
         >
           <Icon name="responses" size={16} />
           <span>คำตอบที่ได้รับ</span>
+        </Link>
+        <Link
+          href={`${base}/analytics`}
+          className="cp-head-tab"
+          aria-current={active === 'analytics' ? 'page' : undefined}
+        >
+          <Icon name="analytics" size={16} />
+          <span>วิเคราะห์รายข้อ</span>
         </Link>
         <Link
           href={`${base}/settings`}

@@ -6,6 +6,7 @@ import { activeProjectIdOf, areaOf, homes, sharedPath, workPath, type Area } fro
 import { usePathname, useSearchParams } from 'next/navigation';
 import { logoutAction } from '@/features/auth/actions';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { NotificationCenter } from '@/components/notifications/NotificationCenter';
 import { ThemeToggleItem } from '@/components/theme/ThemeToggleItem';
 import { Icon, type IconName } from './WorkspaceUI';
 import './workspace.css';
@@ -52,6 +53,7 @@ function projectSubMenu(projectId: string): NavItem[] {
     { key: 'overview', label: 'ภาพรวม', short: 'ภาพรวม', href: base },
     { key: 'create', label: 'ออกแบบคำถาม', short: 'คำถาม', href: `${base}/edit` },
     { key: 'responses', label: 'คำตอบที่ได้รับ', short: 'คำตอบ', href: `${base}/responses` },
+    { key: 'analytics', label: 'วิเคราะห์รายข้อ', short: 'วิเคราะห์', href: `${base}/analytics` },
     { key: 'settings', label: 'ตั้งค่าและเผยแพร่', short: 'ตั้งค่า', href: `${base}/settings` },
   ];
 }
@@ -203,6 +205,7 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
             </Link>
           ) : null}
           <div className="td-account">
+            <NotificationCenter userId={userId} />
             <nav className="td-switch" aria-label="สลับพื้นที่">
               <Link href={answering ? task : otherPage} aria-current={answering ? 'true' : undefined}>ผู้ตอบ</Link>
               <Link href={answering ? otherPage : task} aria-current={!answering ? 'true' : undefined}>ผู้เก็บข้อมูล</Link>

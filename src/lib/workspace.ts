@@ -9,7 +9,7 @@ const collectTopPages = new Set([
   '/my-surveys/billing',
 ]);
 const reservedProjectSlugs = new Set(['create', 'analytics', 'billing']);
-const projectPathPattern = /^\/my-surveys\/([a-zA-Z0-9_-]+)(?:\/(edit|responses|settings))?$/;
+const projectPathPattern = /^\/my-surveys\/([a-zA-Z0-9_-]+)(?:\/(edit|responses|analytics|settings))?$/;
 const sharedPages = new Set(['/profile', '/privacy-settings', '/kyc', '/onboarding']);
 
 export function activeProjectIdOf(path: unknown): string | null {

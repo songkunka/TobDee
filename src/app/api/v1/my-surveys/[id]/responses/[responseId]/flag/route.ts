@@ -5,6 +5,7 @@ import {
   createSupabaseServerClient,
 } from "@/lib/supabase/v1";
 import { recordAuditLog } from "@/modules/audit/service";
+import { createNotification } from "@/modules/notifications/service";
 import { collectorFlagResponseSchema } from "@/modules/quality/schemas";
 
 const FLAGGABLE_STATUSES = ["SUBMITTED", "PENDING_REVIEW", "UNDER_REVIEW"] as const;
@@ -60,7 +61,7 @@ export async function POST(
 
   const { data: response } = await adminClient
     .from("survey_responses")
-    .select("id, survey_id, status")
+    .select("id, survey_id, status, pseudonym_id")
     .eq("id", responseId)
     .eq("survey_id", survey.id)
     .maybeSingle();
@@ -151,6 +152,24 @@ export async function POST(
       reasonCode: parsed.data.reason_code,
     },
   });
+
+  if (typeof response.pseudonym_id === "string") {
+    const { data: rp } = await adminClient
+      .from("respondent_profiles")
+      .select("user_id")
+      .eq("pseudonym_id", response.pseudonym_id)
+      .maybeSingle();
+    if (rp?.user_id) {
+      await createNotification(adminClient, {
+        userId: String(rp.user_id),
+        category: "quality",
+        title: "คำตอบอยู่ระหว่างตรวจคุณภาพเพิ่มเติม",
+        body: "ทีมงานกลางได้รับเรื่องขอตรวจสอบคุณภาพคำตอบของคุณแล้ว และจะแจ้งผลให้ทราบในหน้าประวัติการตอบ",
+        href: "/history",
+        metadata: { responseId, flagId: createdFlag.id },
+      });
+    }
+  }
 
   return apiSuccess(
     {

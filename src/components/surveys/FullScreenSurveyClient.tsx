@@ -14,6 +14,7 @@ import {
   type Attempt,
   type Question,
 } from '@/modules/surveys/response-flow';
+import { deterministicShuffleOptions } from '@/modules/quality/auto-check';
 import { formatBaht, formatDateTimeThai } from './collector-meta';
 import './collector-pages.css';
 import './survey-runner.css';
@@ -100,14 +101,23 @@ function formatRemainingMinutes(expiresIso: string, nowMs: number): {
 
 function RunnerQuestionInput({
   q,
+  shuffleSeed,
   value,
   onChange,
 }: {
   q: Question;
+  shuffleSeed: string;
   value: Answers[string] | undefined;
   onChange: (next: string | string[]) => void;
 }) {
-  const opts = choices(q);
+  const baseOpts = choices(q);
+  const opts = useMemo(
+    () =>
+      q.randomize_options && baseOpts.length > 1
+        ? deterministicShuffleOptions(baseOpts, shuffleSeed)
+        : baseOpts,
+    [baseOpts, q.randomize_options, shuffleSeed],
+  );
   const multi = q.question_type === 'multiple_choice';
   const selectedArray = Array.isArray(value) ? value : [];
   const strValue = typeof value === 'string' ? value : '';
@@ -610,6 +620,7 @@ export function FullScreenSurveyClient({
                 )}
                 <RunnerQuestionInput
                   q={currentQuestion}
+                  shuffleSeed={`${attempt.snapshot.responseId ?? meta.surveyId}:${currentQuestion.id}`}
                   value={answers[currentQuestion.id]}
                   onChange={(val) => {
                     setNotice(null);
@@ -635,6 +646,7 @@ export function FullScreenSurveyClient({
                     {q.description && <p className="sr-q-desc">{q.description}</p>}
                     <RunnerQuestionInput
                       q={q}
+                      shuffleSeed={`${attempt.snapshot.responseId ?? meta.surveyId}:${q.id}`}
                       value={answers[q.id]}
                       onChange={(val) => {
                         setNotice(null);
