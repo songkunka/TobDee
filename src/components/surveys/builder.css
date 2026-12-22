@@ -434,7 +434,7 @@
   min-height: 46px;
   padding: 10px 12px;
   border-radius: 10px 10px 4px 4px;
-  border: 1px solid #eaedf6;
+  border: 1px solid var(--td-line);
   border-bottom: 2px solid var(--td-line);
   background: var(--td-canvas);
   color: var(--td-ink);
@@ -444,7 +444,7 @@
 
 .sb-q-input:focus {
   outline: none;
-  background: #ffffff;
+  background: var(--td-surface);
   border-color: var(--td-tint-line);
   border-bottom-color: var(--accent);
 }
@@ -455,7 +455,7 @@
   padding: 8px 12px;
   border-radius: 10px;
   border: 1px solid var(--td-line);
-  background: #ffffff;
+  background: var(--td-surface);
   color: var(--td-ink);
   font-weight: 500;
 }
@@ -499,7 +499,7 @@
 .gf-preview-chip {
   padding: 5px 14px;
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--td-surface);
   border: 1px solid var(--td-line);
   color: var(--td-muted);
   font-size: 13px;
@@ -517,7 +517,7 @@
   height: 32px;
   border-radius: 50%;
   border: 1px solid var(--td-line);
-  background: #ffffff;
+  background: var(--td-surface);
   display: grid;
   place-items: center;
   font-size: 13px;
@@ -638,7 +638,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  border-top: 1px solid #edf0f7;
+  border-top: 1px solid var(--td-line);
   padding-top: 10px;
 }
 
@@ -651,7 +651,7 @@
   border-radius: 9px;
   border: none;
   background: transparent;
-  color: #525f76;
+  color: var(--td-muted);
   font-size: 13px;
   font-weight: 600;
   transition: background-color 0.14s, color 0.14s;
@@ -682,7 +682,7 @@
   min-height: 38px;
   font-size: 13.5px;
   font-weight: 600;
-  color: #364159;
+  color: var(--td-ink);
   cursor: pointer;
   user-select: none;
 }
@@ -752,8 +752,8 @@
 
 .sb .sb-add-sec {
   border: 1px solid var(--td-line);
-  color: #3a455e;
-  background: #ffffff;
+  color: var(--td-ink);
+  background: var(--td-surface);
   border-radius: 14px;
   padding: 0.8rem 1.1rem;
   font-weight: 600;

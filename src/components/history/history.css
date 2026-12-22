@@ -66,6 +66,15 @@
   .history-detail > * + * { margin-top: 14px; }
   .history-detail h2 { padding-right: 44px; margin-top: 0; }
   .history-close { float: right; width: 44px; height: 44px; background: var(--td-canvas); color: #535e73; border-radius: 50%; font-size: 23px; }
+  .history-appeal-box { border-top: 1px solid var(--td-line); padding-top: 14px; display: grid; gap: 10px; }
+  .history-appeal-item { background: var(--td-canvas); border: 1px solid var(--td-line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; }
+  .history-appeal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .history-appeal-badge { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #eaf3ff; color: #1d56a8; border: 1px solid #c2dbfd; }
+  .history-appeal-badge[data-appeal-status="UPHELD"] { background: #e6f6ee; color: #0f6b47; border-color: #bde5d2; }
+  .history-appeal-badge[data-appeal-status="DENIED"] { background: #fdeeee; color: #a32424; border-color: #f5c6c6; }
+  .history-appeal-text { margin: 0; font-size: 14px; color: var(--td-ink); white-space: pre-wrap; }
+  .history-appeal-meta { font-size: 12px; color: var(--td-muted); }
+  .history-appeal-decision { margin: 2px 0 0; font-size: 13.5px; color: var(--td-ink); border-top: 1px solid var(--td-line); padding-top: 8px; }
   [role="alert"] { color: #912b23; }
 
   @media (max-width: 79rem) {

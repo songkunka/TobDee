@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../components/brand/palette.css";
+@import "../components/brand/dark-theme.css";
 
 :root {
   /* Compatibility aliases for existing workspace controls */

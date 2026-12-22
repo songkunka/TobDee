@@ -27,15 +27,52 @@ export const RESPONSE_STATUS_LABELS: Record<
 > = {
   STARTED: { label: 'กำลังตอบ', tone: 'warning' },
   SUBMITTED: { label: 'ส่งคำตอบแล้ว', tone: 'info' },
-  UNDER_REVIEW: { label: 'รอตรวจคุณภาพ', tone: 'info' },
+  PENDING_REVIEW: { label: 'รอตรวจสอบอัตโนมัติ', tone: 'info' },
+  UNDER_REVIEW: { label: 'รอตรวจคุณภาพ', tone: 'warning' },
   APPROVED: { label: 'อนุมัติแล้ว', tone: 'success' },
   PAID: { label: 'จ่ายรางวัลแล้ว', tone: 'success' },
   REJECTED: { label: 'ไม่ผ่านเกณฑ์', tone: 'danger' },
+  REJECTED_APPEALABLE: { label: 'ไม่ผ่านเกณฑ์ (เปิดอุทธรณ์)', tone: 'warning' },
+  APPEAL_OPEN: { label: 'อยู่ระหว่างพิจารณาอุทธรณ์', tone: 'info' },
+  REJECTED_FINAL: { label: 'ไม่ผ่านเกณฑ์ (สิ้นสุด)', tone: 'danger' },
   FLAGGED: { label: 'ต้องตรวจสอบเพิ่มเติม', tone: 'warning' },
   WITHDRAWN: { label: 'ถอนความยินยอม', tone: 'neutral' },
 };
 
+export const QUALITY_FLAG_OPTIONS = [
+  {
+    value: 'straight_lining',
+    label: 'เลือกคำตอบซ้ำรูปแบบเดิมทุกข้อ',
+  },
+  {
+    value: 'contradictory_answers',
+    label: 'คำตอบขัดแย้งกันเองอย่างชัดเจน',
+  },
+  {
+    value: 'speeding_extreme',
+    label: 'ใช้เวลาตอบเร็วผิดปกติ',
+  },
+  {
+    value: 'off_topic_spam',
+    label: 'ข้อความคำตอบไม่ตรงประเด็นหรือไม่สื่อความหมาย',
+  },
+  {
+    value: 'failed_screening',
+    label: 'ไม่ผ่านเกณฑ์คัดกรองหรือคำถามตรวจความตั้งใจ',
+  },
+  {
+    value: 'duplicate_pattern',
+    label: 'รูปแบบคำตอบซ้ำกับรายการอื่นผิดปกติ',
+  },
+] as const;
+
 export const QUALITY_FLAG_LABELS: Record<string, string> = {
+  straight_lining: 'เลือกคำตอบซ้ำรูปแบบเดิมทุกข้อ',
+  contradictory_answers: 'คำตอบขัดแย้งกันเองอย่างชัดเจน',
+  speeding_extreme: 'ใช้เวลาตอบเร็วผิดปกติ',
+  off_topic_spam: 'ข้อความคำตอบไม่ตรงประเด็นหรือไม่สื่อความหมาย',
+  failed_screening: 'ไม่ผ่านเกณฑ์คัดกรองหรือคำถามตรวจความตั้งใจ',
+  duplicate_pattern: 'รูปแบบคำตอบซ้ำกับรายการอื่นผิดปกติ',
   SPEEDER: 'ใช้เวลาตอบเร็วผิดปกติ',
   STRAIGHTLINING: 'เลือกคำตอบซ้ำรูปแบบเดียวกันทุกข้อ',
   GIBBERISH_TEXT: 'ข้อความไม่สื่อความหมาย',

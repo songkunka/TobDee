@@ -29,7 +29,7 @@
   article:target { background: var(--td-tint); }
   .survey-line { display: grid; grid-template-columns: minmax(0, 1fr) 15% 15% 125px; align-items: center; gap: 12px; }
   .survey-head { height: 56px; font-size: 14px; color: var(--tb-text-secondary); }
-  .survey-pick { width: 100%; min-height: 99px; text-align: left; padding-block: 14px; transition: background-color .16s; }
+  .survey-pick { width: 100%; min-height: 99px; text-align: left; padding-block: 14px; text-decoration: none; color: inherit; transition: background-color .16s; }
   .survey-info { display: flex; align-items: center; gap: 16px; }
   .survey-info b { display: block; font-size: 17px; font-weight: 600; }
   .survey-info small { display: block; margin-top: 3px; color: var(--tb-text-secondary); font-size: 13px; }

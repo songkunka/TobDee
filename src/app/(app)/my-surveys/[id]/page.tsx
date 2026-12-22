@@ -59,14 +59,24 @@ export default async function ManageSurveyProjectPage({
     : { data: null };
 
   let questionCount = 0;
+  let latestVersionId: string | null = null;
+  let targetCriteria: Record<string, unknown> | null = null;
   if (survey) {
     const { data: latestVersion } = await supabase
       .from('survey_versions')
-      .select('survey_sections(questions(id))')
+      .select('id, survey_sections(questions(id)), target_criteria(criteria_json)')
       .eq('survey_id', survey.id)
       .order('version_number', { ascending: false })
       .limit(1)
       .maybeSingle();
+
+    latestVersionId = latestVersion ? String(latestVersion.id) : null;
+    const rawTc = Array.isArray(latestVersion?.target_criteria)
+      ? latestVersion?.target_criteria[0]
+      : latestVersion?.target_criteria;
+    if (rawTc && typeof rawTc.criteria_json === 'object' && rawTc.criteria_json !== null) {
+      targetCriteria = rawTc.criteria_json as Record<string, unknown>;
+    }
 
     const sections =
       (latestVersion?.survey_sections as Array<{
@@ -88,6 +98,7 @@ export default async function ManageSurveyProjectPage({
     quotaFilled: 0,
     availableSatang: Number(wallet?.available_satang ?? 0),
     reservedSatang: Number(wallet?.reserved_satang ?? 0),
+    targetCriteria,
   };
 
   if (survey && adminClient) {
@@ -98,15 +109,17 @@ export default async function ManageSurveyProjectPage({
           .select('id, status, duration_seconds')
           .eq('survey_id', survey.id)
           .not('submitted_at', 'is', null)
-          .neq('status', 'WITHDRAWN'),
+          .not('status', 'in', '(WITHDRAWN,REJECTED_FINAL)'),
         adminClient
           .from('quality_flags')
           .select('reason_code, survey_responses!inner(survey_id)')
           .eq('survey_responses.survey_id', survey.id),
-        adminClient
-          .from('quotas')
-          .select('target_count, completed_count')
-          .eq('survey_id', survey.id),
+        latestVersionId
+          ? adminClient
+              .from('quotas')
+              .select('target_count, completed_count')
+              .eq('survey_version_id', latestVersionId)
+          : Promise.resolve({ data: [] }),
       ]);
 
     const statusCounts: Record<string, number> = {};
@@ -145,6 +158,7 @@ export default async function ManageSurveyProjectPage({
       ),
       availableSatang: Number(wallet?.available_satang ?? 0),
       reservedSatang: Number(wallet?.reserved_satang ?? 0),
+      targetCriteria,
     };
   }
 

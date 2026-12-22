@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getAuthenticatedContext } from '@/features/auth/service';
+import { deriveProjectScopedPseudonym } from '@/lib/security/pseudonym';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
 import {
@@ -95,14 +96,17 @@ export default async function ProjectResponsesPage({
         )
         .eq('survey_id', survey.id)
         .not('submitted_at', 'is', null)
-        .neq('status', 'WITHDRAWN')
+        .not('status', 'in', '(WITHDRAWN,REJECTED_FINAL)')
         .order('submitted_at', { ascending: false })
         .limit(500);
 
       for (const row of rows ?? []) {
         responses.push({
           id: String(row.id),
-          pseudonymId: String(row.pseudonym_id),
+          pseudonymId: deriveProjectScopedPseudonym(
+            projectId,
+            typeof row.pseudonym_id === 'string' ? row.pseudonym_id : null,
+          ),
           status: String(row.status),
           durationSeconds:
             typeof row.duration_seconds === 'number' ? row.duration_seconds : null,

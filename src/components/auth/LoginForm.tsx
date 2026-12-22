@@ -328,9 +328,18 @@ export function LoginForm({
             />
           </label>
 
-          <label className="block text-sm font-medium text-[var(--td-ink)]">
-            <span className="mb-1.5 block">รหัสผ่าน</span>
+          <div className="block text-sm font-medium text-[var(--td-ink)]">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label htmlFor="login-password">รหัสผ่าน</label>
+              <Link
+                href="/forgot-password"
+                className="text-xs font-semibold text-[var(--td-emerald-hover)] underline underline-offset-4 hover:text-[var(--td-emerald)]"
+              >
+                ลืมรหัสผ่าน?
+              </Link>
+            </div>
             <input
+              id="login-password"
               type="password"
               name="password"
               required
@@ -340,7 +349,7 @@ export function LoginForm({
               placeholder="กรอกรหัสผ่าน"
               className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
-          </label>
+          </div>
 
           <div className="space-y-2.5 pt-1">
             <button

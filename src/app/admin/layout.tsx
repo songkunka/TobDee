@@ -5,7 +5,7 @@ import { getAuthenticatedContext, hasAnyBackOfficeRole } from '@/features/auth/s
 
 export const dynamic = 'force-dynamic';
 
-const ADMIN_NAV = [{ href: '/admin', label: 'ภาพรวม Back Office' }];
+const ADMIN_NAV = [{ href: '/admin', label: 'ศูนย์ปฏิบัติการและคิวงาน' }];
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const ctx = await getAuthenticatedContext();
@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   return (
     <WorkspaceShell
-      workspaceLabel="ผู้ดูแลระบบและตรวจสอบ"
+      workspaceLabel="ศูนย์ปฏิบัติการตอบดี"
       displayName={ctx.displayName}
       navItems={ADMIN_NAV}
     >

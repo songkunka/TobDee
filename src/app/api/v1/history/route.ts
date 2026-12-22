@@ -33,7 +33,7 @@ export async function GET() {
   const { data: responses, error } = await adminClient
     .from("survey_responses")
     .select(
-      "id, survey_id, status, started_at, submitted_at, rejected_notified_at, appeal_deadline_at, survey_versions(reward_satang_snapshot), surveys(id, research_projects(id, title, category)), quality_flags(reason_code, metadata_json, created_at), appeals(id, status, statement, created_at)",
+      "id, survey_id, status, started_at, submitted_at, rejected_notified_at, appeal_deadline_at, survey_versions(reward_satang_snapshot), surveys(id, research_projects(id, title, category)), quality_flags(reason_code, metadata_json, created_at), appeals(id, status, statement, decision_note, decided_at, created_at)",
     )
     .eq("pseudonym_id", profile.pseudonym_id)
     .order("started_at", { ascending: false })

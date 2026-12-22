@@ -15,7 +15,8 @@ export interface RouteDecisionInput {
 
 const RETURN_PAGES = new Set([
   '/dashboard', '/surveys', '/wallet', '/history', '/kyc', '/privacy-settings',
-  '/admin', '/profile', '/my-surveys', '/profile/researcher', '/profile/respondent',
+  '/admin', '/profile', '/my-surveys', '/reset-password',
+  '/profile/researcher', '/profile/respondent',
   '/respondent', '/respondent/home', '/respondent/kyc', '/respondent/privacy',
   '/respondent/profile', '/respondent/surveys', '/respondent/wallet',
   '/researcher', '/researcher/billing', '/researcher/home', '/researcher/profile',
@@ -26,6 +27,9 @@ const RETURN_PAGES = new Set([
 export function onboardingTarget(value: unknown) {
   return value === '/surveys' || value === '/my-surveys/create' ? value : null;
 }
+
+const SURVEY_DETAIL_PATH =
+  /^\/surveys\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function sanitizeNextPath(value: unknown): string {
   if (typeof value !== 'string') return '/dashboard';
@@ -39,6 +43,9 @@ export function sanitizeNextPath(value: unknown): string {
     if (params.get('welcome') === '1') parts.push('welcome=1');
     if (target) parts.push('next=' + target);
     return parts.length ? `${path}?${parts.join('&')}` : path;
+  }
+  if (SURVEY_DETAIL_PATH.test(value)) {
+    return value;
   }
   return RETURN_PAGES.has(value) || areaOf(value) === 'collect' ? value : '/dashboard';
 }

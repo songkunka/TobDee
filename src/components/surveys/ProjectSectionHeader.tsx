@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import { categoryLabel, projectStatusMeta } from './collector-meta';
+import { ProjectLifecycleActions } from './ProjectLifecycleActions';
 import './collector-pages.css';
 
 export interface ProjectHeaderSummary {
@@ -41,10 +42,13 @@ export function ProjectSectionHeader({
         </div>
 
         <div className="cp-head-actions">
-          <Link href={`${base}/edit`} className="cp-btn-primary">
-            <Icon name="create" size={16} />
-            <span>ออกแบบคำถาม</span>
-          </Link>
+          <ProjectLifecycleActions projectId={project.id} status={project.status} />
+          {!['PUBLISHED', 'PAUSED', 'CLOSED'].includes(project.status) && (
+            <Link href={`${base}/edit`} className="cp-btn-primary">
+              <Icon name="create" size={16} />
+              <span>ออกแบบคำถาม</span>
+            </Link>
+          )}
           <a
             href={`/api/v1/my-surveys/${project.id}/export?format=csv`}
             className="cp-btn-secondary"

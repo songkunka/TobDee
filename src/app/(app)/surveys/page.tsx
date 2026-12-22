@@ -3,6 +3,10 @@ import {
   calculateRespondentCompletion,
   evaluateSelfDeclaredAgeEligibility,
 } from '@/modules/profiles/completion';
+import {
+  criteriaSchema,
+  evaluateTargetingMatch,
+} from '@/modules/surveys/targeting';
 import { redirect } from 'next/navigation';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
 import { getVerifiedViewer } from '@/features/auth/service';
@@ -20,6 +24,10 @@ interface SurveyVersionItem {
   estimated_minutes: number | null;
   reward_satang_snapshot: number | null;
   status: string;
+  target_criteria?:
+    | { criteria_json?: unknown }
+    | Array<{ criteria_json?: unknown }>
+    | null;
 }
 
 interface PublishedProjectRow {
@@ -61,7 +69,7 @@ export default async function UnifiedSurveysPage() {
     adminClient
       .from('research_projects')
       .select(
-        'id, owner_id, title, description, category, surveys(id, start_at, end_at, survey_versions(id, version_number, consent_version, consent_content_snapshot, estimated_minutes, reward_satang_snapshot, status))',
+        'id, owner_id, title, description, category, surveys(id, start_at, end_at, survey_versions(id, version_number, consent_version, consent_content_snapshot, estimated_minutes, reward_satang_snapshot, status, target_criteria(criteria_json)))',
       )
       .eq('status', 'PUBLISHED')
       .eq('surveys.survey_versions.status', 'PUBLISHED')
@@ -72,25 +80,54 @@ export default async function UnifiedSurveysPage() {
   const age = evaluateSelfDeclaredAgeEligibility(profile?.birth_year, !!profile?.age_confirmed_18_plus);
   const profileComplete = calculateRespondentCompletion(profile ?? {}).percent === 100;
   const now = Date.now();
+
   const openSurveys = ((projects ?? []) as unknown as PublishedProjectRow[])
-    .filter(p => p.owner_id !== ctx.userId && p.surveys &&
-      (!p.surveys.start_at || Date.parse(p.surveys.start_at) <= now) &&
-      (!p.surveys.end_at || Date.parse(p.surveys.end_at) > now) &&
-      p.surveys.survey_versions?.some(v => v.status === 'PUBLISHED'));
+    .filter((p) => {
+      if (p.owner_id === ctx.userId || !p.surveys) return false;
+      if (p.surveys.start_at && Date.parse(p.surveys.start_at) > now) return false;
+      if (p.surveys.end_at && Date.parse(p.surveys.end_at) <= now) return false;
+      const version = p.surveys.survey_versions
+        ?.filter((v) => v.status === 'PUBLISHED')
+        .sort((a, b) => b.version_number - a.version_number)[0];
+      if (!version) return false;
+
+      // Filter by multi-attribute target criteria against respondent profile.
+      const rawTc = Array.isArray(version.target_criteria)
+        ? version.target_criteria[0]
+        : version.target_criteria;
+      const parsed = criteriaSchema.safeParse(rawTc?.criteria_json ?? {});
+      if (parsed.success && profileComplete) {
+        const match = evaluateTargetingMatch(profile, parsed.data);
+        if (!match.eligible) return false;
+      }
+      return true;
+    });
 
   return (
-    <SurveyList profileComplete={profileComplete} items={openSurveys.map(p => {
-      const version = p.surveys?.survey_versions.filter(v => v.status === 'PUBLISHED')
-        .sort((a, b) => b.version_number - a.version_number)[0];
-      return {
-        trial: sandbox && age.eligible && profile?.pseudonym_id && version && p.surveys
-          ? { id: p.surveys.id, version: version.id } : null,
-        id: p.id, title: p.title, description: p.description, category: categoryLabel(p.category),
-        minutes: version?.estimated_minutes ?? null, reward: version?.reward_satang_snapshot ?? null,
-        consent: version?.consent_content_snapshot ?? '', consentVersion: version?.consent_version ?? '',
-        starts: p.surveys?.start_at ?? null, ends: p.surveys?.end_at ?? null,
-        own: false,
-      };
-    })} />
+    <SurveyList
+      profileComplete={profileComplete}
+      items={openSurveys.map((p) => {
+        const version = p.surveys?.survey_versions
+          .filter((v) => v.status === 'PUBLISHED')
+          .sort((a, b) => b.version_number - a.version_number)[0];
+        return {
+          trial:
+            sandbox && age.eligible && profile?.pseudonym_id && version && p.surveys
+              ? { id: p.surveys.id, version: version.id }
+              : null,
+          id: p.id,
+          title: p.title,
+          description: p.description,
+          category: categoryLabel(p.category),
+          minutes: version?.estimated_minutes ?? null,
+          reward: version?.reward_satang_snapshot ?? null,
+          consent: version?.consent_content_snapshot ?? '',
+          consentVersion: version?.consent_version ?? '',
+          starts: p.surveys?.start_at ?? null,
+          ends: p.surveys?.end_at ?? null,
+          own: false,
+        };
+      })}
+    />
   );
 }

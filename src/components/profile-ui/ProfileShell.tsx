@@ -6,6 +6,7 @@ import { activeProjectIdOf, areaOf, homes, sharedPath, workPath, type Area } fro
 import { usePathname, useSearchParams } from 'next/navigation';
 import { logoutAction } from '@/features/auth/actions';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { ThemeToggleItem } from '@/components/theme/ThemeToggleItem';
 import { Icon, type IconName } from './WorkspaceUI';
 import './workspace.css';
 import './respondent.css';
@@ -130,6 +131,7 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
   const accountLinks = (
       <div className="td-secondary" role="group" aria-label="บัญชีร่วม">
         <p className="td-muted">ตั้งค่าบัญชี</p>
+        <ThemeToggleItem />
         {account.map(itemLink)}
         {isBackOffice && <Link href="/admin"><Icon name="privacy" />ผู้ดูแลระบบ</Link>}
         <form action={logoutAction}>
@@ -138,6 +140,34 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
       </div>
   );
   const secondary = <>{answering && itemLink(rewards)}{accountLinks}</>;
+
+  const profileMenu = (
+    <details
+      className="td-profile-menu"
+      ref={profile}
+      key={pathname}
+      onKeyDown={event => {
+        if (event.key === 'Escape') {
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector('summary')?.focus();
+        }
+      }}
+    >
+      <summary aria-label={'บัญชีของฉัน ' + displayName}>
+        <span aria-hidden="true">
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarUrl} alt="" className="td-rail-avatar" />
+          ) : (
+            displayName.slice(0, 2).toUpperCase()
+          )}
+        </span>
+        <b className="truncate">{displayName}</b>
+        <Icon name="chevron" size={17} />
+      </summary>
+      {accountLinks}
+    </details>
+  );
 
   const returnLabel =
     pathname !== task
@@ -188,27 +218,7 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
           {menus[area].map(itemLink)}
           {answering ? <div className="td-wide td-rail-rest">
             {itemLink(rewards)}
-            <details className="td-profile-menu" ref={profile} key={pathname}
-              onKeyDown={event => {
-                if (event.key === 'Escape') {
-                  event.currentTarget.open = false;
-                  event.currentTarget.querySelector('summary')?.focus();
-                }
-              }}>
-              <summary aria-label={'บัญชีของฉัน ' + displayName}>
-                <span aria-hidden="true">
-                  {avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={avatarUrl} alt="" className="td-rail-avatar" />
-                  ) : (
-                    displayName.slice(0, 2).toUpperCase()
-                  )}
-                </span>
-                <b className="truncate">{displayName}</b>
-                <Icon name="chevron" size={17} />
-              </summary>
-              {accountLinks}
-            </details>
+            {profileMenu}
           </div> : (
             <div className="td-wide td-rail-rest">
               {projectNav.length > 0 && (
@@ -226,11 +236,7 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
                   ))}
                 </div>
               )}
-              {isBackOffice && (
-                <div className="td-nav-footer">
-                  <Link href="/admin"><Icon name="privacy" />ผู้ดูแลระบบ</Link>
-                </div>
-              )}
+              {profileMenu}
             </div>
           )}
           <details key={pathname + task} ref={mobileMore} className="td-small"

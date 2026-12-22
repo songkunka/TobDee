@@ -66,4 +66,22 @@ export const loginSchema = z.object({
   nextPath: z.string().optional().default('/dashboard'),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email('รูปแบบอีเมลไม่ถูกต้อง'),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร')
+      .regex(/[A-Za-z]/, 'รหัสผ่านต้องมีตัวอักษรภาษาอังกฤษอย่างน้อย 1 ตัว')
+      .regex(/\d/, 'รหัสผ่านต้องมีตัวเลขอย่างน้อย 1 ตัว'),
+    confirmPassword: z.string().min(1, 'กรุณายืนยันรหัสผ่านใหม่'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'รหัสผ่านทั้งสองช่องไม่ตรงกัน',
+    path: ['confirmPassword'],
+  });
+
 export { sanitizeNextPath } from '@/lib/routing';

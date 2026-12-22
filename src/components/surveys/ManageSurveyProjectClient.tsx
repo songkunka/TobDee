@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import { ProjectSectionHeader } from './ProjectSectionHeader';
 import {
+  criteriaSchema,
+  summarizeTargetCriteria,
+} from '@/modules/surveys/targeting';
+import {
   categoryLabel,
   formatBaht,
   formatDurationThai,
@@ -38,6 +42,7 @@ export interface AnalyticsData {
   quotaFilled?: number;
   availableSatang?: number;
   reservedSatang?: number;
+  targetCriteria?: Record<string, unknown> | null;
 }
 
 interface ManageSurveyProjectClientProps {
@@ -78,11 +83,31 @@ export function ManageSurveyProjectClient({
     quotaTarget > 0 ? Math.min(100, Math.round((quotaFilled / quotaTarget) * 100)) : 0;
   const availableSatang = analytics?.availableSatang ?? 0;
   const reservedSatang = analytics?.reservedSatang ?? 0;
-  const isPublished = project.status === 'PUBLISHED' || project.status === 'COMPLETED';
+  const isPublished =
+    project.status === 'PUBLISHED' ||
+    project.status === 'PAUSED' ||
+    project.status === 'CLOSED' ||
+    project.status === 'COMPLETED';
+  const parsedCriteria = criteriaSchema.safeParse(analytics?.targetCriteria ?? {});
+  const targetingChips = parsedCriteria.success
+    ? summarizeTargetCriteria(parsedCriteria.data)
+    : [];
 
   return (
     <div className="cp-view">
       <ProjectSectionHeader project={project} active="overview" />
+
+      {project.status === 'PAUSED' && (
+        <div className="cp-notice" role="status">
+          <strong>โครงการกำลังพักรับคำตอบชั่วคราว</strong> — แบบสอบถามถูกซ่อนจากรายการผู้ตอบชั่วคราว และคุณสามารถกดปุ่ม &ldquo;เปิดรับคำตอบต่อ&rdquo; ด้านบนได้ทุกเมื่อ
+        </div>
+      )}
+
+      {project.status === 'CLOSED' && (
+        <div className="cp-notice" role="status">
+          <strong>โครงการปิดรับคำตอบแล้ว</strong> — สามารถตรวจสอบคำตอบและส่งออกข้อมูล CSV/Excel ได้ตลอดเวลา คำตอบที่ส่งเข้ามาแล้วจะยังคงดำเนินการตรวจสอบตามปกติ
+        </div>
+      )}
 
       {/* KPI Strip */}
       <div className="cp-kpis">
@@ -220,6 +245,22 @@ export function ManageSurveyProjectClient({
           <div>
             <dt>อาจารย์ที่ปรึกษา / ผู้รับผิดชอบ</dt>
             <dd>{project.advisor_name || 'ไม่ได้ระบุ'}</dd>
+          </div>
+          <div className="cp-field-full">
+            <dt>กลุ่มเป้าหมายที่กำหนด</dt>
+            <dd>
+              {targetingChips.length === 0 ? (
+                'ผู้ตอบทุกกลุ่มที่มีอายุ 18 ปีขึ้นไปและยืนยันตัวตนแล้ว'
+              ) : (
+                <div className="cp-summary-pills" style={{ marginTop: 4 }}>
+                  {targetingChips.map((chip) => (
+                    <span key={chip} className="cp-pill cp-pill-info">
+                      {chip}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </dd>
           </div>
           <div className="cp-field-full">
             <dt>วัตถุประสงค์การเก็บข้อมูล</dt>

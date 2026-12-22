@@ -1,11 +1,8 @@
 import { z } from 'zod';
-import { PROVINCE_OPTIONS, GENDER_OPTIONS } from '@/modules/profiles/options';
+import { criteriaSchema } from './targeting';
 import { targetingUpdateSchema } from './schemas';
 
-export const criteriaSchema = z.object({
-  province: z.string().refine(v => PROVINCE_OPTIONS.some(o => o.value === v)).optional(),
-  gender: z.string().refine(v => GENDER_OPTIONS.some(o => o.value === v)).optional(),
-}).strict();
+export { criteriaSchema };
 
 export const settingsSchema = targetingUpdateSchema.extend({
   versionId: z.string().uuid(),

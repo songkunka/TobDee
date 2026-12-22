@@ -4,6 +4,7 @@ import { DeeDee } from '@/components/brand/DeeDee';
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/profile-ui/WorkspaceUI";
+import { qualityFlagLabel } from "@/components/surveys/collector-meta";
 import { illustration } from "@/components/surveys/illustration";
 import { RESEARCH_CATEGORY_OPTIONS } from "@/modules/profiles/options";
 import { filters, localDateTime, timeline, type Filter } from "./timeline";
@@ -36,8 +37,23 @@ export interface HistoryItem {
     id: string;
     status: string;
     statement: string;
+    decision_note?: string | null;
+    decided_at?: string | null;
     created_at: string;
   }>;
+}
+
+function appealStatusLabel(status: string): string {
+  switch (status) {
+    case "OPEN":
+      return "อยู่ระหว่างพิจารณา";
+    case "UPHELD":
+      return "อุทธรณ์ผ่าน (อนุมัติรางวัล)";
+    case "DENIED":
+      return "อุทธรณ์ไม่ผ่าน";
+    default:
+      return status;
+  }
 }
 
 interface HistoryClientProps {
@@ -112,7 +128,17 @@ export function HistoryClient({
       setFilter("all");
       await loadHistory();
     } else {
-      setFeedback("ไม่สามารถส่งคำร้องอุทธรณ์ได้ (อาจเกินระยะเวลาที่กำหนด)");
+      const reason =
+        typeof (res.error.details as { reason?: string } | undefined)?.reason === "string"
+          ? (res.error.details as { reason: string }).reason
+          : "";
+      if (reason === "appeal_window_expired") {
+        setFeedback("เกินระยะเวลาที่กำหนดในการยื่นอุทธรณ์แล้ว");
+      } else if (reason === "appeal_already_exists") {
+        setFeedback("รายการนี้มีการยื่นอุทธรณ์ไปแล้ว");
+      } else {
+        setFeedback("ไม่สามารถส่งคำร้องอุทธรณ์ได้ กรุณาลองใหม่อีกครั้ง");
+      }
     }
   }
 
@@ -209,8 +235,31 @@ export function HistoryClient({
           {item.submitted_at && <p>ส่งคำตอบ {localDateTime(item.submitted_at)}</p>}
           {item.reward_satang_snapshot != null && <p>ยอดเข้ากระเป๋าเงินเมื่อผ่าน {(item.reward_satang_snapshot / 100).toFixed(2)} บาท</p>}
           {item.quality_flags?.map((flag, i) => <p key={i}>
-            เหตุผลที่ตรวจสอบ · {flag.reason_code} {flag.note}
+            เหตุผลที่ตรวจสอบ · {qualityFlagLabel(flag.reason_code)} {flag.note}
           </p>)}
+          {item.appeals && item.appeals.length > 0 && (
+            <div className="history-appeal-box">
+              {item.appeals.map((appeal) => (
+                <div key={appeal.id} className="history-appeal-item">
+                  <div className="history-appeal-head">
+                    <strong>คำร้องอุทธรณ์ของคุณ</strong>
+                    <span className="history-appeal-badge" data-appeal-status={appeal.status}>
+                      {appealStatusLabel(appeal.status)}
+                    </span>
+                  </div>
+                  <p className="history-appeal-text">{appeal.statement}</p>
+                  <small className="history-appeal-meta">
+                    ยื่นเมื่อ {localDateTime(appeal.created_at)}
+                  </small>
+                  {appeal.decision_note && (
+                    <p className="history-appeal-decision">
+                      <strong>ผลการพิจารณา:</strong> {appeal.decision_note}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
           {selected.group === "appeal" && item.appeal_deadline_at && <>
             <p>ยื่นอุทธรณ์ได้ถึง {localDateTime(item.appeal_deadline_at)}</p>
             {appealTargetId === item.id ? <>

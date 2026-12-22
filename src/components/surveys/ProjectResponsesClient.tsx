@@ -3,11 +3,13 @@
 import { DeeDee } from '@/components/brand/DeeDee';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import { apiRequest } from '@/lib/api/client';
 import {
   ProjectSectionHeader,
   type ProjectHeaderSummary,
 } from './ProjectSectionHeader';
 import {
+  QUALITY_FLAG_OPTIONS,
   formatDateTimeThai,
   formatDurationThai,
   qualityFlagLabel,
@@ -30,6 +32,20 @@ export interface ProjectResponseItem {
   qualityFlags: Array<{ id: string; reasonCode: string }>;
   answers: Array<{ questionId: string; value: unknown }>;
 }
+
+const FLAGGABLE_STATUSES = new Set([
+  'SUBMITTED',
+  'PENDING_REVIEW',
+  'UNDER_REVIEW',
+]);
+
+const REVIEW_STATUSES = new Set([
+  'SUBMITTED',
+  'PENDING_REVIEW',
+  'UNDER_REVIEW',
+  'APPEAL_OPEN',
+  'FLAGGED',
+]);
 
 function formatAnswerValue(
   value: unknown,
@@ -57,10 +73,26 @@ export function ProjectResponsesClient({
   questions: QuestionLookupItem[];
   responses: ProjectResponseItem[];
 }) {
+  const [items, setItems] = useState<ProjectResponseItem[]>(responses);
   const [filter, setFilter] = useState<'all' | 'approved' | 'review' | 'flagged'>('all');
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<ProjectResponseItem | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [flagOpen, setFlagOpen] = useState(false);
+  const [flagReason, setFlagReason] = useState<string>(QUALITY_FLAG_OPTIONS[0].value);
+  const [flagNote, setFlagNote] = useState('');
+  const [flagBusy, setFlagBusy] = useState(false);
+  const [flagError, setFlagError] = useState<string | null>(null);
+  const [flagSuccess, setFlagSuccess] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    setItems(responses);
+  }, [responses]);
+
+  const selected = useMemo(
+    () => (selectedId ? items.find((item) => item.id === selectedId) ?? null : null),
+    [items, selectedId],
+  );
 
   const questionMap = useMemo(
     () => new Map(questions.map((q) => [q.id, q])),
@@ -69,21 +101,18 @@ export function ProjectResponsesClient({
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return responses.filter((r) => {
+    return items.filter((r) => {
       if (filter === 'approved' && !['APPROVED', 'PAID'].includes(r.status)) {
         return false;
       }
-      if (
-        filter === 'review' &&
-        !['SUBMITTED', 'UNDER_REVIEW', 'FLAGGED'].includes(r.status)
-      ) {
+      if (filter === 'review' && !REVIEW_STATUSES.has(r.status)) {
         return false;
       }
       if (filter === 'flagged' && r.qualityFlags.length === 0) return false;
       if (!term) return true;
       return r.pseudonymId.toLowerCase().includes(term);
     });
-  }, [responses, filter, query]);
+  }, [items, filter, query]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -94,16 +123,98 @@ export function ProjectResponsesClient({
 
   const counts = useMemo(
     () => ({
-      all: responses.length,
-      approved: responses.filter((r) => ['APPROVED', 'PAID'].includes(r.status))
+      all: items.length,
+      approved: items.filter((r) => ['APPROVED', 'PAID'].includes(r.status))
         .length,
-      review: responses.filter((r) =>
-        ['SUBMITTED', 'UNDER_REVIEW', 'FLAGGED'].includes(r.status),
-      ).length,
-      flagged: responses.filter((r) => r.qualityFlags.length > 0).length,
+      review: items.filter((r) => REVIEW_STATUSES.has(r.status)).length,
+      flagged: items.filter((r) => r.qualityFlags.length > 0).length,
     }),
-    [responses],
+    [items],
   );
+
+  function openDetail(item: ProjectResponseItem) {
+    setSelectedId(item.id);
+    setFlagOpen(false);
+    setFlagReason(QUALITY_FLAG_OPTIONS[0].value);
+    setFlagNote('');
+    setFlagError(null);
+    setFlagSuccess(null);
+  }
+
+  function closeDetail() {
+    setSelectedId(null);
+    setFlagOpen(false);
+    setFlagError(null);
+    setFlagSuccess(null);
+  }
+
+  async function submitFlag(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selected) return;
+    const trimmed = flagNote.trim();
+    if (trimmed.length < 5) {
+      setFlagError('กรุณาระบุรายละเอียดประกอบอย่างน้อย 5 ตัวอักษร');
+      return;
+    }
+
+    setFlagBusy(true);
+    setFlagError(null);
+    setFlagSuccess(null);
+
+    const res = await apiRequest<{
+      flag: { id: string; reasonCode: string };
+      responseStatus: string;
+    }>(`/api/v1/my-surveys/${project.id}/responses/${selected.id}/flag`, {
+      method: 'POST',
+      body: JSON.stringify({
+        reason_code: flagReason,
+        note: trimmed,
+      }),
+    });
+
+    setFlagBusy(false);
+
+    if (!res.ok) {
+      const reason =
+        typeof (res.error.details as { reason?: string } | undefined)?.reason === 'string'
+          ? (res.error.details as { reason: string }).reason
+          : '';
+      if (reason === 'already_flagged') {
+        setFlagError('คำตอบชุดนี้มีรายการแจ้งตรวจสอบที่รอพิจารณาอยู่แล้ว');
+      } else if (reason === 'response_not_flaggable') {
+        setFlagError('ไม่สามารถแจ้งตรวจสอบคำตอบในสถานะปัจจุบันได้');
+      } else {
+        setFlagError('ไม่สามารถส่งเรื่องแจ้งตรวจสอบได้ กรุณาลองใหม่อีกครั้ง');
+      }
+      return;
+    }
+
+    const createdFlag = res.data.flag;
+    const nextStatus = res.data.responseStatus;
+
+    setItems((prev) =>
+      prev.map((row) =>
+        row.id === selected.id
+          ? {
+              ...row,
+              status: nextStatus,
+              qualityFlags: [
+                ...row.qualityFlags,
+                { id: createdFlag.id, reasonCode: createdFlag.reasonCode },
+              ],
+            }
+          : row,
+      ),
+    );
+    setFlagOpen(false);
+    setFlagNote('');
+    setFlagSuccess('ส่งเรื่องแจ้งตรวจสอบคุณภาพให้ทีมงานกลางเรียบร้อยแล้ว');
+  }
+
+  const canFlagSelected =
+    selected !== null &&
+    FLAGGABLE_STATUSES.has(selected.status) &&
+    selected.qualityFlags.length === 0;
 
   return (
     <div className="cp-view cp-responses">
@@ -144,16 +255,18 @@ export function ProjectResponsesClient({
             <input
               type="search"
               aria-label="ค้นหาตามรหัสนามแฝง"
-              placeholder="ค้นหาด้วยรหัสนามแฝง…"
+              placeholder="ค้นหาด้วยรหัสนามแฝง"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
         </div>
 
-        {responses.length === 0 ? (
+        {items.length === 0 ? (
           <div className="cp-empty">
-            {project.status === 'PUBLISHED' ? <DeeDee pose="rest" placement="empty" /> : (
+            {project.status === 'PUBLISHED' ? (
+              <DeeDee pose="rest" placement="empty" />
+            ) : (
               <span className="cp-empty-icon" aria-hidden="true">
                 <Icon name="responses" size={26} />
               </span>
@@ -210,7 +323,7 @@ export function ProjectResponsesClient({
                         <button
                           type="button"
                           className="cp-btn-ghost"
-                          onClick={() => setSelected(r)}
+                          onClick={() => openDetail(r)}
                         >
                           ดูคำตอบ
                         </button>
@@ -231,7 +344,7 @@ export function ProjectResponsesClient({
         aria-labelledby="resp-dialog-title"
         onCancel={(e) => {
           e.preventDefault();
-          setSelected(null);
+          closeDetail();
         }}
       >
         {selected && (
@@ -249,16 +362,22 @@ export function ProjectResponsesClient({
               <button
                 type="button"
                 className="cp-btn-secondary"
-                onClick={() => setSelected(null)}
+                onClick={closeDetail}
               >
                 ปิด
               </button>
             </div>
 
             <div className="cp-dialog-body">
+              {flagSuccess && (
+                <div className="cp-notice cp-notice-success" role="status">
+                  {flagSuccess}
+                </div>
+              )}
+
               {selected.qualityFlags.length > 0 && (
                 <div className="cp-notice">
-                  <strong>รายการแจ้งเตือนคุณภาพ:</strong>{' '}
+                  <strong>รายการแจ้งตรวจสอบคุณภาพ:</strong>{' '}
                   {selected.qualityFlags
                     .map((f) => qualityFlagLabel(f.reasonCode))
                     .join(' · ')}
@@ -281,6 +400,99 @@ export function ProjectResponsesClient({
                     </div>
                   );
                 })
+              )}
+
+              {canFlagSelected && (
+                <div className="cp-flag-panel">
+                  {!flagOpen ? (
+                    <div className="cp-flag-trigger-row">
+                      <div>
+                        <strong className="cp-flag-title">พบความผิดปกติในคำตอบชุดนี้?</strong>
+                        <p className="cp-hint" style={{ margin: '2px 0 0' }}>
+                          ส่งให้ทีมงานกลางตรวจสอบคุณภาพก่อนระบบอนุมัติรางวัลอัตโนมัติ
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="cp-btn-secondary"
+                        onClick={() => {
+                          setFlagOpen(true);
+                          setFlagError(null);
+                        }}
+                      >
+                        แจ้งตรวจสอบคุณภาพ
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={submitFlag} className="cp-flag-form">
+                      <div className="cp-flag-form-head">
+                        <strong className="cp-flag-title">แจ้งตรวจสอบคุณภาพคำตอบ</strong>
+                        <p className="cp-hint" style={{ margin: '2px 0 0' }}>
+                          ทีมงานกลางจะเป็นผู้พิจารณาตามหลักเกณฑ์ความเป็นธรรม และเปิดสิทธิ์อุทธรณ์ให้ผู้ตอบหากไม่ผ่านเกณฑ์
+                        </p>
+                      </div>
+
+                      <div className="cp-field">
+                        <label htmlFor="flag-reason-select">สาเหตุที่พบความผิดปกติ</label>
+                        <select
+                          id="flag-reason-select"
+                          value={flagReason}
+                          disabled={flagBusy}
+                          onChange={(e) => setFlagReason(e.target.value)}
+                        >
+                          {QUALITY_FLAG_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="cp-field">
+                        <label htmlFor="flag-note-input">รายละเอียดประกอบการพิจารณา</label>
+                        <textarea
+                          id="flag-note-input"
+                          rows={3}
+                          value={flagNote}
+                          disabled={flagBusy}
+                          maxLength={500}
+                          placeholder="ระบุจุดที่พบในคำตอบชุดนี้ เช่น ข้อความไม่ตรงคำถามหรือเลือกตัวเลือกเดิมซ้ำทุกข้อ"
+                          onChange={(e) => setFlagNote(e.target.value)}
+                        />
+                        <span className="cp-hint">
+                          อย่างน้อย 5 ตัวอักษร ({flagNote.trim().length}/500)
+                        </span>
+                      </div>
+
+                      {flagError && (
+                        <div className="cp-notice cp-notice-error" role="alert">
+                          {flagError}
+                        </div>
+                      )}
+
+                      <div className="cp-flag-actions">
+                        <button
+                          type="submit"
+                          className="cp-btn-primary"
+                          disabled={flagBusy || flagNote.trim().length < 5}
+                        >
+                          {flagBusy ? 'กำลังส่งเรื่อง…' : 'ยืนยันแจ้งตรวจสอบ'}
+                        </button>
+                        <button
+                          type="button"
+                          className="cp-btn-secondary"
+                          disabled={flagBusy}
+                          onClick={() => {
+                            setFlagOpen(false);
+                            setFlagError(null);
+                          }}
+                        >
+                          ยกเลิก
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
               )}
             </div>
           </div>

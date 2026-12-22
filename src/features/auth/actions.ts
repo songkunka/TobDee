@@ -8,8 +8,10 @@ import { isSupabaseConfigured, runtimePolicy } from '@/lib/env';
 import { recordAuditEvent } from '@/lib/audit';
 import { resolvePostAuthRoute } from '@/features/auth/service';
 import {
+  forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
   sanitizeNextPath,
 } from '@/features/auth/schemas';
 
@@ -233,4 +235,109 @@ export async function logoutAction() {
   }
 
   redirect('/login');
+}
+
+export async function requestPasswordResetAction(
+  _prevState: AuthActionState | undefined,
+  formData: FormData,
+): Promise<AuthActionState> {
+  if (!isSupabaseConfigured()) {
+    return { error: 'ระบบบัญชียังไม่พร้อมให้บริการ กรุณาลองใหม่ภายหลัง' };
+  }
+
+  const parsed = forgotPasswordSchema.safeParse({
+    email: formData.get('email'),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'รูปแบบอีเมลไม่ถูกต้อง' };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'http://localhost:3000';
+  const redirectTo = authCallbackUrl(siteUrl, '/reset-password');
+
+  const { error } = await supabase.auth.resetPasswordForEmail(
+    parsed.data.email,
+    { redirectTo },
+  );
+
+  if (error) {
+    const code = error.code ?? '';
+    const msg = error.message?.toLowerCase() ?? '';
+    if (
+      code === 'over_email_send_rate_limit' ||
+      msg.includes('rate limit')
+    ) {
+      return {
+        error: 'มีการส่งอีเมลบ่อยเกินไปในขณะนี้ กรุณารอสักครู่แล้วลองใหม่อีกครั้ง',
+      };
+    }
+  }
+
+  await recordAuditEvent({
+    action: 'auth.password_reset_request',
+    resourceType: 'session',
+    outcome: error ? 'failed' : 'success',
+  });
+
+  // Uniform non-enumerating confirmation message
+  return {
+    success:
+      'หากอีเมลนี้ลงทะเบียนไว้กับตอบดี ระบบได้ส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปยังกล่องจดหมายของคุณแล้ว (กรุณาตรวจสอบโฟลเดอร์อีเมลขยะด้วย)',
+  };
+}
+
+export async function updatePasswordAction(
+  _prevState: AuthActionState | undefined,
+  formData: FormData,
+): Promise<AuthActionState> {
+  if (!isSupabaseConfigured()) {
+    return { error: 'ระบบบัญชียังไม่พร้อมให้บริการ กรุณาลองใหม่ภายหลัง' };
+  }
+
+  const parsed = resetPasswordSchema.safeParse({
+    password: formData.get('password'),
+    confirmPassword: formData.get('confirmPassword'),
+  });
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? 'กรุณากรอกรหัสผ่านให้ครบตามเงื่อนไข',
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      error: 'ลิงก์ตั้งรหัสผ่านใหม่หมดอายุหรือไม่ถูกต้อง กรุณาขอลิงก์ใหม่อีกครั้ง',
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    return {
+      error: 'ไม่สามารถเปลี่ยนรหัสผ่านได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง',
+    };
+  }
+
+  await recordAuditEvent({
+    actorId: user.id,
+    action: 'auth.password_updated',
+    resourceType: 'users',
+    resourceId: user.id,
+    outcome: 'success',
+  });
+
+  return {
+    success: 'ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว คุณสามารถเข้าใช้งานระบบได้ทันที',
+  };
 }

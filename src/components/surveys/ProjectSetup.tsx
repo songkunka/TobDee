@@ -1,15 +1,28 @@
 'use client';
 
 import { DeeDee } from '@/components/brand/DeeDee';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '@/lib/api/client';
-import { GENDER_OPTIONS, PROVINCE_OPTIONS } from '@/modules/profiles/options';
+import {
+  EDUCATION_OPTIONS,
+  GENDER_OPTIONS,
+  INCOME_RANGE_OPTIONS,
+  INTEREST_OPTIONS,
+  OCCUPATION_OPTIONS,
+  PROVINCE_OPTIONS,
+  REGION_OPTIONS,
+} from '@/modules/profiles/options';
 import { calculateResponseCostSatang } from '@/modules/config/pricing';
 import {
   type Publication,
   satangFromInput,
   documentNames,
 } from '@/modules/surveys/publication';
+import {
+  normalizeTargetCriteria,
+  summarizeTargetCriteria,
+  type TargetCriteria,
+} from '@/modules/surveys/targeting';
 import { projectStatusMeta } from './collector-meta';
 import './collector-pages.css';
 
@@ -38,6 +51,14 @@ const docStatus: Record<string, string> = {
   REJECTED: 'ไม่ผ่าน',
 };
 
+const AGE_PRESETS: ReadonlyArray<{ label: string; min: string; max: string }> = [
+  { label: 'ทุกช่วงอายุ', min: '', max: '' },
+  { label: '18–24 ปี', min: '18', max: '24' },
+  { label: '25–34 ปี', min: '25', max: '34' },
+  { label: '35–49 ปี', min: '35', max: '49' },
+  { label: '50 ปีขึ้นไป', min: '50', max: '' },
+];
+
 const publishedMessage = 'เผยแพร่โครงการแล้ว';
 
 const money = (n: number) =>
@@ -45,6 +66,21 @@ const money = (n: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }) + ' บาท';
+
+function toggleValue(list: string[], value: string): string[] {
+  return list.includes(value)
+    ? list.filter((item) => item !== value)
+    : [...list, value];
+}
+
+function parseOptionalAge(raw: string): number | null | 'invalid' {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (!/^\d{1,2}$/.test(trimmed)) return 'invalid';
+  const num = Number(trimmed);
+  if (num < 18 || num > 99) return 'invalid';
+  return num;
+}
 
 export function ProjectSetup({ projectId }: { projectId: string }) {
   const base = '/api/v1/my-surveys/' + projectId + '/';
@@ -139,7 +175,9 @@ export function ProjectSetup({ projectId }: { projectId: string }) {
             ':' +
             data.screened +
             ':' +
-            JSON.stringify(data.documents)
+            JSON.stringify(data.documents) +
+            ':' +
+            JSON.stringify(data.criteria)
           }
           d={data}
           base={base}
@@ -148,6 +186,50 @@ export function ProjectSetup({ projectId }: { projectId: string }) {
           run={run}
         />
       )}
+    </div>
+  );
+}
+
+function MultiChipGroup({
+  legend,
+  hint,
+  options,
+  selected,
+  disabled,
+  onToggle,
+}: {
+  legend: string;
+  hint?: string;
+  options: readonly { value: string; label: string }[];
+  selected: string[];
+  disabled: boolean;
+  onToggle: (value: string) => void;
+}) {
+  return (
+    <div className="cp-target-group">
+      <div className="cp-target-group-head">
+        <span className="cp-target-label">{legend}</span>
+        <span className="cp-hint">
+          {selected.length === 0 ? hint ?? 'ไม่จำกัด (รับทุกกลุ่ม)' : `เลือกไว้ ${selected.length} รายการ`}
+        </span>
+      </div>
+      <div className="cp-chip-grid" role="group" aria-label={legend}>
+        {options.map((opt) => {
+          const active = selected.includes(opt.value);
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              className="cp-choice-chip"
+              aria-pressed={active}
+              disabled={disabled}
+              onClick={() => onToggle(opt.value)}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -165,11 +247,89 @@ function Settings({
   busy: boolean;
   run: (task: () => Promise<boolean>, success: string) => void;
 }) {
-  const [province, setProvince] = useState(d.criteria.province ?? '');
-  const [gender, setGender] = useState(d.criteria.gender ?? '');
+  const initialGenders = d.criteria.genders?.length
+    ? d.criteria.genders
+    : d.criteria.gender
+      ? [d.criteria.gender]
+      : [];
+  const initialProvinces = d.criteria.provinces?.length
+    ? d.criteria.provinces
+    : d.criteria.province
+      ? [d.criteria.province]
+      : [];
+
+  const [genders, setGenders] = useState<string[]>(initialGenders);
+  const [regions, setRegions] = useState<string[]>(d.criteria.regions ?? []);
+  const [provinces, setProvinces] = useState<string[]>(initialProvinces);
+  const [provincePick, setProvincePick] = useState('');
+  const [ageMin, setAgeMin] = useState(
+    d.criteria.age_min !== undefined ? String(d.criteria.age_min) : '',
+  );
+  const [ageMax, setAgeMax] = useState(
+    d.criteria.age_max !== undefined ? String(d.criteria.age_max) : '',
+  );
+  const [educationLevels, setEducationLevels] = useState<string[]>(
+    d.criteria.education_levels ?? [],
+  );
+  const [occupations, setOccupations] = useState<string[]>(
+    d.criteria.occupations ?? [],
+  );
+  const [incomeRanges, setIncomeRanges] = useState<string[]>(
+    d.criteria.income_ranges ?? [],
+  );
+  const [interests, setInterests] = useState<string[]>(d.criteria.interests ?? []);
+
   const [target, setTarget] = useState(String(d.target || ''));
   const [reward, setReward] = useState((d.reward / 100).toFixed(2));
   const [confirm, setConfirm] = useState(false);
+
+  const parsedAgeMin = parseOptionalAge(ageMin);
+  const parsedAgeMax = parseOptionalAge(ageMax);
+  const ageError =
+    parsedAgeMin === 'invalid' || parsedAgeMax === 'invalid'
+      ? 'ช่วงอายุต้องเป็นตัวเลขระหว่าง 18 ถึง 99 ปี'
+      : parsedAgeMin !== null &&
+          parsedAgeMax !== null &&
+          parsedAgeMin > parsedAgeMax
+        ? 'อายุสูงสุดต้องมากกว่าหรือเท่ากับอายุต่ำสุด'
+        : null;
+
+  const currentCriteria: TargetCriteria = useMemo(() => {
+    const raw: TargetCriteria = {};
+    if (genders.length > 0) raw.genders = genders;
+    if (regions.length > 0) raw.regions = regions;
+    if (provinces.length > 0) raw.provinces = provinces;
+    if (typeof parsedAgeMin === 'number') raw.age_min = parsedAgeMin;
+    if (typeof parsedAgeMax === 'number') raw.age_max = parsedAgeMax;
+    if (educationLevels.length > 0) raw.education_levels = educationLevels;
+    if (occupations.length > 0) raw.occupations = occupations;
+    if (incomeRanges.length > 0) raw.income_ranges = incomeRanges;
+    if (interests.length > 0) raw.interests = interests;
+    return normalizeTargetCriteria(raw);
+  }, [
+    genders,
+    regions,
+    provinces,
+    parsedAgeMin,
+    parsedAgeMax,
+    educationLevels,
+    occupations,
+    incomeRanges,
+    interests,
+  ]);
+
+  const savedNormalized = useMemo(() => {
+    const raw: TargetCriteria = { ...d.criteria };
+    if (raw.gender && !raw.genders?.length) {
+      raw.genders = [raw.gender];
+      delete raw.gender;
+    }
+    if (raw.province && !raw.provinces?.length) {
+      raw.provinces = [raw.province];
+      delete raw.province;
+    }
+    return normalizeTargetCriteria(raw);
+  }, [d.criteria]);
 
   const count = Number(target);
   const satang = satangFromInput(reward);
@@ -178,11 +338,11 @@ function Settings({
       ? calculateResponseCostSatang(satang, d.bps)
       : null;
 
-  const dirty =
-    count !== d.target ||
-    satang !== d.reward ||
-    province !== (d.criteria.province ?? '') ||
-    gender !== (d.criteria.gender ?? '');
+  const criteriaChanged =
+    JSON.stringify(currentCriteria) !== JSON.stringify(savedNormalized);
+  const dirty = count !== d.target || satang !== d.reward || criteriaChanged;
+
+  const isFieldsetDisabled = busy || d.locked || d.settingsFrozen;
   const disabled = busy || d.locked || !d.sandbox || !d.supported;
   const blocked = disabled || dirty;
   const shortfall = Math.max(0, d.required - d.available);
@@ -194,6 +354,15 @@ function Settings({
     required: d.required,
   };
   const st = projectStatusMeta(d.projectStatus);
+
+  const liveSummaryChips = useMemo(
+    () => summarizeTargetCriteria(currentCriteria),
+    [currentCriteria],
+  );
+  const savedSummaryChips = useMemo(
+    () => summarizeTargetCriteria(d.criteria),
+    [d.criteria],
+  );
 
   const post = async (
     path: string,
@@ -208,7 +377,29 @@ function Settings({
       })
     ).ok;
 
+  function clearAllTargeting() {
+    setGenders([]);
+    setRegions([]);
+    setProvinces([]);
+    setProvincePick('');
+    setAgeMin('');
+    setAgeMax('');
+    setEducationLevels([]);
+    setOccupations([]);
+    setIncomeRanges([]);
+    setInterests([]);
+  }
+
+  function addProvince(val: string) {
+    if (!val) return;
+    if (!provinces.includes(val)) {
+      setProvinces((prev) => [...prev, val]);
+    }
+    setProvincePick('');
+  }
+
   function save() {
+    if (ageError) return;
     run(
       async () =>
         (
@@ -218,10 +409,7 @@ function Settings({
               versionId: d.versionId,
               updatedAt: d.updatedAt,
               rewardSatang: satang,
-              criteria_json: {
-                gender: gender || undefined,
-                province: province || undefined,
-              },
+              criteria_json: currentCriteria,
               quotas: [{ label: d.quotaLabel, target_count: count, criteria_json: {} }],
             }),
           })
@@ -293,73 +481,247 @@ function Settings({
       )}
 
       {/* Step 2: Targeting, Quota & Budget */}
-      <section className="cp-card space-y-4" id="target">
+      <section className="cp-card space-y-5" id="target">
         <div className="cp-card-head">
           <div>
             <h2>2. กลุ่มเป้าหมาย โควตา และงบประมาณ</h2>
             <p>
-              ผู้ตอบหนึ่งคนตอบได้ครั้งเดียว และต้องผ่านเงื่อนไขอายุ 18 ปีขึ้นไปพร้อมการยืนยันตัวตน
+              เลือกคุณสมบัติผู้ตอบได้ละเอียดครบทุกมิติ หากไม่เลือกเงื่อนไขใด ระบบจะเปิดรับผู้ตอบทุกกลุ่มที่มีอายุ 18 ปีขึ้นไปและยืนยันตัวตนแล้ว
             </p>
           </div>
+          {!isFieldsetDisabled && liveSummaryChips.length > 0 && (
+            <button
+              type="button"
+              className="cp-btn-ghost"
+              onClick={clearAllTargeting}
+            >
+              ล้างเงื่อนไขทั้งหมด
+            </button>
+          )}
         </div>
 
         {!d.supported ? (
           <p className="cp-hint">มีหลายโควตาหรือเงื่อนไขพิเศษ ระบบจะเก็บค่าเดิมไว้</p>
         ) : (
-          <fieldset
-            className="cp-form-grid"
-            disabled={busy || d.locked || d.settingsFrozen}
-          >
-            <div className="cp-field">
-              <label htmlFor="ps-province">จังหวัดปัจจุบัน</label>
-              <select
-                id="ps-province"
-                value={province}
-                onChange={(e) => setProvince(e.target.value)}
-              >
-                <option value="">ทุกจังหวัด</option>
-                {PROVINCE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+          <fieldset className="cp-target-stack" disabled={isFieldsetDisabled}>
+            {/* Section A: Age, Gender & Location */}
+            <div className="cp-target-section">
+              <h3 className="cp-target-section-title">ข้อมูลพื้นฐานและพื้นที่อยู่อาศัย</h3>
+
+              {/* Age Range */}
+              <div className="cp-target-group">
+                <div className="cp-target-group-head">
+                  <span className="cp-target-label">ช่วงอายุผู้ตอบ (ปี)</span>
+                  <span className="cp-hint">เว้นว่างได้หากไม่จำกัดช่วงอายุ (ขั้นต่ำ 18 ปี)</span>
+                </div>
+                <div className="cp-age-row">
+                  <div className="cp-field">
+                    <label htmlFor="ps-age-min">อายุต่ำสุด</label>
+                    <input
+                      id="ps-age-min"
+                      inputMode="numeric"
+                      maxLength={2}
+                      placeholder="18"
+                      value={ageMin}
+                      onChange={(e) => setAgeMin(e.target.value)}
+                    />
+                  </div>
+                  <span className="cp-age-sep" aria-hidden="true">ถึง</span>
+                  <div className="cp-field">
+                    <label htmlFor="ps-age-max">อายุสูงสุด</label>
+                    <input
+                      id="ps-age-max"
+                      inputMode="numeric"
+                      maxLength={2}
+                      placeholder="ไม่จำกัด"
+                      value={ageMax}
+                      onChange={(e) => setAgeMax(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="cp-chip-grid" role="group" aria-label="ช่วงอายุแนะนำ">
+                  {AGE_PRESETS.map((preset) => {
+                    const active = ageMin === preset.min && ageMax === preset.max;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        className="cp-choice-chip"
+                        aria-pressed={active}
+                        disabled={isFieldsetDisabled}
+                        onClick={() => {
+                          setAgeMin(preset.min);
+                          setAgeMax(preset.max);
+                        }}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {ageError && (
+                  <p className="cp-field-error" role="alert">
+                    {ageError}
+                  </p>
+                )}
+              </div>
+
+              <MultiChipGroup
+                legend="เพศ"
+                hint="ทุกเพศ"
+                options={GENDER_OPTIONS}
+                selected={genders}
+                disabled={isFieldsetDisabled}
+                onToggle={(v) => setGenders((prev) => toggleValue(prev, v))}
+              />
+
+              <MultiChipGroup
+                legend="ภูมิภาค"
+                hint="ทุกภูมิภาคทั่วประเทศ"
+                options={REGION_OPTIONS}
+                selected={regions}
+                disabled={isFieldsetDisabled}
+                onToggle={(v) => setRegions((prev) => toggleValue(prev, v))}
+              />
+
+              {/* Multi-Province Selector */}
+              <div className="cp-target-group">
+                <div className="cp-target-group-head">
+                  <label htmlFor="ps-province-add" className="cp-target-label">
+                    จังหวัดเฉพาะเจาะจง (เลือกเพิ่มได้หลายจังหวัด)
+                  </label>
+                  <span className="cp-hint">
+                    {provinces.length === 0
+                      ? 'ทุกจังหวัด'
+                      : `เลือกไว้ ${provinces.length} จังหวัด`}
+                  </span>
+                </div>
+                <div className="cp-field">
+                  <select
+                    id="ps-province-add"
+                    value={provincePick}
+                    onChange={(e) => addProvince(e.target.value)}
+                  >
+                    <option value="">เลือกเพิ่มจังหวัดเป้าหมาย</option>
+                    {PROVINCE_OPTIONS.filter((o) => !provinces.includes(o.value)).map(
+                      (o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </div>
+                {provinces.length > 0 && (
+                  <div className="cp-selected-tags">
+                    {provinces.map((code) => {
+                      const label =
+                        PROVINCE_OPTIONS.find((o) => o.value === code)?.label ?? code;
+                      return (
+                        <span key={code} className="cp-selected-tag">
+                          {label}
+                          {!isFieldsetDisabled && (
+                            <button
+                              type="button"
+                              aria-label={`นำจังหวัด${label}ออก`}
+                              onClick={() =>
+                                setProvinces((prev) => prev.filter((p) => p !== code))
+                              }
+                            >
+                              ×
+                            </button>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="cp-field">
-              <label htmlFor="ps-gender">เพศ</label>
-              <select
-                id="ps-gender"
-                value={gender}
-                onChange={(e) => setGender(e.target.value)}
-              >
-                <option value="">ทุกเพศ</option>
-                {GENDER_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Section B: Socio-Economic Profile */}
+            <div className="cp-target-section">
+              <h3 className="cp-target-section-title">การศึกษา อาชีพ และรายได้</h3>
 
-            <div className="cp-field">
-              <label htmlFor="ps-target">จำนวนผู้ตอบ (1–100,000 คน)</label>
-              <input
-                id="ps-target"
-                inputMode="numeric"
-                value={target}
-                onChange={(e) => setTarget(e.target.value)}
+              <MultiChipGroup
+                legend="ระดับการศึกษา"
+                hint="ทุกระดับการศึกษา"
+                options={EDUCATION_OPTIONS}
+                selected={educationLevels}
+                disabled={isFieldsetDisabled}
+                onToggle={(v) => setEducationLevels((prev) => toggleValue(prev, v))}
+              />
+
+              <MultiChipGroup
+                legend="อาชีพ (ตรงอย่างน้อย 1 อาชีพ)"
+                hint="ทุกอาชีพ"
+                options={OCCUPATION_OPTIONS}
+                selected={occupations}
+                disabled={isFieldsetDisabled}
+                onToggle={(v) => setOccupations((prev) => toggleValue(prev, v))}
+              />
+
+              <MultiChipGroup
+                legend="ช่วงรายได้ต่อเดือน"
+                hint="ทุกช่วงรายได้"
+                options={INCOME_RANGE_OPTIONS}
+                selected={incomeRanges}
+                disabled={isFieldsetDisabled}
+                onToggle={(v) => setIncomeRanges((prev) => toggleValue(prev, v))}
               />
             </div>
 
-            <div className="cp-field">
-              <label htmlFor="ps-reward">รางวัลต่อคน (0–5,000 บาท)</label>
-              <input
-                id="ps-reward"
-                inputMode="decimal"
-                value={reward}
-                onChange={(e) => setReward(e.target.value)}
+            {/* Section C: Interests */}
+            <div className="cp-target-section">
+              <h3 className="cp-target-section-title">ความสนใจและไลฟ์สไตล์</h3>
+
+              <MultiChipGroup
+                legend="หัวข้อที่สนใจ (ตรงอย่างน้อย 1 หัวข้อ)"
+                hint="ทุกความสนใจ"
+                options={INTEREST_OPTIONS}
+                selected={interests}
+                disabled={isFieldsetDisabled}
+                onToggle={(v) => setInterests((prev) => toggleValue(prev, v))}
               />
+            </div>
+
+            {/* Live Targeting Summary */}
+            <div className="cp-target-summary">
+              <span className="cp-target-summary-label">สรุปกลุ่มเป้าหมายที่เลือก:</span>
+              {liveSummaryChips.length === 0 ? (
+                <span className="cp-hint">ผู้ตอบทุกกลุ่มที่มีอายุ 18 ปีขึ้นไปและยืนยันตัวตนแล้ว</span>
+              ) : (
+                <div className="cp-summary-pills">
+                  {liveSummaryChips.map((chip) => (
+                    <span key={chip} className="cp-pill cp-pill-info">
+                      {chip}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Quota & Reward */}
+            <div className="cp-form-grid">
+              <div className="cp-field">
+                <label htmlFor="ps-target">จำนวนผู้ตอบเป้าหมาย (1–100,000 คน)</label>
+                <input
+                  id="ps-target"
+                  inputMode="numeric"
+                  value={target}
+                  onChange={(e) => setTarget(e.target.value)}
+                />
+              </div>
+
+              <div className="cp-field">
+                <label htmlFor="ps-reward">รางวัลต่อคน (0–5,000 บาท)</label>
+                <input
+                  id="ps-reward"
+                  inputMode="decimal"
+                  value={reward}
+                  onChange={(e) => setReward(e.target.value)}
+                />
+              </div>
             </div>
           </fieldset>
         )}
@@ -404,7 +766,7 @@ function Settings({
             <button
               type="button"
               className="cp-btn-primary"
-              disabled={disabled || !dirty || !cost}
+              disabled={disabled || !dirty || !cost || Boolean(ageError)}
               onClick={save}
             >
               บันทึกการตั้งค่า
@@ -562,9 +924,11 @@ function Settings({
           <div>
             <dt>คุณสมบัติกลุ่มเป้าหมาย</dt>
             <dd>
-              {d.supported
-                ? `${PROVINCE_OPTIONS.find((o) => o.value === d.criteria.province)?.label ?? 'ทุกจังหวัด'} · ${GENDER_OPTIONS.find((o) => o.value === d.criteria.gender)?.label ?? 'ทุกเพศ'}`
-                : 'เงื่อนไขเฉพาะโครงการ'}
+              {!d.supported
+                ? 'เงื่อนไขเฉพาะโครงการ'
+                : savedSummaryChips.length === 0
+                  ? 'ผู้ตอบทุกกลุ่มที่มีอายุ 18 ปีขึ้นไป'
+                  : savedSummaryChips.join(' · ')}
             </dd>
           </div>
           <div>

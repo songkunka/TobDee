@@ -3,6 +3,7 @@ import { ERROR_CODES } from '@/lib/i18n/errors';
 import { createSupabaseAdminClient, createSupabaseServerClient } from '@/lib/supabase/v1';
 import { settingsSchema } from '@/modules/surveys/publication';
 import { publicationSandbox } from '@/modules/surveys/sandbox';
+import { normalizeTargetCriteria } from '@/modules/surveys/targeting';
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   if (!publicationSandbox()) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
@@ -18,9 +19,10 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   const parsed = settingsSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return apiError(ERROR_CODES.VALIDATION_FAILED, 400);
   const input = parsed.data;
+  const normalizedCriteria = normalizeTargetCriteria(input.criteria_json);
   const { data, error: failed } = await admin.rpc('configure_sandbox_survey', {
     p_project: id, p_actor: user.id, p_version: input.versionId, p_updated: input.updatedAt,
-    p_reward: input.rewardSatang, p_criteria: input.criteria_json,
+    p_reward: input.rewardSatang, p_criteria: normalizedCriteria,
     p_target: input.quotas[0].target_count, p_label: input.quotas[0].label,
   });
   if (failed || !data) return apiError(ERROR_CODES.VALIDATION_FAILED, 409);

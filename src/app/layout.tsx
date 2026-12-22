@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from 'next';
 import { Noto_Sans_Thai } from 'next/font/google';
+import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import './globals.css';
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#147a63',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#147a63' },
+    { media: '(prefers-color-scheme: dark)', color: '#0d1524' },
+  ],
 };
 
 const notoSansThai = Noto_Sans_Thai({
@@ -23,7 +27,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      ...[16, 32, 48, 192].map(size => ({
+      ...[16, 32, 48, 192].map((size) => ({
         url: `/brand/td-icon-${size}.png`,
         sizes: `${size}x${size}`,
         type: 'image/png',
@@ -33,7 +37,8 @@ export const metadata: Metadata = {
     ],
     apple: { url: '/brand/td-icon-180.png', sizes: '180x180' },
   },
-  description: 'แพลตฟอร์มแบบสอบถามออนไลน์ที่เชื่อมผู้ตอบแบบสอบถามและผู้วิจัยอย่างโปร่งใส ปลอดภัย และได้มาตรฐาน',
+  description:
+    'แพลตฟอร์มแบบสอบถามออนไลน์ที่เชื่อมผู้ตอบแบบสอบถามและผู้วิจัยอย่างโปร่งใส ปลอดภัย และได้มาตรฐาน',
 };
 
 export default function RootLayout({
@@ -42,7 +47,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className={notoSansThai.variable}>
+    <html lang="th" className={notoSansThai.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );
