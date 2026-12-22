@@ -16,7 +16,7 @@ test('policy pages are public and linked without tracking', async ({ page, conte
   expect(await context.cookies()).toEqual([]);
 });
 
-test('registration and Google require explicit choices before leaving', async ({ page }) => {
+test('email registration requires explicit choices and social login links directly without Apple', async ({ page }) => {
   await page.goto('/register');
   const checks = page.getByRole('checkbox');
   await expect(checks).toHaveCount(2);
@@ -28,10 +28,8 @@ test('registration and Google require explicit choices before leaving', async ({
     await expect(box).toBeChecked();
   }
   await page.goto('/login');
-  await page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Google' }).click();
-  await expect(checks).toHaveCount(2);
-  await expect(checks.first()).not.toBeChecked();
-  await page.getByRole('button', { name: 'ดำเนินการต่อด้วย Google' }).click();
-  await expect(checks.first()).toBeFocused();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Google' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Facebook' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'เข้าสู่ระบบด้วย Apple' })).toHaveCount(0);
+  await expect(checks).toHaveCount(0);
 });

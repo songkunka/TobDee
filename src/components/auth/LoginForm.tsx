@@ -17,12 +17,11 @@ interface LoginFormProps {
   initialMode?: 'login' | 'register';
 }
 
-type SocialProvider = 'google' | 'facebook' | 'apple';
+type SocialProvider = 'google' | 'facebook';
 
 const SOCIAL_PROVIDERS: Array<{ id: SocialProvider; label: string }> = [
   { id: 'google', label: 'Google' },
   { id: 'facebook', label: 'Facebook' },
-  { id: 'apple', label: 'Apple' },
 ];
 
 function SocialIcon({ provider }: { provider: SocialProvider }) {
@@ -36,16 +35,9 @@ function SocialIcon({ provider }: { provider: SocialProvider }) {
       </svg>
     );
   }
-  if (provider === 'facebook') {
-    return (
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="#1877F2" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07c0 6.02 4.39 11.01 10.13 11.93v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.96.93-1.96 1.88v2.27h3.33l-.53 3.49h-2.8V24C19.61 23.08 24 18.09 24 12.07z" />
-      </svg>
-    );
-  }
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--td-ink)" aria-hidden="true">
-      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#1877F2" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07c0 6.02 4.39 11.01 10.13 11.93v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.96.93-1.96 1.88v2.27h3.33l-.53 3.49h-2.8V24C19.61 23.08 24 18.09 24 12.07z" />
     </svg>
   );
 }
@@ -70,14 +62,10 @@ export function LoginForm({
   const [showPassword, setShowPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [acknowledgePrivacy, setAcknowledgePrivacy] = useState(false);
-  const [socialAcceptTerms, setSocialAcceptTerms] = useState(false);
-  const [socialAcknowledgePrivacy, setSocialAcknowledgePrivacy] = useState(false);
-  const [activeSocial, setActiveSocial] = useState<SocialProvider | null>(null);
 
   const passwordChecks = evaluatePasswordRules(passwordValue);
   const passwordReady = passwordChecks.every((rule) => rule.met);
   const consentReady = acceptTerms && acknowledgePrivacy;
-  const socialConsentReady = socialAcceptTerms && socialAcknowledgePrivacy;
 
   const [socialNotice, setSocialNotice] = useState<string | null>(null);
   const [oauthPending, setOauthPending] = useState<SocialProvider | null>(null);
@@ -157,57 +145,20 @@ export function LoginForm({
 
         <div className="mt-6 space-y-2.5">
           {SOCIAL_PROVIDERS.map(({ id, label }) => {
-            const expanded = activeSocial === id;
             const loading = oauthPending === id;
             return (
-              <div key={id} className="space-y-2">
-                <button
-                  type="button"
-                  disabled={oauthPending !== null}
-                  aria-expanded={expanded}
-                  onClick={() => {
-                    setSocialNotice(null);
-                    setSocialAcceptTerms(false);
-                    setSocialAcknowledgePrivacy(false);
-                    setActiveSocial(expanded ? null : id);
-                  }}
-                  className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-full border border-[var(--td-line)] bg-white px-4 text-sm font-semibold text-[var(--td-ink)] transition hover:border-[var(--td-tint-line)] hover:bg-[#f4faf7] disabled:opacity-60"
-                >
-                  <SocialIcon provider={id} />
-                  <span>{loading ? `กำลังเชื่อมต่อไป ${label}...` : `เข้าสู่ระบบด้วย ${label}`}</span>
-                </button>
-                {expanded && (
-                  <form
-                    className="space-y-3 rounded-2xl border border-[#c6dbd2] bg-[#f8fcfa] p-4 text-sm"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      if (!socialConsentReady) return;
-                      void handleSocialOAuth(id);
-                    }}
-                  >
-                    <p className="text-[var(--td-ink)]">
-                      {label} จะให้คุณเลือกบัญชีและตรวจสอบข้อมูลที่แชร์กับตอบดี ระบบจะสร้างบัญชีให้อัตโนมัติเมื่อใช้งานครั้งแรก
-                    </p>
-                    <AccountChecks
-                      acceptTerms={socialAcceptTerms}
-                      acknowledgePrivacy={socialAcknowledgePrivacy}
-                      onAcceptTermsChange={setSocialAcceptTerms}
-                      onAcknowledgePrivacyChange={setSocialAcknowledgePrivacy}
-                    />
-                    <button
-                      type="submit"
-                      disabled={oauthPending !== null || !socialConsentReady}
-                      className={`flex min-h-[44px] w-full items-center justify-center rounded-full px-4 text-sm font-semibold transition ${
-                        oauthPending === null && socialConsentReady
-                          ? 'bg-[var(--td-emerald)] text-white hover:bg-[var(--td-emerald-hover)]'
-                          : 'cursor-not-allowed bg-[#d4dce6] text-[#64748b]'
-                      }`}
-                    >
-                      {loading ? 'กำลังเชื่อมต่อ…' : `ดำเนินการต่อด้วย ${label}`}
-                    </button>
-                  </form>
-                )}
-              </div>
+              <button
+                key={id}
+                type="button"
+                disabled={oauthPending !== null}
+                onClick={() => {
+                  void handleSocialOAuth(id);
+                }}
+                className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-full border border-[var(--td-line)] bg-white px-4 text-sm font-semibold text-[var(--td-ink)] transition hover:border-[var(--td-tint-line)] hover:bg-[#f4faf7] disabled:opacity-60"
+              >
+                <SocialIcon provider={id} />
+                <span>{loading ? `กำลังเชื่อมต่อไป ${label}...` : `เข้าสู่ระบบด้วย ${label}`}</span>
+              </button>
             );
           })}
 
@@ -222,7 +173,6 @@ export function LoginForm({
             disabled={oauthPending !== null}
             onClick={() => {
               setSocialNotice(null);
-              setActiveSocial(null);
               setStep('credentials');
             }}
             className="td-primary min-h-[46px] w-full"
