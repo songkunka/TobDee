@@ -39,6 +39,16 @@ export async function AuthScreen({ params }: {
               ยืนยันการเข้าสู่ระบบไม่ได้ ลองเข้าสู่ระบบอีกครั้งในเบราว์เซอร์ที่ใช้สมัคร
             </p>
           )}
+          {params.reason === 'provider_email_missing' && (
+            <p role="alert" className="mb-4 rounded-xl border border-[#f5c2c0] bg-[#fef2f2] px-3.5 py-2.5 text-sm text-[#991b1b]">
+              ไม่สามารถดึงอีเมลจากบัญชีโซเชียลนี้ได้ กรุณาตรวจสอบว่าบัญชี Facebook มีอีเมลที่ยืนยันแล้วและอนุญาตการเข้าถึงอีเมล หรือเข้าสู่ระบบด้วย Google / อีเมลแทน
+            </p>
+          )}
+          {params.reason === 'oauth_cancelled' && (
+            <p role="alert" className="mb-4 rounded-xl border border-[var(--td-line)] bg-[#f4f8f6] px-3.5 py-2.5 text-sm text-[var(--td-ink)]">
+              ยกเลิกการเชื่อมต่อบัญชีแล้ว คุณสามารถลองเข้าสู่ระบบอีกครั้งได้
+            </p>
+          )}
           {(nextPath === '/my-surveys/create' || nextPath === '/surveys') && (
             <p className="mb-4 rounded-xl bg-[#f3f9f6] px-3.5 py-2 text-center text-sm font-medium text-[var(--td-emerald-hover)]">
               {nextPath === '/surveys' ? 'เข้าสู่ระบบเพื่อดูรายการแบบสอบถาม' : 'เข้าสู่ระบบเพื่อสร้างโครงการเก็บข้อมูล'}

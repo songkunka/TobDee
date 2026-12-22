@@ -67,6 +67,20 @@ export async function GET(request: Request) {
     }
   }
 
+  const oauthError = searchParams.get('error');
+  const oauthErrorDescription = searchParams.get('error_description') ?? '';
+  if (oauthError) {
+    const descLower = oauthErrorDescription.toLowerCase();
+    if (descLower.includes('email')) {
+      retry.searchParams.set('reason', 'provider_email_missing');
+    } else if (oauthError === 'access_denied') {
+      retry.searchParams.set('reason', 'oauth_cancelled');
+    } else {
+      retry.searchParams.set('reason', 'callback_failed');
+    }
+    return NextResponse.redirect(retry);
+  }
+
   retry.searchParams.set('reason', 'callback_failed');
   return NextResponse.redirect(retry);
 }

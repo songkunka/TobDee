@@ -115,7 +115,14 @@ export function LoginForm({
       const redirectTo = authCallbackUrl(window.location.origin, nextPath);
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
-        options: { redirectTo },
+        options:
+          provider === 'facebook'
+            ? {
+                redirectTo,
+                scopes: 'email,public_profile',
+                queryParams: { auth_type: 'rerequest' },
+              }
+            : { redirectTo },
       });
       if (error) {
         setSocialNotice(`ไม่สามารถเชื่อมต่อกับ ${label} ได้ในขณะนี้ กรุณาลองอีกครั้งหรือเข้าสู่ระบบด้วยอีเมล`);
