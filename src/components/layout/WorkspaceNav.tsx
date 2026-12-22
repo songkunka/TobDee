@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { isTrackableNavigationLink } from '@/components/ui/navigation-utils';
 
 export interface WorkspaceNavItem {
   href: string;
@@ -15,19 +17,46 @@ interface WorkspaceNavProps {
 
 export function WorkspaceNav({ workspaceLabel, items }: WorkspaceNavProps) {
   const pathname = usePathname();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
 
   return (
     <nav aria-label={`เมนู${workspaceLabel}`}>
       {items.map((item) => {
         const isActive = pathname === item.href;
+        const isPending = pendingHref === item.href;
         return (
           <Link
             key={item.href}
             aria-current={isActive ? 'page' : undefined}
+            aria-busy={isPending || undefined}
+            data-pending={isPending ? 'true' : undefined}
             href={item.href}
             className={`td-nav-item ${isActive ? 'active' : ''}`}
+            onClick={(e) => {
+              if (
+                isTrackableNavigationLink(
+                  {
+                    href: item.href,
+                    defaultPrevented: e.defaultPrevented,
+                    button: e.button,
+                    metaKey: e.metaKey,
+                    ctrlKey: e.ctrlKey,
+                    shiftKey: e.shiftKey,
+                    altKey: e.altKey,
+                  },
+                  window.location.href,
+                )
+              ) {
+                setPendingHref(item.href);
+              }
+            }}
           >
-            {item.label}
+            <span>{item.label}</span>
+            {isPending && <span className="td-nav-spinner" aria-hidden="true" />}
           </Link>
         );
       })}

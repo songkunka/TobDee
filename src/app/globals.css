@@ -345,6 +345,99 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a {
   transition: color .18s;
 }
 nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { color: var(--td-emerald-hover); text-decoration: none; }
+
+/* Lightweight Global Route Progress Bar (GPU transform/opacity only) */
+@keyframes td-nav-trickle {
+  0% { transform: scaleX(0.14); }
+  45% { transform: scaleX(0.58); }
+  100% { transform: scaleX(0.86); }
+}
+
+@keyframes td-nav-spin {
+  to { transform: rotate(360deg); }
+}
+
+.td-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 220ms ease;
+}
+
+.td-nav-progress-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--td-emerald) 0%, #26b892 65%, #6ee7c3 100%);
+  box-shadow: 0 0 8px rgba(38, 184, 146, 0.55);
+  will-change: transform;
+  animation: td-nav-trickle 6.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.td-nav-progress[data-phase='finishing'] {
+  opacity: 0;
+}
+
+.td-nav-progress[data-phase='finishing'] .td-nav-progress-bar {
+  animation: none;
+  transform: scaleX(1);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Inline Menu Pending Spinner (zero layout shift, compositor-only) */
+.td-nav-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0.9;
+  will-change: transform;
+  animation: td-nav-spin 0.65s linear infinite;
+}
+
+.td-nav-spinner-inline {
+  margin-left: 6px;
+  width: 12px;
+  height: 12px;
+  border-width: 1.8px;
+}
+
+.td-nav-spinner-dark {
+  margin-left: 4px;
+  width: 13px;
+  height: 13px;
+  color: var(--td-emerald);
+}
+
+.td-nav-item:active {
+  transform: scale(0.985);
+}
+
+.td-nav-item[data-pending='true'] {
+  background: rgba(20, 122, 99, 0.28);
+  color: #ffffff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .td-nav-progress-bar {
+    animation: none;
+    transform: scaleX(0.68);
+  }
+  .td-nav-spinner {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.65;
+  }
 }

@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { activeProjectIdOf, areaOf, homes, sharedPath, workPath, type Area } from '@/lib/workspace';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { isTrackableNavigationLink } from '@/components/ui/navigation-utils';
 import { logoutAction } from '@/features/auth/actions';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { NotificationCenter } from '@/components/notifications/NotificationCenter';
@@ -79,12 +80,63 @@ function useOtherPage(userId: string, current: Area, task: string) {
 
 export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, children }: ProfileShellProps) {
   const pathname = usePathname();
-  const task = workPath(pathname, useSearchParams().get('from'));
+  const searchParams = useSearchParams();
+  const searchStr = searchParams.toString();
+  const task = workPath(pathname, searchParams.get('from'));
   const area = areaOf(task) ?? 'answer';
   const otherPage = useOtherPage(userId, area, task);
   const answering = area === 'answer';
   const activeProjectId = !answering ? activeProjectIdOf(pathname) : null;
   const projectNav = activeProjectId ? projectSubMenu(activeProjectId) : [];
+
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const pendingTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    setPendingHref(null);
+    if (pendingTimer.current !== null) {
+      window.clearTimeout(pendingTimer.current);
+      pendingTimer.current = null;
+    }
+  }, [pathname, searchStr]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingTimer.current !== null) {
+        window.clearTimeout(pendingTimer.current);
+      }
+    };
+  }, []);
+
+  function startNav(
+    event: React.MouseEvent<HTMLAnchorElement>,
+    targetHref: string,
+  ) {
+    if (
+      !isTrackableNavigationLink(
+        {
+          href: targetHref,
+          defaultPrevented: event.defaultPrevented,
+          button: event.button,
+          metaKey: event.metaKey,
+          ctrlKey: event.ctrlKey,
+          shiftKey: event.shiftKey,
+          altKey: event.altKey,
+        },
+        window.location.href,
+      )
+    ) {
+      return;
+    }
+    setPendingHref(targetHref);
+    if (pendingTimer.current !== null) {
+      window.clearTimeout(pendingTimer.current);
+    }
+    pendingTimer.current = window.setTimeout(() => {
+      setPendingHref(null);
+      pendingTimer.current = null;
+    }, 8000);
+  }
 
   const compactHeader = answering
     ? menus.answer.concat(rewards).some(item => item.href === pathname)
@@ -120,12 +172,17 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
   const itemLink = ({ key, label, href, short }: NavItem) => {
     const projectParent = key === 'projects' && Boolean(activeProjectId);
     const target = sharedPath(href, task);
+    const isPending = pendingHref === target;
     return (
       <Link key={href} href={target}
         prefetch={target.includes('?') ? false : undefined}
-        aria-current={pathname === href ? 'page' : projectParent ? 'location' : undefined}>
+        aria-current={pathname === href ? 'page' : projectParent ? 'location' : undefined}
+        aria-busy={isPending || undefined}
+        data-pending={isPending ? 'true' : undefined}
+        onClick={(e) => startNav(e, target)}>
         <Icon name={key} />
-        {short ? <><span className="td-wide">{label}</span><span className="td-small">{short}</span></> : label}
+        {short ? <><span className="td-wide">{label}</span><span className="td-small">{short}</span></> : <span>{label}</span>}
+        {isPending && <span className="td-nav-spinner" aria-hidden="true" />}
       </Link>
     );
   };
@@ -135,7 +192,18 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
         <p className="td-muted">ตั้งค่าบัญชี</p>
         <ThemeToggleItem />
         {account.map(itemLink)}
-        {isBackOffice && <Link href="/admin"><Icon name="privacy" />ผู้ดูแลระบบ</Link>}
+        {isBackOffice && (
+          <Link
+            href="/admin"
+            data-pending={pendingHref === '/admin' ? 'true' : undefined}
+            aria-busy={pendingHref === '/admin' || undefined}
+            onClick={(e) => startNav(e, '/admin')}
+          >
+            <Icon name="privacy" />
+            <span>ผู้ดูแลระบบ</span>
+            {pendingHref === '/admin' && <span className="td-nav-spinner" aria-hidden="true" />}
+          </Link>
+        )}
         <form action={logoutAction}>
           <button type="submit"><Icon name="logout" />ออกจากระบบ</button>
         </form>
@@ -200,15 +268,49 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
           {compactHeader ? (
             <h1>{headerTitle}</h1>
           ) : returnLabel ? (
-            <Link className="td-back-link" href={task}>
-              ← {returnLabel}
+            <Link
+              className="td-back-link"
+              href={task}
+              data-pending={pendingHref === task ? 'true' : undefined}
+              onClick={(e) => startNav(e, task)}
+            >
+              <span>← {returnLabel}</span>
+              {pendingHref === task && <span className="td-nav-spinner td-nav-spinner-dark" aria-hidden="true" />}
             </Link>
           ) : null}
           <div className="td-account">
             <NotificationCenter userId={userId} />
             <nav className="td-switch" aria-label="สลับพื้นที่">
-              <Link href={answering ? task : otherPage} aria-current={answering ? 'true' : undefined}>ผู้ตอบ</Link>
-              <Link href={answering ? otherPage : task} aria-current={!answering ? 'true' : undefined}>ผู้เก็บข้อมูล</Link>
+              {(() => {
+                const answerHref = answering ? task : otherPage;
+                const collectHref = answering ? otherPage : task;
+                const answerPending = !answering && pendingHref === answerHref;
+                const collectPending = answering && pendingHref === collectHref;
+                return (
+                  <>
+                    <Link
+                      href={answerHref}
+                      aria-current={answering ? 'true' : undefined}
+                      data-pending={answerPending ? 'true' : undefined}
+                      aria-busy={answerPending || undefined}
+                      onClick={(e) => startNav(e, answerHref)}
+                    >
+                      <span>ผู้ตอบ</span>
+                      {answerPending && <span className="td-nav-spinner td-nav-spinner-inline" aria-hidden="true" />}
+                    </Link>
+                    <Link
+                      href={collectHref}
+                      aria-current={!answering ? 'true' : undefined}
+                      data-pending={collectPending ? 'true' : undefined}
+                      aria-busy={collectPending || undefined}
+                      onClick={(e) => startNav(e, collectHref)}
+                    >
+                      <span>ผู้เก็บข้อมูล</span>
+                      {collectPending && <span className="td-nav-spinner td-nav-spinner-inline" aria-hidden="true" />}
+                    </Link>
+                  </>
+                );
+              })()}
             </nav>
           </div>
         </div>
@@ -227,16 +329,23 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
               {projectNav.length > 0 && (
                 <div className="td-nav-section" role="group" aria-label="จัดการแบบสอบถามนี้">
                   <p className="td-nav-section-title">จัดการแบบสอบถามนี้</p>
-                  {projectNav.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-current={pathname === item.href ? 'page' : undefined}
-                    >
-                      <Icon name={item.key} size={19} />
-                      <span>{item.label}</span>
-                    </Link>
-                  ))}
+                  {projectNav.map((item) => {
+                    const isPending = pendingHref === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={pathname === item.href ? 'page' : undefined}
+                        aria-busy={isPending || undefined}
+                        data-pending={isPending ? 'true' : undefined}
+                        onClick={(e) => startNav(e, item.href)}
+                      >
+                        <Icon name={item.key} size={19} />
+                        <span>{item.label}</span>
+                        {isPending && <span className="td-nav-spinner" aria-hidden="true" />}
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
               {profileMenu}
@@ -254,19 +363,31 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
             <div className="td-more">{secondary}</div>
           </details>
         </nav>
-        <main id="workspace" tabIndex={-1} className="min-w-0">
+        <main
+          id="workspace"
+          tabIndex={-1}
+          className="min-w-0"
+          data-nav-pending={pendingHref ? 'true' : undefined}
+        >
           {projectNav.length > 0 && (
             <nav className="td-project-mobile-nav" aria-label="เมนูภายในโครงการ">
-              {projectNav.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={pathname === item.href ? 'page' : undefined}
-                >
-                  <Icon name={item.key} size={16} />
-                  <span>{item.short ?? item.label}</span>
-                </Link>
-              ))}
+              {projectNav.map((item) => {
+                const isPending = pendingHref === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={pathname === item.href ? 'page' : undefined}
+                    aria-busy={isPending || undefined}
+                    data-pending={isPending ? 'true' : undefined}
+                    onClick={(e) => startNav(e, item.href)}
+                  >
+                    <Icon name={item.key} size={16} />
+                    <span>{item.short ?? item.label}</span>
+                    {isPending && <span className="td-nav-spinner td-nav-spinner-inline" aria-hidden="true" />}
+                  </Link>
+                );
+              })}
             </nav>
           )}
           {children}

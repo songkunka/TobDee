@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
+import { Suspense } from 'react';
 import { Noto_Sans_Thai } from 'next/font/google';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
+import { NavigationProgress } from '@/components/ui/NavigationProgress';
 import './globals.css';
 
 export const viewport: Viewport = {
@@ -51,7 +53,12 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }
