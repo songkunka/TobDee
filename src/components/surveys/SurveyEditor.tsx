@@ -18,8 +18,10 @@ import {
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { focusEditor, QuestionCard, type EditableQuestion } from './QuestionCard';
+import { GoogleFormImportModal } from './GoogleFormImportModal';
 import { SurveyPreview } from './SurveyPreview';
 import { useConfirmation } from './ConfirmDialog';
+import type { ImportedGoogleForm } from '@/modules/surveys/google-forms-import';
 import './builder.css';
 
 type EditableSection = Omit<Section, 'questions'> & { questions: EditableQuestion[] };
@@ -216,6 +218,7 @@ function FormBuilderCore({
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [recovery, setRecovery] = useState<{
@@ -569,9 +572,39 @@ function FormBuilderCore({
     }
   }
 
+  function applyGoogleFormImport(imported: ImportedGoogleForm) {
+    if (canEditProjectMeta) {
+      setTitle(imported.title);
+      setDescription(imported.description);
+      setMetaDirty(true);
+    }
+    const nextDraft = editable(imported.draft);
+    setDraft(nextDraft);
+    setActiveTarget({
+      section: 0,
+      questionKey: nextDraft.sections[0]?.questions[0]?.editorKey,
+    });
+    setDirty(true);
+    setPreview(false);
+    setError('');
+    setStatus(
+      `นำเข้าจาก Google Forms เรียบร้อย (${imported.report.totalQuestions} ข้อ · ${imported.report.totalSections} ส่วน) — ตรวจแก้ไขและกดบันทึกได้เลย`,
+    );
+  }
+
+  const hasTypedContent =
+    Boolean(title.trim()) ||
+    draft.sections.some((s) => s.questions.some((q) => Boolean(q.text.trim())));
+
   return (
     <>
       {dialog}
+      <GoogleFormImportModal
+        open={importOpen}
+        hasExistingContent={hasTypedContent}
+        onClose={() => setImportOpen(false)}
+        onApply={applyGoogleFormImport}
+      />
 
       {/* Top Sticky Action Bar */}
       <div className="sb-tools">
@@ -586,6 +619,23 @@ function FormBuilderCore({
           </div>
 
           <div className="sb-tools-right">
+            {!locked && (
+              <button
+                type="button"
+                className="sb-btn-outline"
+                disabled={saving || !!recovery}
+                onClick={() => setImportOpen(true)}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <path d="M12 18v-6" />
+                  <path d="m9 15 3 3 3-3" />
+                </svg>
+                <span>นำเข้าจาก Google Forms</span>
+              </button>
+            )}
+
             <button
               type="button"
               className="sb-btn-outline"

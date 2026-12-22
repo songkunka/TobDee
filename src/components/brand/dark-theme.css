@@ -1231,3 +1231,41 @@
 [data-theme="dark"] .cp-ready-item-done .cp-ready-cta {
   color: #6ee7c3;
 }
+
+/* Google Forms Import Modal Dark Mode */
+[data-theme="dark"] .gf-import-modal {
+  background: var(--td-surface);
+  border-color: var(--td-line);
+  color: var(--td-ink);
+}
+
+[data-theme="dark"] .gf-import-field input {
+  background: var(--td-surface-alt);
+  border-color: var(--td-line);
+  color: var(--td-ink);
+}
+
+[data-theme="dark"] .gf-import-guide,
+[data-theme="dark"] .gf-import-preview-title,
+[data-theme="dark"] .gf-import-q-type {
+  background: var(--td-surface-alt);
+  border-color: var(--td-line);
+}
+
+[data-theme="dark"] .gf-import-alert-error {
+  background: rgba(190, 42, 54, 0.16);
+  border-color: rgba(248, 146, 155, 0.45);
+  color: #fecaca;
+}
+
+[data-theme="dark"] .gf-import-alert-info {
+  background: rgba(20, 150, 116, 0.16);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+}
+
+[data-theme="dark"] .gf-import-alert-warn {
+  background: rgba(217, 155, 38, 0.15);
+  border-color: rgba(245, 198, 95, 0.4);
+  color: #fde68a;
+}
