@@ -10,6 +10,7 @@ import {
   RadioCardGroup,
   SelectDropdown,
 } from '@/components/profile-ui/ProfileFields';
+import { BirthDateInput } from './BirthDateInput';
 import {
   evaluateBirthDateEligibility,
   evaluateSelfDeclaredAgeEligibility,
@@ -306,16 +307,14 @@ export function WelcomeWizard({
                   <label htmlFor="wiz-dob-input" className="wiz-field-label">
                     วัน/เดือน/ปีเกิด (ค.ศ.)
                   </label>
-                  <input
+                  <BirthDateInput
                     id="wiz-dob-input"
-                    type="date"
-                    className="ob-date-input"
                     min="1900-01-01"
                     max={todayIso}
                     value={birthDate}
                     required={!draft.birth_year}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                    disabled={saving || ageLocked}
+                    onChange={(val) => {
                       const check = val ? evaluateBirthDateEligibility(val) : null;
                       onChange({
                         birth_date: val || null,

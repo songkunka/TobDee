@@ -289,6 +289,12 @@
   justify-items: start;
 }
 
+.ob-date-field {
+  position: relative;
+  width: 100%;
+  max-width: 22rem;
+}
+
 .ob-date-input {
   width: 100%;
   max-width: 22rem;
@@ -302,6 +308,54 @@
   color: var(--td-ink);
   font-variant-numeric: tabular-nums;
   transition: border-color 0.16s, box-shadow 0.16s;
+}
+
+.ob-date-text {
+  padding-right: 2.85rem;
+}
+
+.ob-date-native-proxy {
+  position: absolute;
+  right: 0.45rem;
+  top: 50%;
+  width: 2.2rem;
+  height: 2.2rem;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ob-date-cal-btn {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--td-ink);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.ob-date-cal-btn:hover:not(:disabled) {
+  background: var(--td-tint);
+  color: var(--td-emerald-hover);
+}
+
+.ob-date-cal-btn:focus-visible {
+  outline: 2px solid var(--td-emerald);
+  outline-offset: 1px;
+}
+
+.ob-date-cal-btn:disabled {
+  color: var(--td-muted);
+  cursor: not-allowed;
 }
 
 .ob-date-input:hover:not(:disabled) {
@@ -714,6 +768,7 @@
   }
 
   .ob-select-wrap,
+  .ob-date-field,
   .ob-date-input {
     max-width: none;
   }

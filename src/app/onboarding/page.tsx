@@ -1,5 +1,6 @@
 'use client';
 
+import { BirthDateInput } from './BirthDateInput';
 import { DeeDee } from '@/components/brand/DeeDee';
 import { areaOf, sharedPath } from '@/lib/workspace';
 import { Suspense, useMemo, useState } from 'react';
@@ -416,16 +417,14 @@ function OnboardingFlow() {
                   )}
 
                   <div className="ob-date-row">
-                    <input
+                    <BirthDateInput
                       id="ob-dob-input"
-                      type="date"
-                      className="ob-date-input"
                       min="1900-01-01"
                       max={todayIso}
                       value={birthDate}
                       required={!draft.birth_year}
-                      onChange={(e) => {
-                        const val = e.target.value;
+                      disabled={saving || ageLocked}
+                      onChange={(val) => {
                         const check = val ? evaluateBirthDateEligibility(val) : null;
                         change({
                           birth_date: val || null,
