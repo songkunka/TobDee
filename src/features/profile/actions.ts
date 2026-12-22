@@ -21,7 +21,14 @@ export async function updateRespondentProfileAction(
     return { error: 'ยังไม่ได้ตั้งค่าการเชื่อมต่อฐานข้อมูล Supabase' };
   }
 
-  if (!runtimePolicy().accountWrites) return { error: 'ระบบปิดการแก้ไขโปรไฟล์ในสภาพแวดล้อมนี้' };
+  const policy = runtimePolicy();
+  if (!policy.accountWrites) {
+    console.warn('[profile.update] blocked by runtimePolicy', {
+      appEnv: policy.appEnv,
+      issues: policy.issues,
+    });
+    return { error: 'ระบบบันทึกโปรไฟล์ยังไม่พร้อมใช้งานชั่วคราว กรุณาลองใหม่อีกครั้งภายหลัง' };
+  }
   const parsed = respondentProfileSchema.safeParse({
     displayName: formData.get('displayName'),
     ageBand: formData.get('ageBand'),

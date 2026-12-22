@@ -52,6 +52,34 @@ it('keeps legitimate account changes separate from sandbox providers in producti
   expect(runtimePolicy({...prod,BRANCH:'develop'}).accountWrites).toBe(false);
 });
 
+it('allows production registration on Netlify main deploy without optional pin refs or duplicate APP_ENV', () => {
+  const netlifyProd = {
+    NEXT_PUBLIC_SUPABASE_URL: target(productionRef),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test',
+    CONTEXT: 'production',
+    BRANCH: 'main',
+    ALLOW_SANDBOX_WRITES: '',
+    IDENTITY_PROVIDER_MODE: '',
+  };
+  expect(runtimePolicy(netlifyProd)).toMatchObject({
+    appEnv: 'production',
+    issues: [],
+    accountWrites: true,
+    sandboxWrites: false,
+    liveServices: false,
+  });
+  // Still blocks mismatched explicit production ref or pointing production at staging ref
+  expect(runtimePolicy({
+    ...netlifyProd,
+    PRODUCTION_SUPABASE_PROJECT_REF: stagingRef,
+  }).accountWrites).toBe(false);
+  expect(runtimePolicy({
+    ...netlifyProd,
+    NEXT_PUBLIC_SUPABASE_URL: target(stagingRef),
+    STAGING_SUPABASE_PROJECT_REF: stagingRef,
+  }).accountWrites).toBe(false);
+});
+
 it('never constructs providers or contacts Supabase on a disallowed write',async()=>{
   useTrialEnv();
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL',target(productionRef));

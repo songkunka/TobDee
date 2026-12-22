@@ -20,6 +20,14 @@ export interface AuthActionState {
   success?: string;
 }
 
+function resolveSiteUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    process.env.URL?.trim() ||
+    'http://localhost:3000'
+  );
+}
+
 export async function registerAction(
   _prevState: AuthActionState | undefined,
   formData: FormData
@@ -31,8 +39,15 @@ export async function registerAction(
     };
   }
 
-  if (!runtimePolicy().accountWrites) {
-    return { error: 'ยังไม่เปิดรับสมัครสมาชิกในสภาพแวดล้อมนี้ บัญชีเดิมยังเข้าสู่ระบบได้' };
+  const policy = runtimePolicy();
+  if (!policy.accountWrites) {
+    console.warn('[auth.register] blocked by runtimePolicy', {
+      appEnv: policy.appEnv,
+      issues: policy.issues,
+    });
+    return {
+      error: 'ระบบสมัครสมาชิกยังไม่พร้อมใช้งานชั่วคราว กรุณาลองใหม่อีกครั้งภายหลัง',
+    };
   }
 
   const parsed = registerSchema.safeParse({
@@ -50,7 +65,7 @@ export async function registerAction(
   const supabase = await createSupabaseServerClient();
   const next = sanitizeNextPath(formData.get('next'));
   const postRegisterNext = next === '/dashboard' ? '/onboarding?welcome=1' : next;
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+  const siteUrl = resolveSiteUrl();
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -254,8 +269,7 @@ export async function requestPasswordResetAction(
   }
 
   const supabase = await createSupabaseServerClient();
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'http://localhost:3000';
+  const siteUrl = resolveSiteUrl();
   const redirectTo = authCallbackUrl(siteUrl, '/reset-password');
 
   const { error } = await supabase.auth.resetPasswordForEmail(
