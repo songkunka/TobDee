@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   THEME_INIT_SCRIPT,
@@ -18,5 +20,15 @@ describe('TobDee Theme Mode', () => {
     expect(THEME_INIT_SCRIPT).toContain(THEME_STORAGE_KEY);
     expect(THEME_INIT_SCRIPT).toContain('dataset.theme');
     expect(THEME_INIT_SCRIPT).toContain('colorScheme');
+  });
+
+  it('defines dedicated dark-mode surfaces for the public landing page', () => {
+    const landingCss = readFileSync(
+      resolve(process.cwd(), 'src/components/selling-replica/styles/tobdee-landing.css'),
+      'utf8',
+    );
+    expect(landingCss).toContain('[data-theme="dark"] .tb-landing-root');
+    expect(landingCss).toContain('background: var(--td-canvas);');
+    expect(landingCss).not.toMatch(/\.tb-collect-lead\s*\{[^}]*var\(--td-tint-hover\)/);
   });
 });

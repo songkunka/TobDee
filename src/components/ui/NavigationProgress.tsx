@@ -2,13 +2,25 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { isTrackableNavigationLink } from './navigation-utils';
+import {
+  extractAnchorNavigationLabel,
+  isTrackableNavigationLink,
+} from './navigation-utils';
+import { NavLoadingDots } from './NavLoadingDots';
 
 type BarPhase = 'idle' | 'loading' | 'finishing';
 
+const PILL_DELAY_MS = 160;
+const FINISH_DURATION_MS = 240;
+const SAFETY_RESET_MS = 9000;
+
 /**
- * Ultra-lightweight top route progress bar powered purely by GPU-composited
- * CSS transform/opacity transitions (no RAF/interval churn).
+ * Coordinated global navigation motion layer:
+ * 1. Immediate luminous shimmering top progress bar (frame 0).
+ * 2. Delayed frosted-glass status pill with 3-dot wave motion after 160ms so
+ *    instant transitions stay quiet while slower server navigations feel alive.
+ * 3. Root `data-nav-loading` + clicked-anchor `data-td-nav-active` flags so
+ *    workspace content and clicked buttons respond cohesively with zero JS loops.
  */
 export function NavigationProgress() {
   const pathname = usePathname();
@@ -16,11 +28,20 @@ export function NavigationProgress() {
   const routeKey = `${pathname}?${searchParams.toString()}`;
 
   const [phase, setPhase] = useState<BarPhase>('idle');
+  const [showPill, setShowPill] = useState(false);
+  const [targetLabel, setTargetLabel] = useState<string | null>(null);
+
   const lastRouteRef = useRef(routeKey);
+  const activeAnchorRef = useRef<HTMLAnchorElement | null>(null);
+  const pillTimerRef = useRef<number | null>(null);
   const finishTimerRef = useRef<number | null>(null);
   const safetyTimerRef = useRef<number | null>(null);
 
   const clearTimers = () => {
+    if (pillTimerRef.current !== null) {
+      window.clearTimeout(pillTimerRef.current);
+      pillTimerRef.current = null;
+    }
     if (finishTimerRef.current !== null) {
       window.clearTimeout(finishTimerRef.current);
       finishTimerRef.current = null;
@@ -31,32 +52,62 @@ export function NavigationProgress() {
     }
   };
 
-  // Complete bar cleanly whenever the route changes
+  const clearDomMarkers = () => {
+    delete document.documentElement.dataset.navLoading;
+    if (activeAnchorRef.current) {
+      delete activeAnchorRef.current.dataset.tdNavActive;
+      activeAnchorRef.current = null;
+    }
+  };
+
+  // Complete motion cleanly whenever the route changes
   useEffect(() => {
     if (lastRouteRef.current === routeKey) return;
     lastRouteRef.current = routeKey;
     clearTimers();
+    clearDomMarkers();
 
     setPhase((prev) => {
       if (prev === 'idle') return 'idle';
       finishTimerRef.current = window.setTimeout(() => {
         setPhase('idle');
+        setShowPill(false);
+        setTargetLabel(null);
         finishTimerRef.current = null;
-      }, 240);
+      }, FINISH_DURATION_MS);
       return 'finishing';
     });
   }, [routeKey]);
 
   // Single delegated click listener for all internal <Link>/<a> navigations
   useEffect(() => {
-    const startLoading = () => {
+    const startLoading = (label: string | null, anchor: HTMLAnchorElement | null) => {
       clearTimers();
+      clearDomMarkers();
+
+      document.documentElement.dataset.navLoading = 'true';
+      if (anchor) {
+        anchor.dataset.tdNavActive = 'true';
+        activeAnchorRef.current = anchor;
+      }
+
+      setTargetLabel(label);
+      setShowPill(false);
       setPhase('loading');
-      // Safety reset if navigation is cancelled (e.g. unsaved-changes confirm)
+
+      pillTimerRef.current = window.setTimeout(() => {
+        setShowPill(true);
+        pillTimerRef.current = null;
+      }, PILL_DELAY_MS);
+
+      // Safety reset if navigation is cancelled or stalls
       safetyTimerRef.current = window.setTimeout(() => {
+        clearDomMarkers();
         setPhase('idle');
+        setShowPill(false);
+        setTargetLabel(null);
         safetyTimerRef.current = null;
-      }, 8000);
+      }, SAFETY_RESET_MS);
     };
 
     const handleClick = (event: MouseEvent) => {
@@ -81,18 +132,19 @@ export function NavigationProgress() {
       );
 
       if (trackable) {
-        startLoading();
+        startLoading(extractAnchorNavigationLabel(anchor), anchor);
       }
     };
 
     const handlePopState = () => {
-      startLoading();
+      startLoading(null, null);
     };
 
     document.addEventListener('click', handleClick, false);
     window.addEventListener('popstate', handlePopState);
     return () => {
       clearTimers();
+      clearDomMarkers();
       document.removeEventListener('click', handleClick, false);
       window.removeEventListener('popstate', handlePopState);
     };
@@ -101,14 +153,33 @@ export function NavigationProgress() {
   if (phase === 'idle') return null;
 
   return (
-    <div
-      className="td-nav-progress"
-      data-phase={phase}
-      role="progressbar"
-      aria-label="กำลังเปลี่ยนหน้า"
-      aria-busy="true"
-    >
-      <span className="td-nav-progress-bar" />
-    </div>
+    <>
+      <div
+        className="td-nav-progress"
+        data-phase={phase}
+        role="progressbar"
+        aria-label="กำลังเปลี่ยนหน้า"
+        aria-busy="true"
+      >
+        <span className="td-nav-progress-bar">
+          <span className="td-nav-progress-sheen" aria-hidden="true" />
+        </span>
+      </div>
+
+      {showPill && (
+        <div
+          className="td-nav-pill"
+          data-phase={phase}
+          role="status"
+          aria-live="polite"
+        >
+          <span className="td-nav-pill-pulse" aria-hidden="true" />
+          <span className="td-nav-pill-text">
+            {targetLabel ? `กำลังเปิด ${targetLabel}` : 'กำลังโหลดหน้าถัดไป'}
+          </span>
+          <NavLoadingDots variant="pill" />
+        </div>
+      )}
+    </>
   );
 }

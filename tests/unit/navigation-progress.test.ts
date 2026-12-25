@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { isTrackableNavigationLink } from '@/components/ui/navigation-utils';
+import {
+  formatNavigationTargetLabel,
+  isTrackableNavigationLink,
+} from '@/components/ui/navigation-utils';
 
 describe('NavigationProgress link tracking filter', () => {
   const current = 'https://tobdee.netlify.app/my-surveys?tab=active';
@@ -23,5 +26,18 @@ describe('NavigationProgress link tracking filter', () => {
     expect(isTrackableNavigationLink({ href: '/dashboard', button: 1 }, current)).toBe(false);
     expect(isTrackableNavigationLink({ href: '/dashboard', defaultPrevented: true, button: 0 }, current)).toBe(false);
     expect(isTrackableNavigationLink({ href: 'mailto:test@example.com', button: 0 }, current)).toBe(false);
+  });
+
+  it('normalizes concise menu labels for the floating loading pill and skips verbose card text', () => {
+    expect(formatNavigationTargetLabel('ผลลัพธ์และสถิติ')).toBe('ผลลัพธ์และสถิติ');
+    expect(formatNavigationTargetLabel('← กลับไปแบบสอบถามของฉัน')).toBe('กลับไปแบบสอบถามของฉัน');
+    expect(formatNavigationTargetLabel('  ตอบแบบสอบถาม   →  ')).toBe('ตอบแบบสอบถาม');
+    expect(formatNavigationTargetLabel('')).toBeNull();
+    expect(formatNavigationTargetLabel('→')).toBeNull();
+    expect(
+      formatNavigationTargetLabel(
+        'โครงการสำรวจพฤติกรรมการซื้อสินค้าออนไลน์ของผู้บริโภคในประเทศไทย ประจำปี 2569',
+      ),
+    ).toBeNull();
   });
 });

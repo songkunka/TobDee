@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { activeProjectIdOf, areaOf, homes, sharedPath, workPath, type Area } from '@/lib/workspace';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { isTrackableNavigationLink } from '@/components/ui/navigation-utils';
+import { NavLoadingDots } from '@/components/ui/NavLoadingDots';
 import { logoutAction } from '@/features/auth/actions';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { NotificationCenter } from '@/components/notifications/NotificationCenter';
@@ -128,6 +129,10 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
     ) {
       return;
     }
+    if (pendingHref === targetHref) {
+      event.preventDefault();
+      return;
+    }
     setPendingHref(targetHref);
     if (pendingTimer.current !== null) {
       window.clearTimeout(pendingTimer.current);
@@ -135,7 +140,7 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
     pendingTimer.current = window.setTimeout(() => {
       setPendingHref(null);
       pendingTimer.current = null;
-    }, 8000);
+    }, 9000);
   }
 
   const compactHeader = answering
@@ -179,10 +184,11 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
         aria-current={pathname === href ? 'page' : projectParent ? 'location' : undefined}
         aria-busy={isPending || undefined}
         data-pending={isPending ? 'true' : undefined}
+        data-nav-label={label}
         onClick={(e) => startNav(e, target)}>
         <Icon name={key} />
         {short ? <><span className="td-wide">{label}</span><span className="td-small">{short}</span></> : <span>{label}</span>}
-        {isPending && <span className="td-nav-spinner" aria-hidden="true" />}
+        {isPending && <NavLoadingDots variant="rail" />}
       </Link>
     );
   };
@@ -196,12 +202,13 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
           <Link
             href="/admin"
             data-pending={pendingHref === '/admin' ? 'true' : undefined}
+            data-nav-label="ผู้ดูแลระบบ"
             aria-busy={pendingHref === '/admin' || undefined}
             onClick={(e) => startNav(e, '/admin')}
           >
             <Icon name="privacy" />
             <span>ผู้ดูแลระบบ</span>
-            {pendingHref === '/admin' && <span className="td-nav-spinner" aria-hidden="true" />}
+            {pendingHref === '/admin' && <NavLoadingDots variant="rail" />}
           </Link>
         )}
         <form action={logoutAction}>
@@ -272,10 +279,11 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
               className="td-back-link"
               href={task}
               data-pending={pendingHref === task ? 'true' : undefined}
+              data-nav-label={returnLabel}
               onClick={(e) => startNav(e, task)}
             >
               <span>← {returnLabel}</span>
-              {pendingHref === task && <span className="td-nav-spinner td-nav-spinner-dark" aria-hidden="true" />}
+              {pendingHref === task && <NavLoadingDots variant="dark" />}
             </Link>
           ) : null}
           <div className="td-account">
@@ -292,21 +300,23 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
                       href={answerHref}
                       aria-current={answering ? 'true' : undefined}
                       data-pending={answerPending ? 'true' : undefined}
+                      data-nav-label="โหมดผู้ตอบ"
                       aria-busy={answerPending || undefined}
                       onClick={(e) => startNav(e, answerHref)}
                     >
                       <span>ผู้ตอบ</span>
-                      {answerPending && <span className="td-nav-spinner td-nav-spinner-inline" aria-hidden="true" />}
+                      {answerPending && <NavLoadingDots variant="inline" />}
                     </Link>
                     <Link
                       href={collectHref}
                       aria-current={!answering ? 'true' : undefined}
                       data-pending={collectPending ? 'true' : undefined}
+                      data-nav-label="โหมดผู้เก็บข้อมูล"
                       aria-busy={collectPending || undefined}
                       onClick={(e) => startNav(e, collectHref)}
                     >
                       <span>ผู้เก็บข้อมูล</span>
-                      {collectPending && <span className="td-nav-spinner td-nav-spinner-inline" aria-hidden="true" />}
+                      {collectPending && <NavLoadingDots variant="inline" />}
                     </Link>
                   </>
                 );
@@ -338,11 +348,12 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
                         aria-current={pathname === item.href ? 'page' : undefined}
                         aria-busy={isPending || undefined}
                         data-pending={isPending ? 'true' : undefined}
+                        data-nav-label={item.label}
                         onClick={(e) => startNav(e, item.href)}
                       >
                         <Icon name={item.key} size={19} />
                         <span>{item.label}</span>
-                        {isPending && <span className="td-nav-spinner" aria-hidden="true" />}
+                        {isPending && <NavLoadingDots variant="rail" />}
                       </Link>
                     );
                   })}
@@ -380,11 +391,12 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
                     aria-current={pathname === item.href ? 'page' : undefined}
                     aria-busy={isPending || undefined}
                     data-pending={isPending ? 'true' : undefined}
+                    data-nav-label={item.label}
                     onClick={(e) => startNav(e, item.href)}
                   >
                     <Icon name={item.key} size={16} />
                     <span>{item.short ?? item.label}</span>
-                    {isPending && <span className="td-nav-spinner td-nav-spinner-inline" aria-hidden="true" />}
+                    {isPending && <NavLoadingDots variant="inline" />}
                   </Link>
                 );
               })}

@@ -5,11 +5,11 @@ function StepArt({ kind }: { kind: 'account' | 'profile' | 'reward' }) {
     return (
       <svg aria-hidden="true" width="120" height="92" viewBox="0 0 120 92" fill="none" className="tb-step-art">
         <circle cx="60" cy="48" r="38" fill="#e6f5ef" />
-        <rect x="24" y="21" width="70" height="52" rx="12" fill="#ffffff" stroke="var(--td-line)" strokeWidth="1.5" />
+        <rect x="24" y="21" width="70" height="52" rx="12" fill="#ffffff" stroke="#dce3eb" strokeWidth="1.5" />
         <circle cx="44" cy="44" r="11" fill="var(--td-emerald)" />
         <circle cx="44" cy="41.5" r="3.6" fill="#ffffff" />
         <path d="M38.2 50.2c1.2-2.6 3.1-3.7 5.8-3.7s4.6 1.1 5.8 3.7" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
-        <rect x="61" y="37" width="23" height="5.5" rx="2.75" fill="var(--td-ink)" />
+        <rect x="61" y="37" width="23" height="5.5" rx="2.75" fill="#192338" />
         <rect x="61" y="47" width="16" height="4.5" rx="2.25" fill="#a8c7bb" />
         <rect x="34" y="61" width="38" height="4.5" rx="2.25" fill="#dcebe4" />
         <circle cx="91" cy="67" r="12" fill="#20a477" stroke="#ffffff" strokeWidth="2.5" />
@@ -23,8 +23,8 @@ function StepArt({ kind }: { kind: 'account' | 'profile' | 'reward' }) {
     return (
       <svg aria-hidden="true" width="120" height="92" viewBox="0 0 120 92" fill="none" className="tb-step-art">
         <circle cx="60" cy="48" r="38" fill="#e6f5ef" />
-        <rect x="24" y="18" width="66" height="58" rx="12" fill="#ffffff" stroke="var(--td-line)" strokeWidth="1.5" />
-        <rect x="35" y="29" width="32" height="5.5" rx="2.75" fill="var(--td-ink)" />
+        <rect x="24" y="18" width="66" height="58" rx="12" fill="#ffffff" stroke="#dce3eb" strokeWidth="1.5" />
+        <rect x="35" y="29" width="32" height="5.5" rx="2.75" fill="#192338" />
         <circle cx="40" cy="45" r="6" fill="#20a477" />
         <path d="M37.4 45.1l1.8 1.8 3.5-3.6" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         <rect x="51" y="42.5" width="28" height="5" rx="2.5" fill="var(--td-emerald)" />

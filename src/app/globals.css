@@ -346,15 +346,60 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a {
 }
 nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { color: var(--td-emerald-hover); text-decoration: none; }
 
-/* Lightweight Global Route Progress Bar (GPU transform/opacity only) */
+/* Coordinated Navigation Motion System (GPU transform/opacity only, zero JS loops) */
 @keyframes td-nav-trickle {
   0% { transform: scaleX(0.14); }
-  45% { transform: scaleX(0.58); }
-  100% { transform: scaleX(0.86); }
+  40% { transform: scaleX(0.56); }
+  80% { transform: scaleX(0.8); }
+  100% { transform: scaleX(0.9); }
 }
 
-@keyframes td-nav-spin {
-  to { transform: rotate(360deg); }
+@keyframes td-nav-sheen {
+  0% { transform: translate3d(-120%, 0, 0); }
+  100% { transform: translate3d(260%, 0, 0); }
+}
+
+@keyframes td-dot-wave {
+  0%, 64%, 100% {
+    transform: translateY(0) scale(0.82);
+    opacity: 0.42;
+  }
+  32% {
+    transform: translateY(-3.5px) scale(1.16);
+    opacity: 1;
+  }
+}
+
+@keyframes td-pill-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+@keyframes td-pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  75%, 100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+@keyframes td-item-sweep {
+  0% { transform: translate3d(-115%, 0, 0); }
+  100% { transform: translate3d(115%, 0, 0); }
+}
+
+@keyframes td-skeleton-sweep {
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
 }
 
 .td-nav-progress {
@@ -362,23 +407,40 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { 
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 3.5px;
   z-index: 9999;
   pointer-events: none;
   overflow: hidden;
+  background: rgba(20, 122, 99, 0.14);
   opacity: 1;
   transition: opacity 220ms ease;
 }
 
 .td-nav-progress-bar {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   transform-origin: left center;
-  background: linear-gradient(90deg, var(--td-emerald) 0%, #26b892 65%, #6ee7c3 100%);
-  box-shadow: 0 0 8px rgba(38, 184, 146, 0.55);
+  background: linear-gradient(90deg, var(--td-emerald) 0%, #22b58e 55%, #82dfa6 100%);
+  box-shadow: 0 0 10px rgba(34, 181, 142, 0.55);
   will-change: transform;
   animation: td-nav-trickle 6.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.td-nav-progress-sheen {
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.72) 50%,
+    transparent 100%
+  );
+  will-change: transform;
+  animation: td-nav-sheen 1.05s ease-in-out infinite;
 }
 
 .td-nav-progress[data-phase='finishing'] {
@@ -391,33 +453,154 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { 
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Inline Menu Pending Spinner (zero layout shift, compositor-only) */
-.td-nav-spinner {
+.td-nav-progress[data-phase='finishing'] .td-nav-progress-sheen {
+  animation: none;
+  opacity: 0;
+}
+
+/* Floating Frosted-Glass Loading Pill (delayed 160ms to stay quiet on instant routes) */
+.td-nav-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 9998;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(15, 26, 46, 0.92);
+  color: #f1f7fd;
+  border: 1px solid rgba(130, 223, 166, 0.34);
+  box-shadow:
+    0 12px 32px rgba(10, 17, 30, 0.28),
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  transform: translate3d(-50%, 0, 0);
+  will-change: transform, opacity;
+  animation: td-pill-in 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.td-nav-pill[data-phase='finishing'] {
+  opacity: 0;
+  transform: translate3d(-50%, 6px, 0) scale(0.97);
+}
+
+[data-theme='dark'] .td-nav-pill {
+  background: rgba(19, 30, 49, 0.96);
+  border-color: rgba(110, 231, 195, 0.38);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.54),
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+
+.td-nav-pill-pulse {
+  position: relative;
   display: inline-block;
-  width: 14px;
-  height: 14px;
-  margin-left: auto;
-  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  opacity: 0.9;
-  will-change: transform;
-  animation: td-nav-spin 0.65s linear infinite;
+  background: #5eead4;
+  flex-shrink: 0;
 }
 
-.td-nav-spinner-inline {
+.td-nav-pill-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #5eead4;
+  will-change: transform, opacity;
+  animation: td-pulse-ring 1.25s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+
+.td-nav-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 56rem) {
+  .td-nav-pill {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 14px;
+    font-size: 12.5px;
+  }
+}
+
+/* 3-Dot Wave Motion Indicator (replaces plain static-looking border circle) */
+.td-nav-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.td-nav-dot {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  will-change: transform, opacity;
+  animation: td-dot-wave 0.88s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.td-nav-dot:nth-child(2) {
+  animation-delay: 0.13s;
+}
+
+.td-nav-dot:nth-child(3) {
+  animation-delay: 0.26s;
+}
+
+.td-nav-dots-rail {
+  margin-left: auto;
+  color: var(--td-mint);
+}
+
+.td-nav-dots-inline {
   margin-left: 6px;
-  width: 12px;
-  height: 12px;
-  border-width: 1.8px;
+  gap: 2.5px;
+  color: var(--td-emerald-hover);
 }
 
-.td-nav-spinner-dark {
-  margin-left: 4px;
-  width: 13px;
-  height: 13px;
+.td-nav-dots-inline .td-nav-dot {
+  width: 4px;
+  height: 4px;
+}
+
+.td-nav-dots-dark {
+  margin-left: 6px;
   color: var(--td-emerald);
+}
+
+.td-nav-dots-pill {
+  gap: 3px;
+  color: #82dfa6;
+}
+
+.td-nav-dots-pill .td-nav-dot {
+  width: 4.5px;
+  height: 4.5px;
+}
+
+/* Subtle active feedback for any clicked route link across the site */
+a[data-td-nav-active='true'] {
+  cursor: progress;
+}
+
+a[data-td-nav-active='true']:not([data-pending='true']) {
+  opacity: 0.78;
+  transition: opacity 140ms ease;
 }
 
 .td-nav-item:active {
@@ -425,8 +608,56 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { 
 }
 
 .td-nav-item[data-pending='true'] {
-  background: rgba(20, 122, 99, 0.28);
+  position: relative;
+  overflow: hidden;
+  background: rgba(20, 122, 99, 0.34);
   color: #ffffff;
+  box-shadow: inset 3px 0 0 var(--td-mint);
+}
+
+.td-nav-item[data-pending='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(130, 223, 166, 0.24) 50%,
+    transparent 80%
+  );
+  will-change: transform;
+  animation: td-item-sweep 1.15s ease-in-out infinite;
+}
+
+/* Smooth GPU Skeleton Shimmer for route loading views */
+.td-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.td-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.62) 50%,
+    transparent 85%
+  );
+  will-change: transform;
+  animation: td-skeleton-sweep 1.35s ease-in-out infinite;
+}
+
+[data-theme='dark'] .td-shimmer::after {
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    rgba(148, 166, 194, 0.16) 50%,
+    transparent 85%
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -435,9 +666,18 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { 
     animation: none;
     transform: scaleX(0.68);
   }
-  .td-nav-spinner {
+  .td-nav-progress-sheen,
+  .td-nav-pill-pulse::after,
+  .td-nav-item[data-pending='true']::after,
+  .td-shimmer::after {
     animation: none;
-    border-right-color: currentColor;
-    opacity: 0.65;
+    opacity: 0;
+  }
+  .td-nav-pill {
+    animation: none;
+  }
+  .td-nav-dot {
+    animation: none;
+    opacity: 0.78;
   }
 }

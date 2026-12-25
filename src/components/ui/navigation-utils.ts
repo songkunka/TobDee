@@ -1,6 +1,6 @@
 /**
- * Pure helper to determine whether a clicked anchor triggers a tracked Next.js
- * App Router navigation (same-origin, non-hash, different path/search, non-blank).
+ * Pure helpers for tracking Next.js App Router navigations and deriving clean,
+ * concise status labels for the loading motion feedback layer.
  */
 export interface LinkClickCandidate {
   href: string | null;
@@ -30,7 +30,13 @@ export function isTrackableNavigationLink(
   if (!candidate.href) return false;
 
   const raw = candidate.href.trim();
-  if (!raw || raw.startsWith('#') || raw.startsWith('mailto:') || raw.startsWith('tel:') || raw.startsWith('javascript:')) {
+  if (
+    !raw ||
+    raw.startsWith('#') ||
+    raw.startsWith('mailto:') ||
+    raw.startsWith('tel:') ||
+    raw.startsWith('javascript:')
+  ) {
     return false;
   }
 
@@ -46,4 +52,37 @@ export function isTrackableNavigationLink(
   } catch {
     return false;
   }
+}
+
+/**
+ * Normalizes a clicked menu/link label for the floating loading status pill.
+ * Returns null for empty or overly long card texts so the UI falls back cleanly.
+ */
+export function formatNavigationTargetLabel(rawLabel?: string | null): string | null {
+  if (!rawLabel) return null;
+  const cleaned = rawLabel
+    .replace(/[←→↑↓]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned.length < 2 || cleaned.length > 32) {
+    return null;
+  }
+  return cleaned;
+}
+
+/**
+ * Extracts a concise visible label from an anchor element, preferring an
+ * explicit `data-nav-label` attribute to avoid hidden responsive/sr-only text.
+ */
+export function extractAnchorNavigationLabel(anchor: HTMLAnchorElement): string | null {
+  const explicit = anchor.getAttribute('data-nav-label');
+  if (explicit) {
+    return formatNavigationTargetLabel(explicit);
+  }
+  const ariaLabel = anchor.getAttribute('aria-label');
+  const visibleText =
+    typeof anchor.innerText === 'string' && anchor.innerText.trim().length > 0
+      ? anchor.innerText
+      : anchor.textContent;
+  return formatNavigationTargetLabel(visibleText) ?? formatNavigationTargetLabel(ariaLabel);
 }
