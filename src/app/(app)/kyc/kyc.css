@@ -150,6 +150,8 @@
   .kyc-action {
     display: grid;
     gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--tb-border);
   }
 
   .kyc-gate-notice {
@@ -170,11 +172,6 @@
   .kyc-gate-notice p {
     margin: 0;
     color: var(--tb-text-secondary);
-  }
-    display: grid;
-    gap: 8px;
-    padding-top: 16px;
-    border-top: 1px solid var(--tb-border);
   }
 
   .kyc-btn-primary,
