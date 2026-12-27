@@ -63,18 +63,20 @@
     opacity: 0.72;
   }
 
+  .pf-avatar-frame {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    display: block;
+  }
+
   .pf-avatar-img {
     width: 100%;
     height: 100%;
     border-radius: 50%;
     object-fit: cover;
     display: block;
-  }
-
-  .pf-avatar-initials {
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
   }
 
   .pf-avatar-cam {
@@ -839,9 +841,6 @@
     .pf-avatar-trigger {
       width: 64px;
       height: 64px;
-    }
-    .pf-avatar-initials {
-      font-size: 20px;
     }
     .pf-cooldown-box {
       width: 100%;

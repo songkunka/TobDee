@@ -1,11 +1,14 @@
 import { getProviderModes, runtimePolicy } from '@/lib/env';
+import { evaluateIdentityVerificationReadiness } from '@/modules/identity/readiness';
 
 export function getIdentityProviderStatus() {
   const policy = runtimePolicy();
+  const readiness = evaluateIdentityVerificationReadiness();
   return {
-    provider: policy.providers.identity,
-    canStartMock: policy.sandboxWrites,
-    canVerifyRealMoneyTasks: false,
+    provider: readiness.enabled ? readiness.mode : policy.providers.identity,
+    canStartMock: false,
+    canVerifyRealMoneyTasks: readiness.enabled,
+    readiness,
   };
 }
 

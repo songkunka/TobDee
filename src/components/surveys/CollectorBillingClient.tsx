@@ -12,6 +12,8 @@ export interface ProjectBudgetRow {
   availableSatang: number;
   reservedSatang: number;
   rewardSatang: number;
+  feeSatang?: number;
+  feeBps?: number;
   totalPerResponseSatang: number;
   quotaTarget: number;
   requiredSatang: number;
@@ -71,12 +73,15 @@ export function CollectorBillingClient({
             <h2>ระบบจัดการงบประมาณแยกตามแบบสอบถาม</h2>
             <p>ควบคุมต้นทุนการเก็บข้อมูลได้แม่นยำตามจำนวนผู้ตอบและรางวัลที่คุณกำหนด</p>
           </div>
+          <Link href="/refund" className="cp-btn-ghost">
+            นโยบายการคืนเงิน
+          </Link>
         </div>
         <div className="cp-steps">
           <div className="cp-step">
             <span className="cp-step-num">1</span>
-            <h3>กำหนดโควตาและรางวัล</h3>
-            <p>เลือกรางวัลต่อคนและจำนวนผู้ตอบที่ต้องการ ระบบคำนวณงบประมาณรวมให้อัตโนมัติ</p>
+            <h3>แยกงบรางวัลและค่าบริการชัดเจน</h3>
+            <p>งบรางวัลส่งต่อให้ผู้ตอบเต็มจำนวน ค่าบริการแพลตฟอร์มคำนวณแยกบรรทัดและแสดงยอดสุทธิก่อนยืนยันทุกครั้ง</p>
           </div>
           <div className="cp-step">
             <span className="cp-step-num">2</span>
@@ -153,6 +158,12 @@ export function CollectorBillingClient({
                         <div style={{ fontWeight: 600 }}>
                           {p.requiredSatang > 0 ? formatBaht(p.requiredSatang) : '–'}
                         </div>
+                        {p.quotaTarget > 0 && (
+                          <div className="cp-hint">
+                            รางวัล {formatBaht(p.rewardSatang * p.quotaTarget)} · ค่าบริการ{' '}
+                            {formatBaht((p.feeSatang ?? 0) * p.quotaTarget)}
+                          </div>
+                        )}
                         {shortfall > 0 && p.status !== 'PUBLISHED' && (
                           <div className="cp-hint" style={{ color: 'var(--td-emerald)' }}>
                             ยังขาด {formatBaht(shortfall)}

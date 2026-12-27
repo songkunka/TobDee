@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { AnswerField } from './AnswerField';
 import { invalidAnswer, type Answers, type Question } from '@/modules/surveys/response-flow';
 import type { Draft } from '@/modules/surveys/builder';
@@ -99,7 +99,7 @@ export function SurveyPreview({
         >
           ตรวจคำตอบตัวอย่าง
         </button>
-        <p role="status" className="td-muted">
+        <p role="status" className="td-muted min-h-6 flex items-center">
           {checked &&
             (missing
               ? 'กรุณาตรวจอีก ' + missing + ' ข้อ'

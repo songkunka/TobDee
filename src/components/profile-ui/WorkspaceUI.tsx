@@ -1,6 +1,6 @@
-import { RetryButton } from './RetryButton';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/ui/StateBlocks';
 
 const paths = {
   search: 'M16 16L21 21M18 10.5A7.5 7.5 0 1 1 3 10.5A7.5 7.5 0 1 1 18 10.5',
@@ -30,6 +30,9 @@ const paths = {
   download: 'M12 4v12m0 0-4-4m4 4 4-4M4 20h16',
   trash: 'M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3',
   plus: 'M12 5v14M5 12h14',
+  info: 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18ZM12 11v5m0-8h.01',
+  alert: 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18ZM12 8v5m0 3h.01',
+  refresh: 'M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6',
 };
 
 export type IconName = keyof typeof paths;
@@ -44,25 +47,27 @@ export function Icon({ name, size = 21 }: { name: IconName; size?: number }) {
 }
 
 export function Loading() {
-  return <div role="status" className="td-panel td-muted">กำลังโหลดข้อมูล…</div>;
+  return <LoadingSkeleton label="กำลังโหลดข้อมูล" variant="list" rows={3} useRouterRefresh />;
 }
 
 export function LoadError({ label }: { label: string }) {
   return (
-    <div role="alert" className="td-panel td-row">
-      <p>โหลด{label}ไม่สำเร็จ กรุณาลองอีกครั้ง</p>
-      <RetryButton />
-    </div>
+    <ErrorState
+      title={`โหลด${label}ไม่สำเร็จ`}
+      description="กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่อีกครั้ง"
+      useRouterRefresh
+    />
   );
 }
 
 export function Empty({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
   return (
-    <div role="status" className="td-panel td-empty">
-      <Icon name={icon} size={36} />
-      <p className="font-semibold">{title}</p>
-      <div className="td-muted">{children}</div>
-    </div>
+    <EmptyState
+      variant="no-data"
+      icon={<Icon name={icon} size={28} />}
+      title={title}
+      description={children}
+    />
   );
 }
 

@@ -18,6 +18,11 @@ import {
 export interface AuthActionState {
   error?: string;
   success?: string;
+  fieldErrors?: {
+    displayName?: string;
+    email?: string;
+    password?: string;
+  };
 }
 
 function resolveSiteUrl(): string {
@@ -59,7 +64,20 @@ export async function registerAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'ข้อมูลไม่ถูกต้อง' };
+    const fieldErrors: NonNullable<AuthActionState['fieldErrors']> = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0];
+      if (
+        (key === 'displayName' || key === 'email' || key === 'password') &&
+        !fieldErrors[key]
+      ) {
+        fieldErrors[key] = issue.message;
+      }
+    }
+    return {
+      error: parsed.error.issues[0]?.message ?? 'ข้อมูลไม่ถูกต้อง',
+      fieldErrors,
+    };
   }
 
   const supabase = await createSupabaseServerClient();
@@ -153,7 +171,17 @@ export async function loginAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'กรุณากรอกอีเมลและรหัสผ่านให้ครบถ้วน' };
+    const fieldErrors: NonNullable<AuthActionState['fieldErrors']> = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0];
+      if ((key === 'email' || key === 'password') && !fieldErrors[key]) {
+        fieldErrors[key] = issue.message;
+      }
+    }
+    return {
+      error: parsed.error.issues[0]?.message ?? 'กรุณากรอกอีเมลและรหัสผ่านให้ครบถ้วน',
+      fieldErrors,
+    };
   }
 
   const supabase = await createSupabaseServerClient();
@@ -229,24 +257,38 @@ export async function loginAction(
   redirect(destination);
 }
 
-export async function logoutAction() {
+export async function logoutAction(
+  _prevState?: AuthActionState,
+): Promise<AuthActionState> {
+  void _prevState;
   if (isSupabaseConfigured()) {
-    const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    try {
+      const supabase = await createSupabaseServerClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-    if (user) {
-      await recordAuditEvent({
-        actorId: user.id,
-        action: 'auth.logout',
-        resourceType: 'session',
-        resourceId: user.id,
-        outcome: 'success',
-      });
+      if (user) {
+        await recordAuditEvent({
+          actorId: user.id,
+          action: 'auth.logout',
+          resourceType: 'session',
+          resourceId: user.id,
+          outcome: 'success',
+        }).catch(() => null);
+      }
+
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        return {
+          error: 'ออกจากระบบไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
+        };
+      }
+    } catch {
+      return {
+        error: 'ออกจากระบบไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
+      };
     }
-
-    await supabase.auth.signOut();
   }
 
   redirect('/login');

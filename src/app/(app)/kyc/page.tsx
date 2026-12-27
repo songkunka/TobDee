@@ -5,7 +5,7 @@ import { getVerifiedViewer } from '@/features/auth/service';
 import { getIdentityProviderStatus } from '@/features/identity/adapter';
 import { sharedPath } from '@/lib/workspace';
 import { calculateRespondentCompletion } from '@/modules/profiles/completion';
-import { MockSession } from './MockSession';
+import { IdentityVerificationCard } from './IdentityVerificationCard';
 import './kyc.css';
 
 export const dynamic = 'force-dynamic';
@@ -88,14 +88,14 @@ export default async function RespondentKycPage({
       .maybeSingle(),
   ]);
 
-  const { canStartMock } = getIdentityProviderStatus();
+  const { readiness } = getIdentityProviderStatus();
   const completion = calculateRespondentCompletion(rp ?? {});
   const profileDone = completion.percent === 100;
 
   const identityExpired = identity?.expires_at
     ? Date.parse(identity.expires_at) <= Date.now()
     : false;
-  const kycStatus = identityExpired ? 'expired' : (identity?.status ?? 'none');
+  const kycStatus = identityExpired ? 'expired' : (identity?.status ?? 'unverified');
   const kycPending = kycStatus === 'pending' || kycStatus === 'manual_review';
   const kycDone = false;
 
@@ -167,7 +167,10 @@ export default async function RespondentKycPage({
             </p>
           </div>
 
-          <MockSession canStartSession={canStartMock} />
+          <IdentityVerificationCard
+            readiness={readiness}
+            currentStatus={kycStatus}
+          />
         </section>
       </div>
 

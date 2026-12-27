@@ -12,7 +12,11 @@ import {
   PROVINCE_OPTIONS,
   REGION_OPTIONS,
 } from '@/modules/profiles/options';
-import { calculateResponseCostSatang } from '@/modules/config/pricing';
+import {
+  calculateProjectPricingBreakdown,
+  calculateResponseCostSatang,
+} from '@/modules/config/pricing';
+import { ErrorState, SlowLoadNotice } from '@/components/ui/StateBlocks';
 import {
   type Publication,
   satangFromInput,
@@ -77,6 +81,10 @@ const AGE_PRESETS: ReadonlyArray<{ label: string; min: string; max: string }> = 
 ];
 
 const publishedMessage = 'เผยแพร่โครงการแล้ว';
+const PUBLISH_FETCH_TIMEOUT_MS = 15_000;
+const PUBLISH_SLOW_THRESHOLD_MS = 5_000;
+
+type LoadState = 'loading' | 'ready' | 'error' | 'timeout';
 
 const money = (n: number) =>
   (n / 100).toLocaleString('th-TH', {
@@ -119,10 +127,14 @@ export function ProjectSetup({
     resolveWizardStepFromLocation({ projectStatus: initialProject.status }),
   );
   const [data, setData] = useState<Publication>();
+  const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [loadErrorMessage, setLoadErrorMessage] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
+  const hasLoadedRef = useRef(false);
 
   // Sync deep links (#metadata, #target, #budget, #ethics, #approval, #summary or ?step=...)
   useEffect(() => {
@@ -140,21 +152,63 @@ export function ProjectSetup({
   }, [initialProject.status]);
 
   useEffect(() => {
+    const controller = new AbortController();
     let current = true;
-    apiRequest<Publication>(base + 'publish').then((result) => {
+
+    if (hasLoadedRef.current) {
+      setIsRefreshing(true);
+    } else {
+      setLoadState('loading');
+      setLoadErrorMessage('');
+    }
+
+    apiRequest<Publication>(base + 'publish', {
+      timeoutMs: PUBLISH_FETCH_TIMEOUT_MS,
+      signal: controller.signal,
+    }).then((result) => {
       if (!current) return;
-      if (result.ok) setData(result.data);
-      else setError('โหลดข้อมูลไม่ได้ ตรวจสิทธิ์เจ้าของและการเชื่อมต่อ แล้วลองอีกครั้ง');
+      if (result.ok) {
+        hasLoadedRef.current = true;
+        setData(result.data);
+        setLoadState('ready');
+        setLoadErrorMessage('');
+        setError('');
+      } else if (result.error.code === 'ERR_TIMEOUT') {
+        const msg =
+          'การโหลดข้อมูลโควตาและงบประมาณใช้เวลานานกว่าปกติ กรุณาลองโหลดใหม่อีกครั้ง';
+        if (hasLoadedRef.current) {
+          setError(msg);
+        } else {
+          setLoadState('timeout');
+          setLoadErrorMessage(msg);
+        }
+      } else {
+        const msg =
+          'โหลดข้อมูลไม่ได้ ตรวจสิทธิ์เจ้าของและการเชื่อมต่อ แล้วลองอีกครั้ง';
+        if (hasLoadedRef.current) {
+          setError(msg);
+        } else {
+          setLoadState('error');
+          setLoadErrorMessage(msg);
+        }
+      }
+      setIsRefreshing(false);
       setBusy(false);
     });
     return () => {
       current = false;
+      controller.abort();
     };
   }, [base, reload]);
 
   const refresh = useCallback(() => {
-    setBusy(true);
     setError('');
+    if (hasLoadedRef.current) {
+      setIsRefreshing(true);
+    } else {
+      setLoadState('loading');
+      setLoadErrorMessage('');
+    }
     setReload((n) => n + 1);
   }, []);
 
@@ -162,7 +216,9 @@ export function ProjectSetup({
     (step: WizardStepId, options?: { preserveMessage?: boolean }) => {
       setActiveStep(step);
       if (!options?.preserveMessage) setMessage('');
-      setError('');
+      if (hasLoadedRef.current) {
+        setError('');
+      }
       if (typeof window !== 'undefined') {
         const nextUrl = `${window.location.pathname}${window.location.search}#${step}`;
         window.history.replaceState(null, '', nextUrl);
@@ -253,7 +309,7 @@ export function ProjectSetup({
         <button
           type="button"
           className="cp-wiz-refresh-btn"
-          disabled={busy}
+          disabled={busy || isRefreshing || (!data && loadState === 'loading')}
           onClick={refresh}
           title="อัปเดตสถานะล่าสุด"
           aria-label="อัปเดตสถานะล่าสุด"
@@ -267,13 +323,13 @@ export function ProjectSetup({
             strokeWidth="2.1"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={busy ? 'cp-spin' : undefined}
+            className={busy || isRefreshing || (!data && loadState === 'loading') ? 'cp-spin' : undefined}
             aria-hidden="true"
           >
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
             <polyline points="21 3 21 9 15 9" />
           </svg>
-          <span>รีเฟรช</span>
+          <span>{isRefreshing ? 'กำลังอัปเดต...' : 'รีเฟรช'}</span>
         </button>
       </div>
 
@@ -289,8 +345,16 @@ export function ProjectSetup({
       )}
 
       {error && (
-        <div role="alert" className="cp-notice cp-notice-error">
-          {error}
+        <div role="alert" className="cp-notice cp-notice-error cp-notice-with-action">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="cp-btn-ghost"
+            disabled={isRefreshing || busy}
+            onClick={refresh}
+          >
+            ลองโหลดใหม่
+          </button>
         </div>
       )}
 
@@ -311,11 +375,47 @@ export function ProjectSetup({
       )}
 
       {/* Steps 2–5 share publication state so switching steps never loses unsaved edits */}
-      {activeStep !== 'metadata' && !data && !error && (
-        <section className="cp-card cp-wiz-loading" aria-busy="true">
+      {activeStep !== 'metadata' && !data && loadState === 'loading' && (
+        <section
+          className="cp-card cp-wiz-loading"
+          role="status"
+          aria-busy="true"
+          aria-label="กำลังโหลดข้อมูลโควตาและงบประมาณ"
+        >
+          <span className="sr-only">กำลังโหลดข้อมูลโควตาและงบประมาณ</span>
           <div className="td-shimmer cp-skel-bar" style={{ width: '36%', height: 22 }} />
           <div className="td-shimmer cp-skel-bar" style={{ width: '100%', height: 76 }} />
           <div className="td-shimmer cp-skel-bar" style={{ width: '100%', height: 76 }} />
+          <SlowLoadNotice
+            key={reload}
+            delayMs={PUBLISH_SLOW_THRESHOLD_MS}
+            message="กำลังโหลดข้อมูลโควตาและงบประมาณนานกว่าปกติ กรุณารอสักครู่หรือลองโหลดใหม่"
+            retryLabel="ลองโหลดใหม่"
+            onRetry={refresh}
+          />
+        </section>
+      )}
+
+      {activeStep !== 'metadata' && !data && (loadState === 'error' || loadState === 'timeout') && (
+        <section className="cp-card cp-wiz-panel">
+          <ErrorState
+            title={
+              loadState === 'timeout'
+                ? 'โหลดข้อมูลโควตาและงบประมาณหมดเวลา'
+                : 'โหลดข้อมูลโควตาและงบประมาณไม่สำเร็จ'
+            }
+            description={
+              loadErrorMessage ||
+              'ไม่สามารถดึงข้อมูลล่าสุดของโครงการได้ กรุณาตรวจสอบการเชื่อมต่อแล้วลองโหลดใหม่'
+            }
+            retryLabel="ลองโหลดใหม่"
+            onRetry={refresh}
+            retrying={isRefreshing}
+            secondaryAction={{
+              label: 'กลับไปข้อมูลโครงการ',
+              onClick: () => goToStep('metadata'),
+            }}
+          />
         </section>
       )}
 
@@ -1197,9 +1297,19 @@ function SettingsSteps({
   // STEP 3: QUOTA & BUDGET
   if (activeStep === 'budget') {
     const canSave = !disabled && !d.settingsFrozen && dirty && Boolean(cost) && !ageError;
-    const totalRewardSatang = cost ? cost.respondentRewardSatang * count : 0;
-    const totalFeeSatang = cost ? cost.platformFeeSatang * count : 0;
-    const totalRequiredSatang = cost ? cost.totalPerResponseSatang * count : 0;
+    const pricingBreakdown =
+      satang !== null && /^\d+$/.test(target) && count >= 1 && count <= 100000
+        ? calculateProjectPricingBreakdown({
+            respondentRewardSatang: satang,
+            quotaTarget: count,
+            policy: {
+              chargingEnabled: d.bps > 0 || Boolean(d.serviceFeeChargingEnabled),
+              collectorFeeMode: d.bps > 0 ? 'percentage' : 'none',
+              platformFeeBps: d.bps,
+            },
+          })
+        : null;
+    const pendingReadinessItems = readinessItems.filter((item) => item.status !== 'done');
 
     return (
       <section className="cp-card cp-wiz-panel" id="budget">
@@ -1209,7 +1319,7 @@ function SettingsSteps({
             <InfoTip
               label="คำอธิบายโควตาและงบประมาณ"
               title="การคำนวณและกันงบประมาณ"
-              text="ระบบจะคำนวณค่าตอบแทนรวมค่าบริการแพลตฟอร์มตามจำนวนผู้ตอบเป้าหมาย และกันงบประมาณไว้เฉพาะเมื่อคุณกดเผยแพร่โครงการ"
+              text="ระบบแยกงบรางวัลผู้ตอบออกจากค่าบริการแพลตฟอร์มอย่างชัดเจน ผู้ตอบได้รับรางวัลเต็มจำนวนตามที่กำหนด และระบบจะกันงบประมาณไว้เฉพาะเมื่อคุณกดเผยแพร่โครงการ"
               align="start"
             />
           </div>
@@ -1266,36 +1376,46 @@ function SettingsSteps({
           </div>
         </fieldset>
 
-        {/* Clean Budget Ledger */}
+        {/* Clean Budget Ledger — Transparent Price Components & Net Total */}
         <div className="cp-budget-sheet" aria-live="polite">
-          {cost ? (
+          {pricingBreakdown ? (
             <>
               <dl className="cp-budget-ledger">
                 <div>
                   <dt>
-                    ค่าตอบแทนผู้ตอบ ({count.toLocaleString()} คน ×{' '}
-                    {money(cost.respondentRewardSatang)})
+                    งบรางวัลผู้ตอบ — 100% เพื่อผู้ตอบ ({count.toLocaleString('th-TH')} คน ×{' '}
+                    {money(pricingBreakdown.respondentRewardPerResponseSatang)})
                   </dt>
-                  <dd>{money(totalRewardSatang)}</dd>
+                  <dd>{money(pricingBreakdown.totalRespondentRewardSatang)}</dd>
                 </div>
                 <div>
                   <dt className="cp-label-with-tip">
-                    <span>ค่าบริการแพลตฟอร์ม ({d.bps / 100}%)</span>
+                    <span>
+                      ค่าบริการแพลตฟอร์ม — แยกจากงบรางวัล ({pricingBreakdown.platformFeeBps / 100}%)
+                    </span>
                     <InfoTip
                       label="คำอธิบายค่าบริการแพลตฟอร์ม"
-                      title="ค่าบริการแพลตฟอร์ม"
-                      text={`คำนวณ ${d.bps / 100}% ต่อคำตอบ (${money(cost.platformFeeSatang)}/คน) สำหรับระบบคัดกรองคุณภาพและจัดการจ่ายรางวัล`}
+                      title="ค่าบริการแพลตฟอร์มแยกจากงบรางวัล"
+                      text={
+                        pricingBreakdown.platformFeeBps > 0
+                          ? `คำนวณ ${pricingBreakdown.platformFeeBps / 100}% ต่อคำตอบ (${money(pricingBreakdown.platformFeePerResponseSatang)}/คน) แยกจากงบรางวัล ไม่หักจากยอดที่ผู้ตอบได้รับ`
+                          : 'ค่าบริการแพลตฟอร์มแยกจากงบรางวัล ปัจจุบันอัตราอยู่ที่ 0% (0.00 บาท/คน) และไม่หักจากรางวัลผู้ตอบ'
+                      }
                       align="start"
                     />
                   </dt>
-                  <dd>{money(totalFeeSatang)}</dd>
+                  <dd>{money(pricingBreakdown.totalPlatformFeeSatang)}</dd>
+                </div>
+                <div>
+                  <dt>ยอดสุทธิที่ผู้ตอบได้รับต่อคน (ไม่หักจากรางวัล)</dt>
+                  <dd>{money(pricingBreakdown.respondentNetPerResponseSatang)}</dd>
                 </div>
               </dl>
 
               <div className="cp-budget-total-row">
-                <span>งบประมาณรวมที่ต้องกันไว้</span>
+                <span>ยอดรวมสุทธิที่ต้องกันงบก่อนเผยแพร่</span>
                 <strong className="cp-calc-total">
-                  {money(totalRequiredSatang)}
+                  {money(pricingBreakdown.collectorNetTotalSatang)}
                 </strong>
               </div>
             </>
@@ -1320,6 +1440,9 @@ function SettingsSteps({
                   {shortfall > 0 ? `ยังขาด ${money(shortfall)}` : 'งบประมาณเพียงพอ'}
                 </span>
               )}
+              <a href="/refund" className="td-link" style={{ fontSize: 13 }}>
+                อ่านนโยบายการคืนเงิน
+              </a>
             </div>
 
             {!dirty && !d.locked && shortfall > 0 && (
@@ -1350,6 +1473,51 @@ function SettingsSteps({
             )}
           </div>
         </div>
+
+        {/* Preserved Pre-Publish Checklist Summary inside Step 3 */}
+        {!published && pendingReadinessItems.length > 0 && (
+          <div className="cp-budget-blockers" aria-label="รายการที่ต้องดำเนินการก่อนเผยแพร่">
+            <div className="cp-budget-blockers-head">
+              <strong>
+                สิ่งที่ต้องดำเนินการก่อนเผยแพร่ ({pendingReadinessItems.length} รายการ)
+              </strong>
+              <button
+                type="button"
+                className="cp-summary-edit-link"
+                onClick={() => goToStep('summary')}
+              >
+                ดูรายการทั้งหมด
+              </button>
+            </div>
+            <ul className="cp-budget-blockers-list">
+              {pendingReadinessItems.map((item) => (
+                <li key={item.key} className="cp-budget-blocker-row">
+                  <span>
+                    <span
+                      className={`cp-ready-badge cp-ready-badge-${item.status}`}
+                    >
+                      {item.status === 'pending' ? 'รอตรวจ' : 'ยังไม่ครบ'}
+                    </span>{' '}
+                    <strong>{item.title}</strong> — {item.detail}
+                  </span>
+                  {item.stepTarget && item.stepTarget !== 'budget' ? (
+                    <button
+                      type="button"
+                      className="cp-summary-edit-link"
+                      onClick={() => goToStep(item.stepTarget!)}
+                    >
+                      {item.ctaLabel} →
+                    </button>
+                  ) : item.href ? (
+                    <a href={item.href} className="cp-summary-edit-link">
+                      {item.ctaLabel} →
+                    </a>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="cp-wiz-footer">
           <div className="cp-wiz-footer-left">
@@ -1846,15 +2014,29 @@ function SettingsSteps({
           <dl className="cp-budget-rows">
             <div>
               <dt>จำนวนผู้ตอบเป้าหมาย</dt>
-              <dd>{d.target.toLocaleString()} คน</dd>
+              <dd>{d.target.toLocaleString('th-TH')} คน</dd>
             </div>
             <div>
-              <dt>รางวัลต่อคน</dt>
+              <dt>งบรางวัลผู้ตอบรวม (100% เพื่อผู้ตอบ)</dt>
+              <dd>
+                {money(d.reward * d.target)} ({money(d.reward)} / คน)
+              </dd>
+            </div>
+            <div>
+              <dt>ค่าบริการแพลตฟอร์มแยกจากงบรางวัล ({d.bps / 100}%)</dt>
+              <dd>
+                {money(d.fee * d.target)} ({money(d.fee)} / คน)
+              </dd>
+            </div>
+            <div>
+              <dt>ยอดสุทธิที่ผู้ตอบได้รับต่อคน</dt>
               <dd>{money(d.reward)}</dd>
             </div>
             <div>
-              <dt>ค่าบริการ ({d.bps / 100}%)</dt>
-              <dd>{money(d.fee)} / คน</dd>
+              <dt>ยอดรวมสุทธิที่ต้องกันงบ</dt>
+              <dd>
+                <strong>{money(d.required)}</strong>
+              </dd>
             </div>
             <div>
               <dt>ยอดพร้อมใช้ในโครงการ</dt>
@@ -1982,7 +2164,13 @@ function SettingsSteps({
                 checked={confirm}
                 onChange={(e) => setConfirm(e.target.checked)}
               />
-              <span>ตรวจข้อมูลและงบประมาณเรียบร้อยแล้ว</span>
+              <span>
+                ตรวจข้อมูล งบประมาณ และ{' '}
+                <a href="/refund" className="td-link">
+                  นโยบายการคืนเงิน
+                </a>{' '}
+                เรียบร้อยแล้ว
+              </span>
               <InfoTip
                 label="เงื่อนไขเมื่อกดเผยแพร่"
                 title="สิ่งที่เกิดขึ้นเมื่อเผยแพร่"

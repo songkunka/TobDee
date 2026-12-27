@@ -161,7 +161,12 @@
     gap: .8rem;
   }
 
-  .tb-illustration { width: 100%; height: auto; }
+  .tb-illustration {
+    width: 100%;
+    max-width: 27.5rem;
+    height: auto;
+    justify-self: center;
+  }
 
   :is(.tb-steps, .tb-collect, .tb-faq) {
     padding-block: clamp(3rem, 6vw, 5.25rem);
@@ -554,6 +559,10 @@
 
   .tb-hero {
     background: linear-gradient(160deg, #101a2b 0%, #15243b 52%, #122d32 100%);
+  }
+
+  .tb-illustration {
+    filter: drop-shadow(0 0 28px rgba(133, 219, 169, 0.22));
   }
 
   h1 span {

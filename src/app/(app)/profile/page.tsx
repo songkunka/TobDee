@@ -7,6 +7,7 @@ import { sharedPath } from '@/lib/workspace';
 import { decline, provinceLabel } from '@/modules/profiles/answers';
 import {
   calculateRespondentCompletion,
+  evaluateAgeRecordStatus,
   evaluateBirthDateEligibility,
   evaluateMatchingProfileCooldown,
   formatThaiBirthDate,
@@ -38,14 +39,6 @@ function labelOf(
   if (value === decline.value) return decline.label;
   if (options === PROVINCE_OPTIONS && value === 'other') return provinceLabel(value);
   return options.find((o) => o.value === value)?.label ?? value;
-}
-
-function getInitials(name: string) {
-  const clean = name.trim();
-  if (!clean) return 'TD';
-  const parts = clean.split(/\s+/);
-  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  return clean.slice(0, 2).toUpperCase();
 }
 
 export default async function UnifiedProfilePage({
@@ -98,6 +91,11 @@ export default async function UnifiedProfilePage({
   const birthDateAge = rawBirthDate
     ? evaluateBirthDateEligibility(rawBirthDate).age
     : null;
+  const ageRecord = evaluateAgeRecordStatus({
+    birthDate: rawBirthDate,
+    birthYear: rp?.birth_year,
+    ageConfirmed18Plus: rp?.age_confirmed_18_plus,
+  });
 
   const extraMeta =
     meta.matching_profile && typeof meta.matching_profile === 'object'
@@ -116,16 +114,18 @@ export default async function UnifiedProfilePage({
   const kycStatus = identityExpired ? 'expired' : (identity?.status ?? 'none');
   const kycPending = kycStatus === 'pending' || kycStatus === 'manual_review';
   const kycDone = false;
-  const profileSetupDone = completion.percent === 100;
+  const profileSetupDone = completion.percent === 100 && ageRecord.satisfied;
 
   const verificationSteps = [
     {
       label: 'การตั้งค่าข้อมูลจับคู่แบบสอบถาม',
       detail: profileSetupDone
         ? 'ตั้งค่าข้อมูลจับคู่แบบสอบถามครบถ้วนแล้ว'
-        : completion.percent > 0
-          ? `กรอกข้อมูลแล้ว ${completion.percent}% · เติมข้อมูลให้ครบเพื่อรับแบบสอบถามที่ตรงกลุ่ม`
-          : 'ยังไม่ได้ตั้งค่าข้อมูลจับคู่แบบสอบถาม',
+        : completion.percent === 100 && !ageRecord.satisfied
+          ? 'กรอกข้อมูลจับคู่ครบแล้ว เหลือยืนยันเกณฑ์อายุ 18 ปีขึ้นไป'
+          : completion.percent > 0
+            ? `กรอกข้อมูลแล้ว ${completion.percent}% · เติมข้อมูลให้ครบเพื่อรับแบบสอบถามที่ตรงกลุ่ม`
+            : 'ยังไม่ได้ตั้งค่าข้อมูลจับคู่แบบสอบถาม',
       done: profileSetupDone,
     },
     {
@@ -183,7 +183,8 @@ export default async function UnifiedProfilePage({
       <section className="pf-hero" aria-label="ภาพรวมบัญชี">
         <div className="pf-hero-main">
           <AvatarUploader
-            initials={getInitials(alias)}
+            seed={ctx.userId}
+            displayName={alias}
             initialAvatarUrl={avatarUrl}
           />
           <div className="pf-name-block">
@@ -289,16 +290,18 @@ export default async function UnifiedProfilePage({
                 {birthDateDisplay
                   ? `${birthDateDisplay}${birthDateAge != null ? ` (${birthDateAge} ปี)` : ''}`
                   : rp?.birth_year
-                    ? `ค.ศ. ${rp.birth_year}`
+                    ? `ค.ศ. ${rp.birth_year}${ageRecord.satisfied ? ' (เพียงพอสำหรับจับคู่แบบสอบถาม)' : ''}`
                     : 'ยังไม่ระบุ'}
               </dd>
             </div>
             <div className="pf-field">
               <dt>เกณฑ์อายุผู้ใช้งาน</dt>
-              <dd className={rp?.age_confirmed_18_plus ? 'pf-field-ok' : 'pf-field-empty'}>
-                {rp?.age_confirmed_18_plus
-                  ? 'ยืนยันอายุ 18 ปีขึ้นไปเรียบร้อย'
-                  : 'ยังไม่ได้ระบุวันเดือนปีเกิด'}
+              <dd className={ageRecord.satisfied ? 'pf-field-ok' : 'pf-field-empty'}>
+                {ageRecord.satisfied
+                  ? ageRecord.source === 'birth_year'
+                    ? 'ยืนยันอายุ 18 ปีขึ้นไปจากปีเกิดแล้ว (ไม่ต้องกรอกวันเดือนเพิ่ม)'
+                    : 'ยืนยันอายุ 18 ปีขึ้นไปเรียบร้อย'
+                  : 'ยังไม่ได้ระบุข้อมูลอายุ'}
               </dd>
             </div>
           </dl>

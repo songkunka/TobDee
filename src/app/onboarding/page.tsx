@@ -398,11 +398,16 @@ function OnboardingFlow() {
                       <label htmlFor="ob-dob-input" className="ob-q-title">
                         วัน/เดือน/ปีเกิด (ค.ศ.)
                       </label>
-                      <span className="ob-q-required">จำเป็น</span>
+                      {!birthDate && legacyAgeCheck?.eligible ? (
+                        <span className="ob-q-badge">บันทึกปีเกิดแล้ว</span>
+                      ) : (
+                        <span className="ob-q-required">จำเป็น</span>
+                      )}
                     </div>
                     <p className="ob-q-hint">
-                      เว็บไซต์เปิดให้บริการเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไป
-                      เลือกวันเกิดจากปฏิทินให้ตรงกับข้อมูลบนบัตรประชาชนของคุณ
+                      {!birthDate && legacyAgeCheck?.eligible
+                        ? `ระบบบันทึกปีเกิดของคุณไว้แล้ว (ค.ศ. ${draft.birth_year}) ซึ่งเพียงพอสำหรับการตรวจเกณฑ์อายุ 18 ปีขึ้นไปและจับคู่แบบสอบถาม ไม่จำเป็นต้องกรอกวันและเดือนเพิ่ม`
+                        : 'เว็บไซต์เปิดให้บริการเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไป เลือกวันเกิดจากปฏิทินเพื่อตรวจเกณฑ์อายุและจับคู่แบบสอบถาม'}
                     </p>
                   </div>
 
@@ -453,11 +458,18 @@ function OnboardingFlow() {
                             : 'ขออภัย เว็บไซต์นี้เปิดให้บริการเฉพาะผู้ที่มีอายุ 18 ปีขึ้นไปเท่านั้น'}
                         </span>
                       </p>
+                    ) : !birthDate && legacyAgeCheck?.eligible ? (
+                      <p className="ob-date-status ob-date-status-ok">
+                        <span>✓</span>
+                        <span>
+                          ใช้ปีเกิดเดิม ค.ศ. {draft.birth_year} ได้ทันที —
+                          หากต้องการระบุวันและเดือนเพิ่มเติมสามารถเลือกจากปฏิทินด้านบนได้
+                        </span>
+                      </p>
                     ) : !birthDate && draft.birth_year ? (
                       <p className="ob-date-status ob-date-status-warn">
                         <span>
-                          บันทึกปีเกิดเดิมไว้เป็น ค.ศ. {draft.birth_year} —
-                          สามารถเลือกวัน/เดือน/ปีเกิดให้ครบจากปฏิทินด้านบนได้
+                          พบปีเกิดเดิม ค.ศ. {draft.birth_year} กรุณาตรวจสอบว่าอายุถึง 18 ปีขึ้นไป
                         </span>
                       </p>
                     ) : null}

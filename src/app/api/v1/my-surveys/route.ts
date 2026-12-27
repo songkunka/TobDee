@@ -83,20 +83,30 @@ export async function POST(request: Request) {
     });
   }
 
-  // Read pricing hypotheses from system_configs (never hard-coded in business logic).
+  // Read pricing configuration from system_configs (never hard-coded in business logic).
+  // Service fee remains 0 until service_fee_charging_enabled is explicitly turned on.
   const { data: configRows } = await supabase
     .from("system_configs")
     .select("key, value_json")
-    .in("key", ["default_reward_satang", "platform_fee_bps"]);
+    .in("key", [
+      "default_reward_satang",
+      "platform_fee_bps",
+      "service_fee_charging_enabled",
+    ]);
 
-  const configMap = new Map(
-    (configRows ?? []).map((r) => [r.key as string, Number(r.value_json)]),
+  const configMap = new Map<string, unknown>(
+    (configRows ?? []).map((r) => [r.key as string, r.value_json]),
   );
-  const rewardSatang =
-    configMap.get("default_reward_satang") ??
-    DEFAULT_SYSTEM_CONFIGS.default_reward_satang;
-  const feeBps =
-    configMap.get("platform_fee_bps") ?? DEFAULT_SYSTEM_CONFIGS.platform_fee_bps;
+  const rewardSatang = configMap.has("default_reward_satang")
+    ? Number(configMap.get("default_reward_satang"))
+    : DEFAULT_SYSTEM_CONFIGS.default_reward_satang;
+  const serviceFeeChargingEnabled = configMap.has("service_fee_charging_enabled")
+    ? Boolean(configMap.get("service_fee_charging_enabled"))
+    : DEFAULT_SYSTEM_CONFIGS.service_fee_charging_enabled;
+  const configuredFeeBps = configMap.has("platform_fee_bps")
+    ? Number(configMap.get("platform_fee_bps"))
+    : DEFAULT_SYSTEM_CONFIGS.platform_fee_bps;
+  const feeBps = serviceFeeChargingEnabled ? configuredFeeBps : 0;
   const pricing = calculateResponseCostSatang(rewardSatang, feeBps);
 
   const { data: project, error: projectError } = await adminClient

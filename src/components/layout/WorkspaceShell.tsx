@@ -2,31 +2,26 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { ThemeToggleItem } from '@/components/theme/ThemeToggleItem';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { WorkspaceNav, type WorkspaceNavItem } from '@/components/layout/WorkspaceNav';
-import { logoutAction } from '@/features/auth/actions';
+import { LogoutButton } from '@/components/auth/LogoutButton';
 
 export type { WorkspaceNavItem };
 
 interface WorkspaceShellProps {
   workspaceLabel: string;
+  userId?: string | null;
   displayName: string;
+  avatarUrl?: string | null;
   navItems: WorkspaceNavItem[];
   children: ReactNode;
 }
 
-function getInitials(name: string): string {
-  const trimmed = name.trim();
-  if (!trimmed) return 'TD';
-  const parts = trimmed.split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
-  }
-  return trimmed.slice(0, 2).toUpperCase();
-}
-
 export function WorkspaceShell({
   workspaceLabel,
+  userId,
   displayName,
+  avatarUrl,
   navItems,
   children,
 }: WorkspaceShellProps) {
@@ -50,9 +45,15 @@ export function WorkspaceShell({
           </Link>
           <span
             title={displayName}
-            className="grid h-9 w-9 place-items-center rounded-full border border-[var(--td-tint-line)] bg-[var(--td-tint)] text-xs font-bold text-[var(--td-emerald)]"
+            className="grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-[var(--td-tint-line)] bg-[var(--td-tint)]"
           >
-            {getInitials(displayName)}
+            <UserAvatar
+              seed={userId}
+              name={displayName}
+              src={avatarUrl}
+              size={36}
+              interactive
+            />
           </span>
         </div>
       </header>
@@ -68,11 +69,11 @@ export function WorkspaceShell({
 
           <div className="td-sidebar-bottom mt-auto space-y-2 border-t border-[var(--td-line)] pt-4 text-[var(--td-on-navy)]">
             <ThemeToggleItem showDivider={false} />
-            <form action={logoutAction}>
-              <button type="submit" className="td-nav-item w-full text-left">
-                ออกจากระบบ
-              </button>
-            </form>
+            <LogoutButton
+              showIcon={false}
+              className="td-nav-item w-full text-left"
+              dotsVariant="rail"
+            />
           </div>
         </aside>
 
@@ -81,14 +82,13 @@ export function WorkspaceShell({
           <footer className="mt-10 border-t border-[var(--td-line)] pt-4 text-xs text-[var(--td-muted)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span>ตอบดี (TobDee) © 2026</span>
-              <form action={logoutAction} className="sm:hidden">
-                <button
-                  type="submit"
+              <div className="sm:hidden">
+                <LogoutButton
+                  showIcon={false}
                   className="font-semibold text-[var(--td-emerald)] underline"
-                >
-                  ออกจากระบบ
-                </button>
-              </form>
+                  dotsVariant="inline"
+                />
+              </div>
             </div>
           </footer>
         </main>

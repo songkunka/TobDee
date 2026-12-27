@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRightIcon } from './Icons';
-import respondent from '../respondent.webp';
+import heroMascot from '../hero-mascot.webp';
 
 export function HeroSection() {
   return (
@@ -23,7 +23,7 @@ export function HeroSection() {
             <Link className="tb-action tb-secondary" href="/login?next=/my-surveys/create">เก็บข้อมูล</Link>
           </div>
         </div>
-        <Image className="tb-illustration" src={respondent} alt="ภาพประกอบผู้ตอบแบบสอบถามผ่านโทรศัพท์มือถือและรับค่าตอบแทน" priority />
+        <Image className="tb-illustration" src={heroMascot} alt="มาสคอตตอบดีถือโทรศัพท์มือถือพร้อมแบบสอบถามและเหรียญรางวัล" priority />
       </div>
     </section>
   );

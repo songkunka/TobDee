@@ -1,8 +1,10 @@
 'use client';
 
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DeeDee } from '@/components/brand/DeeDee';
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import { NavLoadingDots } from '@/components/ui/NavLoadingDots';
+import { ErrorState, LoadingSkeleton } from '@/components/ui/StateBlocks';
 import { apiRequest } from '@/lib/api/client';
 import {
   ProjectSectionHeader,
@@ -64,16 +66,30 @@ function formatAnswerValue(
   return lookup(str);
 }
 
+interface ApiResponseRow {
+  id: string;
+  pseudonym_id: string;
+  status: string;
+  duration_seconds: number | null;
+  submitted_at: string | null;
+  quality_flags?: Array<{ id: string; reason_code: string }>;
+  response_answers?: Array<{ question_id: string; answer_json: unknown }>;
+}
+
 export function ProjectResponsesClient({
   project,
   questions,
   responses,
+  initialLoadError = null,
 }: {
   project: ProjectHeaderSummary;
   questions: QuestionLookupItem[];
   responses: ProjectResponseItem[];
+  initialLoadError?: string | null;
 }) {
   const [items, setItems] = useState<ProjectResponseItem[]>(responses);
+  const [loadError, setLoadError] = useState<string | null>(initialLoadError);
+  const [reloading, setReloading] = useState(false);
   const [filter, setFilter] = useState<'all' | 'approved' | 'review' | 'flagged'>('all');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -88,6 +104,45 @@ export function ProjectResponsesClient({
   useEffect(() => {
     setItems(responses);
   }, [responses]);
+
+  useEffect(() => {
+    setLoadError(initialLoadError);
+  }, [initialLoadError]);
+
+  async function reloadResponses() {
+    if (reloading) return;
+    setReloading(true);
+    setLoadError(null);
+    const res = await apiRequest<{ responses: ApiResponseRow[] }>(
+      `/api/v1/my-surveys/${encodeURIComponent(project.id)}/responses`,
+    );
+    setReloading(false);
+    if (!res.ok) {
+      setLoadError('ไม่สามารถโหลดรายการคำตอบได้ กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่อีกครั้ง');
+      return;
+    }
+    const mapped: ProjectResponseItem[] = (res.data.responses ?? []).map((row) => ({
+      id: String(row.id),
+      pseudonymId: String(row.pseudonym_id),
+      status: String(row.status),
+      durationSeconds:
+        typeof row.duration_seconds === 'number' ? row.duration_seconds : null,
+      submittedAt: row.submitted_at ? String(row.submitted_at) : null,
+      qualityFlags: Array.isArray(row.quality_flags)
+        ? row.quality_flags.map((f) => ({
+            id: String(f.id),
+            reasonCode: String(f.reason_code),
+          }))
+        : [],
+      answers: Array.isArray(row.response_answers)
+        ? row.response_answers.map((a) => ({
+            questionId: String(a.question_id),
+            value: a.answer_json,
+          }))
+        : [],
+    }));
+    setItems(mapped);
+  }
 
   const selected = useMemo(
     () => (selectedId ? items.find((item) => item.id === selectedId) ?? null : null),
@@ -221,7 +276,7 @@ export function ProjectResponsesClient({
       <ProjectSectionHeader
         project={project}
         active="responses"
-        responseCount={responses.length}
+        responseCount={items.length}
       />
 
       <section className="cp-card">
@@ -232,6 +287,25 @@ export function ProjectResponsesClient({
               ข้อมูลคำตอบถูกแยกออกจากข้อมูลระบุตัวตนของผู้ตอบตามมาตรฐาน PDPA สามารถตรวจสอบรายชุดและส่งออกได้
             </p>
           </div>
+          <button
+            type="button"
+            className="cp-btn-secondary"
+            disabled={reloading}
+            aria-busy={reloading || undefined}
+            onClick={reloadResponses}
+          >
+            {reloading ? (
+              <>
+                <NavLoadingDots variant="inline" />
+                <span>กำลังโหลดใหม่...</span>
+              </>
+            ) : (
+              <>
+                <Icon name="refresh" size={15} />
+                <span>โหลดใหม่</span>
+              </>
+            )}
+          </button>
         </div>
 
         <div className="cp-toolbar">
@@ -266,7 +340,23 @@ export function ProjectResponsesClient({
           </label>
         </div>
 
-        {items.length === 0 ? (
+        {reloading && items.length === 0 ? (
+          <LoadingSkeleton
+            variant="list"
+            rows={4}
+            label="กำลังโหลดรายการคำตอบ"
+            slowDelayMs={5000}
+            onRetry={reloadResponses}
+          />
+        ) : loadError ? (
+          <ErrorState
+            title="โหลดรายการคำตอบไม่สำเร็จ"
+            description={loadError}
+            retryLabel="ลองโหลดใหม่"
+            onRetry={reloadResponses}
+            retrying={reloading}
+          />
+        ) : items.length === 0 ? (
           <div className="cp-empty">
             {project.status === 'PUBLISHED' ? (
               <DeeDee pose="rest" placement="empty" />
@@ -285,6 +375,16 @@ export function ProjectResponsesClient({
             <DeeDee pose="search" placement="empty" />
             <h3>ไม่พบคำตอบที่ตรงกับตัวกรอง</h3>
             <p>ลองเลือกแสดงคำตอบทั้งหมดหรือล้างคำค้นหา</p>
+            <button
+              type="button"
+              className="cp-btn-secondary"
+              onClick={() => {
+                setFilter('all');
+                setQuery('');
+              }}
+            >
+              ล้างตัวกรอง
+            </button>
           </div>
         ) : (
           <div className="cp-table-wrap">

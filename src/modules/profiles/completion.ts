@@ -198,6 +198,70 @@ export function evaluateSelfDeclaredAgeEligibility(
   };
 }
 
+export interface AgeRecordStatus {
+  satisfied: boolean;
+  source: "birth_date" | "birth_year" | "none";
+  age: number | null;
+  birthYear: number | null;
+}
+
+/**
+ * Unified age eligibility check across full `birth_date` and legacy `birth_year`.
+ * Legacy `birth_year` with confirmed 18+ eligibility is sufficient for matching and
+ * does not require collecting day/month unnecessarily.
+ */
+export function evaluateAgeRecordStatus({
+  birthDate,
+  birthYear,
+  ageConfirmed18Plus,
+  now = new Date(),
+}: {
+  birthDate?: string | null;
+  birthYear?: number | null;
+  ageConfirmed18Plus?: boolean | null;
+  now?: Date;
+}): AgeRecordStatus {
+  if (birthDate) {
+    const check = evaluateBirthDateEligibility(
+      birthDate,
+      DEFAULT_SYSTEM_CONFIGS.minimum_respondent_age,
+      now,
+    );
+    if (check.valid && check.eligible) {
+      return {
+        satisfied: true,
+        source: "birth_date",
+        age: check.age,
+        birthYear: check.birthYear,
+      };
+    }
+  }
+
+  if (birthYear != null) {
+    const legacy = evaluateSelfDeclaredAgeEligibility(
+      birthYear,
+      Boolean(ageConfirmed18Plus),
+      DEFAULT_SYSTEM_CONFIGS.minimum_respondent_age,
+      now.getUTCFullYear(),
+    );
+    if (legacy.eligible) {
+      return {
+        satisfied: true,
+        source: "birth_year",
+        age: legacy.estimatedAge,
+        birthYear,
+      };
+    }
+  }
+
+  return {
+    satisfied: false,
+    source: "none",
+    age: null,
+    birthYear: birthYear ?? null,
+  };
+}
+
 export interface ProfileCompletionSummary {
   completedSteps: number;
   totalSteps: number;

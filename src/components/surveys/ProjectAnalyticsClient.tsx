@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { DeeDee } from '@/components/brand/DeeDee';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import { InfoTip } from '@/components/ui/InfoTip';
@@ -12,7 +12,11 @@ import {
   type QuestionAnalyticsResult,
 } from '@/modules/surveys/analytics';
 import { types as questionTypeLabels } from '@/modules/surveys/builder';
-import { formatDurationThai, qualityFlagLabel } from './collector-meta';
+import {
+  AUTOMATED_QUALITY_CRITERIA_COPY,
+  formatDurationThai,
+  qualityFlagLabel,
+} from './collector-meta';
 import {
   ProjectSectionHeader,
   type ProjectHeaderSummary,
@@ -461,17 +465,25 @@ export function ProjectAnalyticsClient({
               <InfoTip
                 label="เกณฑ์ตรวจคุณภาพอัตโนมัติ"
                 title="ระบบตรวจคุณภาพอัตโนมัติ"
-                text="ระบบคำนวณคะแนนคุณภาพเต็ม 100 จาก 3 สัญญาณ ได้แก่ ข้อตรวจความตั้งใจไม่ตรงเกณฑ์ การตอบเร็วเกินจริง และรูปแบบการเลือกซ้ำเดิมทุกข้อ รายการที่พบสัญญาณจะถูกส่งตรวจเพิ่มเติมโดยคงสิทธิ์อุทธรณ์ของผู้ตอบไว้ครบถ้วน"
+                text={AUTOMATED_QUALITY_CRITERIA_COPY}
                 align="end"
               />
             </small>
             <strong>
-              {stats.avgQuality !== null ? `${stats.avgQuality} / 100` : '–'}
+              {scopedResponses.length === 0
+                ? 'ยังไม่มีข้อมูล'
+                : stats.avgQuality !== null
+                  ? `${stats.avgQuality} / 100`
+                  : 'ยังประเมินไม่ได้'}
             </strong>
             <span className="cp-kpi-sub">
-              {stats.flaggedResponses > 0
-                ? `พบสัญญาณแจ้งเตือน ${stats.flaggedResponses.toLocaleString('th-TH')} รายการ`
-                : 'ไม่พบสัญญาณผิดปกติ'}
+              {scopedResponses.length === 0
+                ? 'ยังไม่มีคำตอบสำหรับประเมินคุณภาพ'
+                : stats.flaggedResponses > 0
+                  ? `พบสัญญาณแจ้งเตือน ${stats.flaggedResponses.toLocaleString('th-TH')} รายการ`
+                  : stats.avgQuality !== null
+                    ? 'ไม่พบสัญญาณผิดปกติ'
+                    : 'อยู่ระหว่างรอผลประเมินคุณภาพ'}
             </span>
           </div>
           <span className="cp-kpi-icon" aria-hidden="true">

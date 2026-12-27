@@ -1,0 +1,415 @@
+/* Shared UX/UI State Primitives — TobDee Foundation
+ * Calibrated for TobDee's Navy × Emerald palette in both Light and Dark themes.
+ * Aligns with GOV.UK Error message, Material 3 Cards, and IBM Carbon Empty & Loading patterns.
+ */
+
+/* 1. Inline Field Error (GOV.UK-inspired: clear border + icon + recovery hint, never color alone) */
+.td-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--tb-danger, #c43d3d);
+  border-radius: 0 10px 10px 0;
+  background: var(--status-error-bg, #fdecec);
+  color: var(--status-error-text, #b42318);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.td-field-error-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--tb-danger, #c43d3d);
+}
+
+.td-field-error-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.td-field-error-hint {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--td-ink);
+  opacity: 0.88;
+}
+
+/* 2. Empty State (Carbon-inspired: illustration/icon -> title -> reason -> primary/secondary action) */
+.td-state-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 2.5rem 1.5rem;
+  border-radius: 1.25rem;
+  background: var(--td-surface);
+  border: 1px solid var(--td-line);
+  color: var(--td-ink);
+}
+
+.td-state-empty[data-compact='true'] {
+  padding: 1.75rem 1.25rem;
+  gap: 8px;
+}
+
+.td-state-empty[data-variant='no-results'] {
+  background: var(--td-surface);
+  border-style: dashed;
+}
+
+.td-state-empty[data-variant='blocked'] {
+  background: var(--td-tint);
+  border-color: var(--td-tint-line);
+}
+
+.td-state-empty-visual {
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+  color: var(--td-emerald);
+}
+
+.td-state-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--td-tint);
+  border: 1px solid var(--td-tint-line);
+  color: var(--td-emerald-ink);
+}
+
+.td-state-empty-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--td-ink);
+  text-wrap: balance;
+}
+
+.td-state-empty-desc {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--td-muted);
+  text-wrap: pretty;
+}
+
+.td-state-empty-hint {
+  margin: 2px 0 0;
+  max-width: 32rem;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--td-muted);
+}
+
+.td-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 12px;
+  margin-top: 8px;
+}
+
+/* 3. Error State Card (Clear cause + safe retry + optional transaction warning) */
+.td-state-error {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 1.25rem 1.4rem;
+  border-radius: 1.15rem;
+  border: 1px solid #f5c2c0;
+  border-left: 4px solid var(--tb-danger, #c43d3d);
+  background: var(--td-surface);
+  color: var(--td-ink);
+}
+
+.td-state-error[data-compact='true'] {
+  padding: 0.95rem 1.15rem;
+  gap: 10px 14px;
+}
+
+.td-state-error-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.td-state-error-badge {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--status-error-bg, #fdecec);
+  color: var(--status-error-text, #b42318);
+  flex: none;
+}
+
+.td-state-error-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.td-state-error-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--td-ink);
+}
+
+.td-state-error-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--td-muted);
+}
+
+.td-state-error-warn {
+  margin: 4px 0 0;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--status-warning-bg, #fff4db);
+  color: var(--status-warning-text, #8a5600);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.td-state-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
+}
+
+/* Shared Action Buttons inside State Blocks (works both inside and outside .td-work) */
+.td-state-btn-primary,
+.td-state-btn-secondary,
+.td-state-btn-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.td-state-btn-primary {
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--td-emerald);
+  background: var(--td-emerald);
+  color: #ffffff;
+}
+
+.td-state-btn-primary:hover:not(:disabled) {
+  background: var(--td-emerald-hover);
+  border-color: var(--td-emerald-hover);
+}
+
+.td-state-btn-secondary {
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--td-line);
+  background: var(--td-surface);
+  color: var(--td-ink);
+}
+
+.td-state-btn-secondary:hover:not(:disabled) {
+  background: var(--td-tint);
+  border-color: var(--td-tint-line);
+  color: var(--td-emerald-ink);
+}
+
+.td-state-btn-link {
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--td-emerald-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.td-state-btn-link:hover:not(:disabled) {
+  color: var(--td-emerald-hover);
+}
+
+.td-state-btn-primary:active:not(:disabled),
+.td-state-btn-secondary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.td-state-btn-primary:disabled,
+.td-state-btn-secondary:disabled,
+.td-state-btn-link:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+/* 4. Loading Skeleton & Slow-Load Escalation Notice */
+.td-state-loading {
+  display: grid;
+  gap: 14px;
+}
+
+.td-skel-card {
+  display: grid;
+  gap: 10px;
+  padding: 1.25rem;
+  border-radius: 1.15rem;
+  border: 1px solid var(--td-line);
+  background: var(--td-surface);
+}
+
+.td-skel-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.td-skel-list {
+  border-radius: 1.15rem;
+  border: 1px solid var(--td-line);
+  background: var(--td-surface);
+  overflow: hidden;
+}
+
+.td-skel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--td-line);
+}
+
+.td-skel-row:last-child {
+  border-bottom: none;
+}
+
+.td-skel-row-main {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.td-skel-line {
+  display: block;
+  border-radius: 8px;
+  background: var(--td-tint);
+}
+
+.td-slow-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--td-tint-line);
+  background: var(--td-tint);
+  color: var(--td-ink);
+  font-size: 0.875rem;
+  animation: tdSlowReveal 220ms var(--ease-out);
+}
+
+.td-slow-notice-copy {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--td-ink);
+}
+
+.td-slow-notice-icon {
+  flex: none;
+  color: var(--td-emerald-ink);
+}
+
+@keyframes tdSlowReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Dark Theme Calibration */
+[data-theme='dark'] .td-field-error {
+  border-left-color: var(--tb-danger);
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
+}
+
+[data-theme='dark'] .td-field-error-hint {
+  color: var(--td-ink);
+}
+
+[data-theme='dark'] .td-state-error {
+  border-color: rgba(248, 113, 113, 0.35);
+  border-left-color: var(--tb-danger);
+  background: var(--td-surface);
+}
+
+[data-theme='dark'] .td-state-btn-secondary {
+  background: var(--td-surface-alt, #1c2b43);
+  border-color: var(--td-line);
+  color: var(--td-ink);
+}
+
+[data-theme='dark'] .td-state-btn-secondary:hover:not(:disabled) {
+  background: var(--td-tint);
+  border-color: var(--td-tint-line);
+  color: var(--td-mint);
+}
+
+[data-theme='dark'] .td-skel-line {
+  background: rgba(152, 171, 198, 0.14);
+}
+
+[data-theme='dark'] .td-slow-notice {
+  background: var(--td-surface-alt, #1c2b43);
+  border-color: var(--td-tint-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .td-slow-notice {
+    animation: none;
+  }
+
+  .td-state-btn-primary:active:not(:disabled),
+  .td-state-btn-secondary:active:not(:disabled) {
+    transform: none;
+  }
+}

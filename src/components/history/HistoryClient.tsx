@@ -4,6 +4,7 @@ import { DeeDee } from '@/components/brand/DeeDee';
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/profile-ui/WorkspaceUI";
+import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateBlocks";
 import { qualityFlagLabel } from "@/components/surveys/collector-meta";
 import { illustration } from "@/components/surveys/illustration";
 import { RESEARCH_CATEGORY_OPTIONS } from "@/modules/profiles/options";
@@ -151,8 +152,20 @@ export function HistoryClient({
   return (
     <div className="history-view">
       {success && <p role="status">{success}</p>}
-      {loading ? <p role="status">กำลังโหลดประวัติการตอบ…</p> : loadError ? (
-        <div role="alert">{loadError} <button className="td-link" onClick={loadHistory}>ลองใหม่อีกครั้ง</button></div>
+      {loading ? (
+        <LoadingSkeleton
+          label="กำลังโหลดประวัติการตอบ"
+          variant="list"
+          rows={4}
+          onRetry={loadHistory}
+        />
+      ) : loadError ? (
+        <ErrorState
+          title="โหลดประวัติการตอบไม่สำเร็จ"
+          description={loadError}
+          onRetry={loadHistory}
+          retrying={loading}
+        />
       ) : !history.length ? (
         <div className="history-empty">
           <DeeDee pose="read" placement="history" />
@@ -176,11 +189,21 @@ export function HistoryClient({
                 value={query} onChange={e => setQuery(e.target.value)} />
             </label>
           </div>
-          {!days.size && <div className="history-empty" role="status">
-            <DeeDee pose="search" placement="empty" />
-            <p>ไม่พบรายการที่ตรงกับตัวกรอง</p>
-            <button className="td-link" onClick={() => { setFilter("all"); setQuery(""); }}>แสดงทั้งหมด</button>
-          </div>}
+          {!days.size && (
+            <EmptyState
+              variant="no-results"
+              mascot="search"
+              title="ไม่พบประวัติที่ตรงกับตัวกรอง"
+              description="ลองเปลี่ยนสถานะหรือคำค้นหา เพื่อดูประวัติการตอบแบบสอบถามทั้งหมดของคุณ"
+              primaryAction={{
+                label: "ล้างตัวกรอง",
+                onClick: () => {
+                  setFilter("all");
+                  setQuery("");
+                },
+              }}
+            />
+          )}
           {Array.from(days, ([key, day]) => (
             <section className="history-day" key={key}>
               <h2>{day.heading}<time dateTime={key}>{day.date}</time></h2>

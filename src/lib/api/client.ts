@@ -15,16 +15,45 @@ export interface ApiErrorEnvelope {
 
 export type ApiResponse<T> = ApiSuccessEnvelope<T> | ApiErrorEnvelope;
 
+export interface ApiRequestOptions extends RequestInit {
+  /** Optional request timeout in milliseconds; aborts and returns ERR_TIMEOUT when exceeded. */
+  timeoutMs?: number;
+}
+
 export async function apiRequest<T>(
   path: string,
-  init?: RequestInit,
+  init?: ApiRequestOptions,
 ): Promise<ApiResponse<T>> {
+  const { timeoutMs, signal: externalSignal, ...fetchInit } = init ?? {};
+  const controller = timeoutMs && timeoutMs > 0 ? new AbortController() : null;
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const onExternalAbort = () => {
+    controller?.abort();
+  };
+
+  if (controller) {
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        controller.abort();
+      } else {
+        externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+      }
+    }
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+  }
+
   try {
     const res = await fetch(path, {
-      ...init,
+      ...fetchInit,
+      signal: controller ? controller.signal : externalSignal,
       headers: {
         "Content-Type": "application/json",
-        ...(init?.headers ?? {}),
+        ...(fetchInit.headers ?? {}),
       },
       cache: "no-store",
     });
@@ -43,6 +72,16 @@ export async function apiRequest<T>(
       },
     };
   } catch {
+    if (timedOut) {
+      return {
+        ok: false,
+        error: {
+          code: "ERR_TIMEOUT",
+          messageKey: "errors.timeout",
+          details: { timeoutMs },
+        },
+      };
+    }
     return {
       ok: false,
       error: {
@@ -50,6 +89,11 @@ export async function apiRequest<T>(
         messageKey: "errors.network",
       },
     };
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+    if (controller && externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
   }
 }
 

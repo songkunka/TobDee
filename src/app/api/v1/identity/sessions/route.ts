@@ -1,13 +1,27 @@
-import { runtimePolicy } from '@/lib/env';
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
 import { resolveSafeCallbackUrl } from "@/lib/security/hardening";
 import { createSupabaseServerClient } from "@/lib/supabase/v1";
+import { createPkceChallenge } from "@/modules/identity/data-minimization";
+import { evaluateIdentityVerificationReadiness } from "@/modules/identity/readiness";
+import {
+  buildThaiDAuthorizationUrl,
+  readThaiDRpConfig,
+} from "@/modules/identity/thaid-rp";
 import { identitySessionCreateSchema } from "@/modules/profiles/schemas";
-import { createProviders } from "@/providers";
+
+const THAID_PKCE_COOKIE = "tobdee_thaid_pkce";
 
 export async function POST(request: Request) {
-  if (!runtimePolicy().sandboxWrites) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
+  const readiness = evaluateIdentityVerificationReadiness();
+  if (!readiness.enabled) {
+    return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503, {
+      reason: readiness.reasonCode ?? "identity_verification_disabled",
+      mode: readiness.mode,
+      missingRequirements: readiness.missingRequirements,
+    });
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
@@ -41,20 +55,50 @@ export async function POST(request: Request) {
     });
   }
 
-  const { identity } = createProviders();
-  const session = await identity.createSession({
-    userId: user.id,
-    callbackUrl: safeCallbackUrl,
-  });
+  if (readiness.mode === "thaid_rp") {
+    const config = readThaiDRpConfig();
+    if (!config) {
+      return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503, {
+        reason: "thaid_credentials_missing",
+      });
+    }
 
-  return apiSuccess(
-    {
-      ...session,
-      ageVerificationSource: "self_declared",
-      isAgeVerifiedByKyc: false,
-      note: "mock_sandbox_only_no_real_id_stored",
-    },
-    201,
-    { isMock: session.isMock },
-  );
+    const pkce = createPkceChallenge();
+    const authorizationUrl = buildThaiDAuthorizationUrl(config, pkce);
+    const cookiePayload = Buffer.from(
+      JSON.stringify({
+        userId: user.id,
+        state: pkce.state,
+        nonce: pkce.nonce,
+        codeVerifier: pkce.codeVerifier,
+        callbackUrl: safeCallbackUrl,
+        issuedAt: Date.now(),
+      }),
+      "utf8",
+    ).toString("base64url");
+
+    const response = apiSuccess(
+      {
+        mode: "thaid_rp",
+        authorizationUrl,
+        state: pkce.state,
+        isMock: false,
+      },
+      201,
+      { isMock: false, mode: "live" },
+    );
+
+    response.headers.set(
+      "Set-Cookie",
+      `${THAID_PKCE_COOKIE}=${cookiePayload}; HttpOnly; SameSite=Lax; Secure; Path=/api/v1/identity/callback; Max-Age=600`,
+    );
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
+
+  // Separate eKYC vendor track requires binding the selected vendor's API adapter before live use.
+  return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503, {
+    reason: "ekyc_vendor_adapter_not_bound",
+    mode: readiness.mode,
+  });
 }

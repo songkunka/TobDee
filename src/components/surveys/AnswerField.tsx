@@ -1,10 +1,13 @@
 'use client';
 
+import React from 'react';
 import { choices, type Question } from '@/modules/surveys/response-flow';
 
 export function AnswerField({ q, value, change }: { q: Question; value?: string | string[]; change: (v: string | string[]) => void }) {
   const multi = q.question_type === 'multiple_choice';
   const selected = Array.isArray(value) ? value : [];
+  const canClearSingle = !q.is_required && !multi;
+  const hasSingleValue = typeof value === 'string' && value.length > 0;
   const props = { value: typeof value === 'string' ? value : '', 'aria-label': q.text, maxLength: 5000 };
   if (choices(q).length) return (
     <div>
@@ -17,7 +20,18 @@ export function AnswerField({ q, value, change }: { q: Question; value?: string 
           {o.label}
         </label>
       ))}
-      {!q.is_required && !multi && value && <button type="button" className="td-link" onClick={() => change('')}>ล้างคำตอบ</button>}
+      {canClearSingle && (
+        <div
+          className="td-answer-clear-slot flex min-h-11 items-center"
+          data-clear-slot="reserved"
+        >
+          {hasSingleValue && (
+            <button type="button" className="td-link" onClick={() => change('')}>
+              ล้างคำตอบ
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
   return <div className="td-field">

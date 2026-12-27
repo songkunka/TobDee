@@ -20,7 +20,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <WorkspaceShell
       workspaceLabel="ศูนย์ปฏิบัติการตอบดี"
+      userId={ctx.userId}
       displayName={ctx.displayName}
+      avatarUrl={ctx.avatarUrl}
       navItems={ADMIN_NAV}
     >
       {children}

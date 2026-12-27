@@ -2,9 +2,11 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 
 interface AvatarUploaderProps {
-  initials: string;
+  seed: string;
+  displayName: string;
   initialAvatarUrl: string | null;
 }
 
@@ -45,7 +47,8 @@ async function cropAndCompressToSquare(file: File): Promise<File> {
 }
 
 export function AvatarUploader({
-  initials,
+  seed,
+  displayName,
   initialAvatarUrl,
 }: AvatarUploaderProps) {
   const router = useRouter();
@@ -128,18 +131,16 @@ export function AvatarUploader({
           aria-label={avatarUrl ? 'เปลี่ยนรูปโปรไฟล์' : 'อัปโหลดรูปโปรไฟล์'}
           title={avatarUrl ? 'เปลี่ยนรูปโปรไฟล์' : 'อัปโหลดรูปโปรไฟล์'}
         >
-          {avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+          <span className="pf-avatar-frame" aria-hidden="true">
+            <UserAvatar
+              seed={seed}
+              name={displayName}
               src={avatarUrl}
-              alt="รูปโปรไฟล์ของคุณ"
+              size="100%"
+              decorative
               className="pf-avatar-img"
             />
-          ) : (
-            <span className="pf-avatar-initials" aria-hidden="true">
-              {initials}
-            </span>
-          )}
+          </span>
           <span className="pf-avatar-cam" aria-hidden="true">
             {busy ? (
               <span className="pf-avatar-spinner" />

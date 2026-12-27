@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
 import { authCallbackUrl } from '@/lib/routing';
 import Link from 'next/link';
 import {
@@ -9,7 +9,8 @@ import {
   type AuthActionState,
 } from '@/features/auth/actions';
 import { getSupabasePublicEnv } from '@/lib/supabase/env';
-import { evaluatePasswordRules } from '@/features/auth/schemas';
+import { evaluatePasswordRules, validateEmailInput } from '@/features/auth/schemas';
+import { FieldError } from '@/components/ui/StateBlocks';
 
 interface LoginFormProps {
   nextPath: string;
@@ -55,17 +56,28 @@ export function LoginForm({
   const [authMode, setAuthMode] = useState<'login' | 'register'>(initialMode);
 
   const [emailValue, setEmailValue] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
   const [passwordValue, setPasswordValue] = useState('');
 
   // Register extra fields
   const [regName, setRegName] = useState('');
+  const [nameTouched, setNameTouched] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [acknowledgePrivacy, setAcknowledgePrivacy] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   const passwordChecks = evaluatePasswordRules(passwordValue);
   const passwordReady = passwordChecks.every((rule) => rule.met);
   const consentReady = acceptTerms && acknowledgePrivacy;
+  const emailValidationError = validateEmailInput(emailValue);
+  const emailValid = emailValidationError === null;
+  const nameValidationError =
+    regName.trim().length < 2 ? 'กรุณากรอกชื่อที่แสดงอย่างน้อย 2 ตัวอักษร' : null;
+  const nameValid = nameValidationError === null;
 
   const [socialNotice, setSocialNotice] = useState<string | null>(null);
   const [oauthPending, setOauthPending] = useState<SocialProvider | null>(null);
@@ -81,12 +93,29 @@ export function LoginForm({
 
   const unavailable = configReason === 'supabase_not_configured';
   const pending = isLoginPending || isRegisterPending;
+
+  const loginEmailError =
+    emailTouched || submitAttempted
+      ? emailValidationError
+      : (loginState?.fieldErrors?.email ?? null);
+  const registerEmailError =
+    emailTouched || submitAttempted
+      ? emailValidationError
+      : (registerState?.fieldErrors?.email ?? null);
+  const registerNameError =
+    nameTouched || submitAttempted
+      ? nameValidationError
+      : (registerState?.fieldErrors?.displayName ?? null);
+
   function selectMode(mode: 'login' | 'register') {
     if (mode === authMode) return;
     setPasswordValue('');
     setShowPassword(false);
     setAcceptTerms(false);
     setAcknowledgePrivacy(false);
+    setEmailTouched(false);
+    setNameTouched(false);
+    setSubmitAttempted(false);
     setAuthMode(mode);
   }
 
@@ -95,6 +124,9 @@ export function LoginForm({
     setShowPassword(false);
     setAcceptTerms(false);
     setAcknowledgePrivacy(false);
+    setEmailTouched(false);
+    setNameTouched(false);
+    setSubmitAttempted(false);
     setAuthMode('login');
     setStep('options');
   }
@@ -254,14 +286,26 @@ export function LoginForm({
       )}
 
       {authMode === 'login' ? (
-        <form action={loginFormAction} className="space-y-4">
+        <form
+          action={loginFormAction}
+          noValidate
+          onSubmit={(e) => {
+            if (!emailValid) {
+              e.preventDefault();
+              setEmailTouched(true);
+              setSubmitAttempted(true);
+              emailInputRef.current?.focus();
+            }
+          }}
+          className="space-y-4"
+        >
           <input type="hidden" name="next" value={nextPath} />
 
           <h1 className="text-[22px] font-bold tracking-tight text-[var(--td-ink)]">
             เข้าสู่ระบบด้วยอีเมล
           </h1>
 
-          {loginState?.error && (
+          {loginState?.error && !loginState?.fieldErrors?.email && (
             <div
               role="alert"
               className="rounded-xl border border-[#f5c2c0] bg-[var(--status-error-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--status-error-text)]"
@@ -270,9 +314,13 @@ export function LoginForm({
             </div>
           )}
 
-          <label className="block text-sm font-medium text-[var(--td-ink)]">
-            <span className="mb-1.5 block">อีเมลที่ใช้สมัคร</span>
+          <div className="block text-sm font-medium text-[var(--td-ink)]">
+            <label htmlFor="login-email" className="mb-1.5 block">
+              อีเมลที่ใช้สมัคร
+            </label>
             <input
+              ref={emailInputRef}
+              id="login-email"
               type="email"
               name="email"
               required
@@ -280,10 +328,20 @@ export function LoginForm({
               autoFocus
               value={emailValue}
               onChange={(e) => setEmailValue(e.target.value)}
-              placeholder="กรอกอีเมล"
-              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
+              onBlur={() => setEmailTouched(true)}
+              aria-invalid={Boolean(loginEmailError)}
+              aria-describedby={loginEmailError ? 'login-email-error' : undefined}
+              placeholder="name@example.com"
+              className={`h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)] ${
+                loginEmailError ? 'border-[var(--tb-danger)]' : 'border-[var(--td-field)]'
+              }`}
             />
-          </label>
+            <FieldError
+              id="login-email-error"
+              message={loginEmailError}
+              hint="ตัวอย่าง: name@example.com"
+            />
+          </div>
 
           <div className="block text-sm font-medium text-[var(--td-ink)]">
             <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -323,20 +381,36 @@ export function LoginForm({
           </div>
         </form>
       ) : (
-        <form action={registerFormAction} className="space-y-3.5">
+        <form
+          action={registerFormAction}
+          noValidate
+          onSubmit={(e) => {
+            if (!nameValid || !emailValid) {
+              e.preventDefault();
+              setNameTouched(true);
+              setEmailTouched(true);
+              setSubmitAttempted(true);
+              if (!nameValid) nameInputRef.current?.focus();
+              else emailInputRef.current?.focus();
+            }
+          }}
+          className="space-y-3.5"
+        >
           <input type="hidden" name="next" value={nextPath} />
           <h1 className="text-[22px] font-bold tracking-tight text-[var(--td-ink)]">
             สร้างบัญชีใหม่
           </h1>
 
-          {registerState?.error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#f5c2c0] bg-[var(--status-error-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--status-error-text)]"
-            >
-              {registerState.error}
-            </div>
-          )}
+          {registerState?.error &&
+            !registerState?.fieldErrors?.email &&
+            !registerState?.fieldErrors?.displayName && (
+              <div
+                role="alert"
+                className="rounded-xl border border-[#f5c2c0] bg-[var(--status-error-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--status-error-text)]"
+              >
+                {registerState.error}
+              </div>
+            )}
 
           {registerState?.success && (
             <div
@@ -347,9 +421,13 @@ export function LoginForm({
             </div>
           )}
 
-          <label className="block text-sm font-medium text-[var(--td-ink)]">
-            <span className="mb-1.5 block">ชื่อที่แสดง (ใช้ชื่อแฝงได้)</span>
+          <div className="block text-sm font-medium text-[var(--td-ink)]">
+            <label htmlFor="register-name" className="mb-1.5 block">
+              ชื่อที่แสดง (ใช้ชื่อแฝงได้)
+            </label>
             <input
+              ref={nameInputRef}
+              id="register-name"
               type="text"
               name="displayName"
               required
@@ -358,24 +436,44 @@ export function LoginForm({
               maxLength={100}
               value={regName}
               onChange={(e) => setRegName(e.target.value)}
+              onBlur={() => setNameTouched(true)}
+              aria-invalid={Boolean(registerNameError)}
+              aria-describedby={registerNameError ? 'register-name-error' : undefined}
               placeholder="กรอกชื่อที่แสดง"
-              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
+              className={`h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)] ${
+                registerNameError ? 'border-[var(--tb-danger)]' : 'border-[var(--td-field)]'
+              }`}
             />
-          </label>
+            <FieldError id="register-name-error" message={registerNameError} />
+          </div>
 
-          <label className="block text-sm font-medium text-[var(--td-ink)]">
-            <span className="mb-1.5 block">อีเมล</span>
+          <div className="block text-sm font-medium text-[var(--td-ink)]">
+            <label htmlFor="register-email" className="mb-1.5 block">
+              อีเมล
+            </label>
             <input
+              ref={emailInputRef}
+              id="register-email"
               type="email"
               name="email"
               required
               autoComplete="email"
               value={emailValue}
               onChange={(e) => setEmailValue(e.target.value)}
-              placeholder="กรอกอีเมล"
-              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
+              onBlur={() => setEmailTouched(true)}
+              aria-invalid={Boolean(registerEmailError)}
+              aria-describedby={registerEmailError ? 'register-email-error' : undefined}
+              placeholder="name@example.com"
+              className={`h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)] ${
+                registerEmailError ? 'border-[var(--tb-danger)]' : 'border-[var(--td-field)]'
+              }`}
             />
-          </label>
+            <FieldError
+              id="register-email-error"
+              message={registerEmailError}
+              hint="ตัวอย่าง: name@example.com"
+            />
+          </div>
 
           <div className="block text-sm font-medium text-[var(--td-ink)]">
             <label htmlFor="register-password" className="mb-1.5 block">
@@ -393,7 +491,7 @@ export function LoginForm({
                 onChange={(e) => setPasswordValue(e.target.value)}
                 placeholder="กรอกรหัสผ่าน"
                 aria-describedby="register-password-rules"
-                className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white pl-3.5 pr-11 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
+                className="td-no-native-reveal h-11 w-full rounded-xl border border-[var(--td-field)] bg-white pl-3.5 pr-11 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
               />
               <button
                 type="button"
@@ -457,9 +555,9 @@ export function LoginForm({
           <div className="space-y-2.5 pt-1">
             <button
               type="submit"
-              disabled={pending || unavailable || !passwordReady || !consentReady}
+              disabled={pending || unavailable || !nameValid || !emailValid || !passwordReady || !consentReady}
               className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold transition ${
-                !pending && !unavailable && passwordReady && consentReady
+                !pending && !unavailable && nameValid && emailValid && passwordReady && consentReady
                   ? 'bg-[var(--td-emerald)] text-white shadow-sm hover:bg-[var(--td-emerald-hover)]'
                   : 'cursor-not-allowed bg-[#d4dce6] text-[#64748b]'
               }`}
@@ -515,6 +613,9 @@ function AccountChecks({
   return (
     <fieldset className="space-y-2 text-sm text-[var(--td-ink)]">
       <legend className="font-semibold">โปรดอ่านและเลือกทั้งสองข้อเพื่อดำเนินการต่อ</legend>
+      <p className="text-xs leading-relaxed text-[var(--td-muted)]">
+        ผู้ใช้งานต้องมีอายุอย่างน้อย 18 ปีบริบูรณ์ตามข้อกำหนดการใช้บริการ
+      </p>
       {items.map(({ name, label, href, action, checked, onChange }) => (
         <div key={name}>
           <label className="flex min-h-9 cursor-pointer items-center gap-3">

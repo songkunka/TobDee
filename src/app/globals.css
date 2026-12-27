@@ -104,6 +104,12 @@
     font-family: inherit;
   }
 
+  /* Prevent duplicate password reveal/clear icons in Microsoft Edge when a custom toggle button is rendered */
+  input.td-no-native-reveal::-ms-reveal,
+  input.td-no-native-reveal::-ms-clear {
+    display: none;
+  }
+
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,

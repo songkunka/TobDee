@@ -17,7 +17,6 @@ export const viewport: Viewport = {
 
 const notoSansThai = Noto_Sans_Thai({
   subsets: ['thai', 'latin'],
-  weight: ['500', '600', '700', '800'],
   variable: '--font-noto-sans-thai',
   display: 'swap',
 });

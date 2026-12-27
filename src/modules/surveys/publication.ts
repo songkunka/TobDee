@@ -45,6 +45,7 @@ export interface Publication {
   settingsFrozen: boolean;
   canSubmit: boolean;
   storageReady: boolean;
+  serviceFeeChargingEnabled?: boolean;
 }
 
 export function satangFromInput(value: string) {

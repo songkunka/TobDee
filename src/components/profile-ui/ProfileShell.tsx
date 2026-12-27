@@ -6,7 +6,8 @@ import { activeProjectIdOf, areaOf, homes, sharedPath, workPath, type Area } fro
 import { usePathname, useSearchParams } from 'next/navigation';
 import { isTrackableNavigationLink } from '@/components/ui/navigation-utils';
 import { NavLoadingDots } from '@/components/ui/NavLoadingDots';
-import { logoutAction } from '@/features/auth/actions';
+import { UserAvatar } from '@/components/ui/UserAvatar';
+import { LogoutButton } from '@/components/auth/LogoutButton';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { NotificationCenter } from '@/components/notifications/NotificationCenter';
 import { ThemeToggleItem } from '@/components/theme/ThemeToggleItem';
@@ -211,9 +212,7 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
             {pendingHref === '/admin' && <NavLoadingDots variant="rail" />}
           </Link>
         )}
-        <form action={logoutAction}>
-          <button type="submit"><Icon name="logout" />ออกจากระบบ</button>
-        </form>
+        <LogoutButton dotsVariant="rail" />
       </div>
   );
   const secondary = <>{answering && itemLink(rewards)}{accountLinks}</>;
@@ -232,12 +231,14 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
     >
       <summary aria-label={'บัญชีของฉัน ' + displayName}>
         <span aria-hidden="true">
-          {avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={avatarUrl} alt="" className="td-rail-avatar" />
-          ) : (
-            displayName.slice(0, 2).toUpperCase()
-          )}
+          <UserAvatar
+            seed={userId}
+            name={displayName}
+            src={avatarUrl}
+            size={38}
+            decorative
+            className="td-rail-avatar"
+          />
         </span>
         <b className="truncate">{displayName}</b>
         <Icon name="chevron" size={17} />

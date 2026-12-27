@@ -103,6 +103,68 @@ export function qualityFlagLabel(code: string) {
   return QUALITY_FLAG_LABELS[code] ?? code;
 }
 
+const PRE_PUBLISH_STATUSES = new Set([
+  'DRAFT',
+  'NEEDS_REVISION',
+  'FUNDING_REQUIRED',
+  'DOCUMENT_REVIEW',
+  'ADMIN_REVIEW',
+  'REJECTED',
+]);
+
+export interface ProjectQualityStatus {
+  kind: 'insufficient' | 'flagged' | 'normal';
+  label: string;
+  tone: SemanticTone;
+  detail: string;
+}
+
+export const AUTOMATED_QUALITY_CRITERIA_COPY =
+  'ระบบตรวจคุณภาพอัตโนมัติประเมินจากคำตอบที่ส่งเข้ามาจริง 3 เกณฑ์ ได้แก่ (1) ข้อตรวจความตั้งใจ/คัดกรองไม่ตรงเกณฑ์ (2) ใช้เวลาตอบเร็วผิดปกติ (ต่ำกว่า 8 วินาที หรือ 2.5 วินาที/ข้อ เมื่อมีตั้งแต่ 4 ข้อขึ้นไป) และ (3) เลือกคำตอบหรือคะแนนเดิมซ้ำทุกข้อ (ตั้งแต่ 5 ข้อขึ้นไป) หากยังไม่มีคำตอบจะแสดงเป็น “ยังไม่มีข้อมูล” หรือ “ยังประเมินไม่ได้”';
+
+/**
+ * Evaluates collector-facing quality status for a project row without ever
+ * reporting "normal" when there are zero responses to inspect.
+ */
+export function evaluateProjectQualityStatus(input: {
+  status: string;
+  totalResponses: number;
+  flaggedCount: number;
+}): ProjectQualityStatus {
+  if (input.totalResponses <= 0) {
+    if (PRE_PUBLISH_STATUSES.has(input.status)) {
+      return {
+        kind: 'insufficient',
+        label: 'ยังไม่มีข้อมูล',
+        tone: 'neutral',
+        detail: 'โครงการยังไม่เปิดรับคำตอบ',
+      };
+    }
+    return {
+      kind: 'insufficient',
+      label: 'ยังประเมินไม่ได้',
+      tone: 'neutral',
+      detail: 'ยังไม่มีคำตอบส่งเข้ามาสำหรับประเมิน',
+    };
+  }
+
+  if (input.flaggedCount > 0) {
+    return {
+      kind: 'flagged',
+      label: `แจ้งเตือน ${input.flaggedCount.toLocaleString('th-TH')} รายการ`,
+      tone: 'warning',
+      detail: 'พบสัญญาณที่ควรตรวจสอบเพิ่มเติม',
+    };
+  }
+
+  return {
+    kind: 'normal',
+    label: 'ผ่านเกณฑ์ปกติ',
+    tone: 'success',
+    detail: 'ไม่พบสัญญาณผิดปกติจากระบบตรวจอัตโนมัติ',
+  };
+}
+
 export function categoryLabel(category: string) {
   return (
     RESEARCH_CATEGORY_OPTIONS.find((item) => item.value === category)?.label ??

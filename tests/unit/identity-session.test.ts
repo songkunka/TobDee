@@ -11,47 +11,52 @@ vi.mock('@/lib/supabase/v1', () => ({
 }));
 
 const callbackUrl = 'http://localhost:3000/kyc';
-const start = (body: object) => POST(new Request('http://localhost:3000/api/v1/identity/sessions',
-  { method: 'POST', body: JSON.stringify(body) }));
+const start = (body: object) =>
+  POST(
+    new Request('http://localhost:3000/api/v1/identity/sessions', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  );
 
-describe('identity sandbox', () => {
+describe('identity verification gate', () => {
   beforeEach(() => {
     useTrialEnv();
     user.mockResolvedValue({ data: { user: { id: 'test' } } });
   });
-  afterEach(() => { vi.unstubAllEnvs(); });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
-  it('starts only a mock session without verifying age', async () => {
-    expect(getIdentityProviderStatus().canStartMock).toBe(true);
+  it('closes POST /api/v1/identity/sessions with 503 when RP/eKYC is not authorized (no mock sessions)', async () => {
+    expect(getIdentityProviderStatus().canStartMock).toBe(false);
+    expect(getIdentityProviderStatus().canVerifyRealMoneyTasks).toBe(false);
     const response = await start({ callbackUrl });
-    expect(response.status).toBe(201);
-    expect(await response.json()).toMatchObject({
-      data: { isMock: true, isAgeVerifiedByKyc: false, ageVerificationSource: 'self_declared',
-        sessionId: expect.stringMatching(/^mock-idv-/) }, meta: { isMock: true },
-    });
+    expect(response.status).toBe(503);
+    const json = await response.json();
+    expect(json.ok).toBe(false);
+    expect(json.error.details.reason).toBe('identity_verification_disabled');
   });
 
-  it('rejects extra fields and unauthenticated starts', async () => {
-    expect((await start({ callbackUrl, verified: true })).status).toBe(400);
-    user.mockResolvedValue({ data: { user: null } });
-    expect((await start({ callbackUrl })).status).toBe(401);
-  });
-
-  it('keeps sandbox sessions pending and unknown sessions expired', async () => {
+  it('keeps isolated MockIdentityProvider fixture pending and unknown sessions expired', async () => {
     const provider = new MockIdentityProvider();
     const session = await provider.createSession({ userId: 'test', callbackUrl });
     expect(await provider.getVerificationStatus(session.sessionId)).toMatchObject({
-      status: 'pending', isAgeVerifiedByKyc: false, isMock: true,
+      status: 'pending',
+      isAgeVerifiedByKyc: false,
+      isMock: true,
     });
     expect((await provider.getVerificationStatus('unknown')).status).toBe('expired');
   });
 
-  it('does not enable incompatible registry modes or production', () => {
+  it('does not enable incompatible registry modes or production without explicit RP approval', () => {
     vi.stubEnv('IDENTITY_PROVIDER_MODE', 'sandbox');
     expect(getIdentityProviderStatus().canStartMock).toBe(false);
+    expect(getIdentityProviderStatus().canVerifyRealMoneyTasks).toBe(false);
     vi.stubEnv('IDENTITY_PROVIDER_MODE', 'mock');
     vi.stubEnv('APP_ENV', 'production');
     expect(getIdentityProviderStatus().canStartMock).toBe(false);
+    expect(getIdentityProviderStatus().canVerifyRealMoneyTasks).toBe(false);
   });
 
   it('shows a next step for failures and never promotes stored status to proof', () => {

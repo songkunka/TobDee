@@ -1,9 +1,9 @@
 'use client';
 
-import { DeeDee } from '@/components/brand/DeeDee';
 import Link from 'next/link';
 import { memo, useRef, useState } from 'react';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
+import { EmptyState } from '@/components/ui/StateBlocks';
 import { illustration } from '@/components/surveys/illustration';
 import './survey-list.css';
 
@@ -42,6 +42,13 @@ export function SurveyList({
   const rows = [...items];
   if (order === 'time') rows.sort((a, b) => (a.minutes ?? Infinity) - (b.minutes ?? Infinity));
   if (order === 'reward') rows.sort((a, b) => (b.reward ?? -1) - (a.reward ?? -1));
+  const hasActiveFilters = Boolean(term || category);
+  const hasMatches = rows.some(matches);
+
+  function clearFilters() {
+    setQuery('');
+    setCategory('');
+  }
 
   return (
     <div className="survey-browser">
@@ -80,18 +87,52 @@ export function SurveyList({
         </label>
       </div>
       <div className="survey-list">
-        <div className="survey-line survey-head" aria-hidden="true">
-          <span>หัวข้อแบบสอบถาม</span>
-          <span>เวลาที่ใช้</span>
-          <span>ยอดเข้ากระเป๋าเงิน</span>
-        </div>
-        {!rows.some(matches) && (
-          <p role="status">
-            <DeeDee pose={items.length ? 'search' : 'rest'} placement="surveyList" />
-            {items.length
-              ? 'ไม่พบแบบสอบถาม ลองเปลี่ยนคำค้นหรือหมวดหมู่'
-              : 'ยังไม่มีแบบสอบถามที่ตรงกับข้อมูลของคุณในขณะนี้'}
-          </p>
+        {hasMatches && (
+          <div className="survey-line survey-head" aria-hidden="true">
+            <span>หัวข้อแบบสอบถาม</span>
+            <span>เวลาที่ใช้</span>
+            <span>ยอดเข้ากระเป๋าเงิน</span>
+          </div>
+        )}
+        {!hasMatches && hasActiveFilters && (
+          <EmptyState
+            variant="no-results"
+            mascot="search"
+            mascotPlacement="surveyList"
+            className="survey-empty-inner"
+            title="ไม่พบแบบสอบถามที่ตรงกับตัวกรอง"
+            description={
+              items.length > 0
+                ? 'ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่อื่น เพื่อดูแบบสอบถามที่เปิดรับอยู่'
+                : 'ขณะนี้ยังไม่มีแบบสอบถามที่เปิดรับตรงกับโปรไฟล์ของคุณ และไม่พบรายการที่ตรงกับคำค้นหรือหมวดหมู่ที่เลือก'
+            }
+            primaryAction={{
+              label: 'ล้างตัวกรอง',
+              onClick: clearFilters,
+            }}
+            secondaryAction={{
+              label: profileComplete ? 'ตรวจสอบข้อมูลจับคู่' : 'ตั้งค่าข้อมูลจับคู่',
+              href: profileComplete ? '/profile?from=/surveys' : '/onboarding?from=/surveys',
+            }}
+          />
+        )}
+        {!hasMatches && !hasActiveFilters && (
+          <EmptyState
+            variant="no-data"
+            mascot="rest"
+            mascotPlacement="surveyList"
+            className="survey-empty-inner"
+            title="ยังไม่มีแบบสอบถามที่ตรงกับโปรไฟล์ของคุณในขณะนี้"
+            description="ระบบจับคู่แบบสอบถามจากข้อมูลอายุ เพศ พื้นที่ การศึกษา อาชีพ รายได้ และความสนใจ คุณสามารถกลับมาตรวจสอบใหม่ภายหลัง หรืออัปเดตข้อมูลจับคู่ให้เป็นปัจจุบัน"
+            primaryAction={{
+              label: profileComplete ? 'ดูและอัปเดตโปรไฟล์จับคู่' : 'ตั้งค่าข้อมูลจับคู่ให้ครบ',
+              href: profileComplete ? '/profile?from=/surveys' : '/onboarding?from=/surveys',
+            }}
+            secondaryAction={{
+              label: 'ดูประวัติการตอบ',
+              href: '/history',
+            }}
+          />
         )}
         {rows.map((item) => (
           <SurveyRow

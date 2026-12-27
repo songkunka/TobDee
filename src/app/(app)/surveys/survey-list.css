@@ -24,7 +24,7 @@
   .survey-filters input, .survey-filters label select { width: 100%; min-width: 0; height: 100%; }
   .survey-filters input::placeholder { color: var(--td-muted); }
   .survey-list { background: white; border: 1px solid var(--rule); border-radius: 19px; padding: 0 25px; }
-  .survey-list > p { padding: 12px 0 26px; text-align: center; color: var(--tb-text-secondary); }
+  .survey-list .survey-empty-inner { border: none; background: transparent; padding: 2.25rem 0.5rem 2.5rem; }
   article { border-top: 1px solid var(--rule); scroll-margin-top: 20px; }
   article:target { background: var(--td-tint); }
   .survey-line { display: grid; grid-template-columns: minmax(0, 1fr) 15% 15% 125px; align-items: center; gap: 12px; }

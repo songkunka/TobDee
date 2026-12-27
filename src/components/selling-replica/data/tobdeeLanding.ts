@@ -2,7 +2,7 @@ export const respondentSteps = [
   {
     key: 'account' as const,
     title: 'สมัครสมาชิกด้วยบัญชีเดียว',
-    body: 'เข้าสู่ระบบด้วยอีเมลหรือ Google ใช้บัญชีเดียวได้ทั้งการตอบและสร้างแบบสอบถาม',
+    body: 'เข้าสู่ระบบด้วยอีเมล Google หรือ Facebook ใช้บัญชีเดียวได้ทั้งการตอบและสร้างแบบสอบถาม',
   },
   {
     key: 'profile' as const,

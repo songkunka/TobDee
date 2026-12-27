@@ -39,6 +39,18 @@ export function evaluatePasswordRules(password: string) {
   }));
 }
 
+export const emailFieldSchema = z
+  .string()
+  .trim()
+  .min(1, 'กรุณากรอกอีเมล')
+  .email('รูปแบบอีเมลไม่ถูกต้อง');
+
+export function validateEmailInput(value: string): string | null {
+  const result = emailFieldSchema.safeParse(value);
+  if (result.success) return null;
+  return result.error.issues[0]?.message ?? 'รูปแบบอีเมลไม่ถูกต้อง';
+}
+
 export const registerSchema = z.object({
   displayName: z
     .string()

@@ -11,6 +11,8 @@ export const dynamic = 'force-dynamic';
 interface VersionRow {
   version_number: number;
   reward_satang_snapshot: number | null;
+  platform_fee_satang_snapshot: number | null;
+  platform_fee_bps_snapshot: number | null;
   total_cost_per_response_satang: number | null;
 }
 
@@ -24,7 +26,7 @@ export default async function CollectorBillingPage() {
   const { data: projects } = await supabase
     .from('research_projects')
     .select(
-      'id, title, status, project_wallets(available_satang, reserved_satang), surveys(id, survey_versions(version_number, reward_satang_snapshot, total_cost_per_response_satang))',
+      'id, title, status, project_wallets(available_satang, reserved_satang), surveys(id, survey_versions(version_number, reward_satang_snapshot, platform_fee_satang_snapshot, platform_fee_bps_snapshot, total_cost_per_response_satang))',
     )
     .eq('owner_id', ctx.userId)
     .order('created_at', { ascending: false });
@@ -79,8 +81,10 @@ export default async function CollectorBillingPage() {
     const sid = surveyIdByProject.get(p.id);
     const quotaTarget = sid ? (quotaTargetBySurvey.get(sid) ?? 0) : 0;
     const rewardSatang = Number(latest?.reward_satang_snapshot ?? 0);
+    const feeSatang = Number(latest?.platform_fee_satang_snapshot ?? 0);
+    const feeBps = Number(latest?.platform_fee_bps_snapshot ?? 0);
     const totalPerResponseSatang = Number(
-      latest?.total_cost_per_response_satang ?? 0,
+      latest?.total_cost_per_response_satang ?? rewardSatang + feeSatang,
     );
 
     return {
@@ -90,6 +94,8 @@ export default async function CollectorBillingPage() {
       availableSatang: Number(wallet?.available_satang ?? 0),
       reservedSatang: Number(wallet?.reserved_satang ?? 0),
       rewardSatang,
+      feeSatang,
+      feeBps,
       totalPerResponseSatang,
       quotaTarget,
       requiredSatang: totalPerResponseSatang * quotaTarget,

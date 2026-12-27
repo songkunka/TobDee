@@ -195,7 +195,7 @@
       object-fit: cover;
       display: block;
     }
-    .td-profile-menu[open] summary svg { transform: rotate(180deg); }
+    .td-profile-menu[open] summary > svg { transform: rotate(180deg); }
     .td-profile-menu .td-secondary {
       position: absolute;
       bottom: calc(100% + 10px);

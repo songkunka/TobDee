@@ -1,4 +1,5 @@
 import { DeeDee } from '@/components/brand/DeeDee';
+import { SlowLoadNotice } from '@/components/ui/StateBlocks';
 
 export default function AppLoading() {
   return (
@@ -72,6 +73,8 @@ export default function AppLoading() {
           <div className="td-shimmer h-6 w-16 shrink-0 rounded-full bg-[var(--tb-surface-subtle)]" />
         </div>
       </div>
+
+      <SlowLoadNotice useRouterRefresh />
     </div>
   );
 }

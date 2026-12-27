@@ -1,10 +1,15 @@
 'use client';
 
+import React, { useState, useTransition } from 'react';
 import { DeeDee } from '@/components/brand/DeeDee';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import { InfoTip } from '@/components/ui/InfoTip';
+import { NavLoadingDots } from '@/components/ui/NavLoadingDots';
 import {
+  AUTOMATED_QUALITY_CRITERIA_COPY,
+  evaluateProjectQualityStatus,
   formatDurationThai,
   projectStatusMeta,
 } from './collector-meta';
@@ -28,6 +33,17 @@ export function CollectorAnalyticsClient({
 }: {
   projects: ProjectAnalyticsSummary[];
 }) {
+  const router = useRouter();
+  const [navPending, startTransition] = useTransition();
+  const [pendingTarget, setPendingTarget] = useState<string | null>(null);
+
+  function openProjectRoute(href: string) {
+    setPendingTarget(href);
+    startTransition(() => {
+      router.push(href);
+    });
+  }
+
   const totalResponses = projects.reduce((sum, p) => sum + p.totalResponses, 0);
   const totalQuotaTarget = projects.reduce((sum, p) => sum + p.quotaTarget, 0);
   const totalQuotaFilled = projects.reduce((sum, p) => sum + p.quotaFilled, 0);
@@ -99,13 +115,19 @@ export function CollectorAnalyticsClient({
               รายการแจ้งเตือนคุณภาพ
               <InfoTip
                 label="เกณฑ์ตรวจคุณภาพอัตโนมัติ"
-                title="การตรวจคุณภาพอัตโนมัติ"
-                text="รวมคำตอบที่ระบบตรวจพบสัญญาณผิดปกติ เช่น ตอบเร็วเกินจริง เลือกคำตอบซ้ำรูปแบบเดิมทุกข้อ หรือไม่ผ่านข้อตรวจความตั้งใจ เพื่อส่งเข้าพิจารณาคุณภาพอย่างเป็นธรรม"
+                title="เกณฑ์ตรวจคุณภาพอัตโนมัติ"
+                text={AUTOMATED_QUALITY_CRITERIA_COPY}
                 align="end"
               />
             </small>
-            <strong>{totalFlagged.toLocaleString('th-TH')}</strong>
-            <span className="cp-kpi-sub">ตรวจคัดกรองอัตโนมัติ</span>
+            <strong>
+              {totalResponses > 0 ? totalFlagged.toLocaleString('th-TH') : '–'}
+            </strong>
+            <span className="cp-kpi-sub">
+              {totalResponses > 0
+                ? 'ตรวจคัดกรองอัตโนมัติจากคำตอบที่ส่งแล้ว'
+                : 'ยังไม่มีคำตอบสำหรับประเมิน'}
+            </span>
           </div>
           <span className="cp-kpi-icon" aria-hidden="true">
             <Icon name="privacy" size={21} />
@@ -143,13 +165,28 @@ export function CollectorAnalyticsClient({
                   <th>สถานะ</th>
                   <th>ความคืบหน้าคำตอบ</th>
                   <th>เวลาเฉลี่ย</th>
-                  <th>คุณภาพข้อมูล</th>
+                  <th>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      คุณภาพข้อมูล
+                      <InfoTip
+                        label="อธิบายเกณฑ์ประเมินคุณภาพข้อมูล"
+                        title="เกณฑ์ประเมินคุณภาพข้อมูล"
+                        text={AUTOMATED_QUALITY_CRITERIA_COPY}
+                        align="end"
+                      />
+                    </span>
+                  </th>
                   <th style={{ textAlign: 'right' }}>ส่งออกและดูผล</th>
                 </tr>
               </thead>
               <tbody>
                 {projects.map((p) => {
                   const st = projectStatusMeta(p.status);
+                  const quality = evaluateProjectQualityStatus(p);
+                  const analyticsHref = `/my-surveys/${p.id}/analytics`;
+                  const responsesHref = `/my-surveys/${p.id}/responses`;
+                  const openingAnalytics = navPending && pendingTarget === analyticsHref;
+                  const openingResponses = navPending && pendingTarget === responsesHref;
                   const pct =
                     p.quotaTarget > 0
                       ? Math.min(100, Math.round((p.quotaFilled / p.quotaTarget) * 100))
@@ -191,28 +228,47 @@ export function CollectorAnalyticsClient({
                       </td>
                       <td>{formatDurationThai(p.averageDurationSeconds)}</td>
                       <td>
-                        {p.flaggedCount > 0 ? (
-                          <span className="cp-pill cp-pill-warning">
-                            แจ้งเตือน {p.flaggedCount} รายการ
-                          </span>
-                        ) : (
-                          <span className="cp-hint">ปกติ</span>
-                        )}
+                        <span
+                          className={`cp-pill cp-pill-${quality.tone}`}
+                          title={quality.detail}
+                        >
+                          {quality.label}
+                        </span>
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <div className="cp-table-actions">
-                          <Link
-                            href={`/my-surveys/${p.id}/analytics`}
+                          <button
+                            type="button"
                             className="cp-btn-ghost"
+                            disabled={navPending}
+                            aria-busy={openingAnalytics || undefined}
+                            onClick={() => openProjectRoute(analyticsHref)}
                           >
-                            วิเคราะห์รายข้อ
-                          </Link>
-                          <Link
-                            href={`/my-surveys/${p.id}/responses`}
+                            {openingAnalytics ? (
+                              <>
+                                <NavLoadingDots variant="inline" />
+                                <span>กำลังเปิด...</span>
+                              </>
+                            ) : (
+                              'วิเคราะห์รายข้อ'
+                            )}
+                          </button>
+                          <button
+                            type="button"
                             className="cp-btn-secondary"
+                            disabled={navPending}
+                            aria-busy={openingResponses || undefined}
+                            onClick={() => openProjectRoute(responsesHref)}
                           >
-                            ดูคำตอบ
-                          </Link>
+                            {openingResponses ? (
+                              <>
+                                <NavLoadingDots variant="inline" />
+                                <span>กำลังเปิดคำตอบ...</span>
+                              </>
+                            ) : (
+                              'ดูคำตอบ'
+                            )}
+                          </button>
                           <a
                             href={`/api/v1/my-surveys/${p.id}/export?format=csv`}
                             className="cp-btn-secondary"

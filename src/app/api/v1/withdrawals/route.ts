@@ -1,6 +1,6 @@
-import { runtimePolicy } from '@/lib/env';
 import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api/response";
+import { runtimePolicy } from "@/lib/env";
 import { ERROR_CODES } from "@/lib/i18n/errors";
 import { buildScopedIdempotencyKey } from "@/lib/security/hardening";
 import {
@@ -10,12 +10,14 @@ import {
 import { recordAuditLog } from "@/modules/audit/service";
 import { DEFAULT_SYSTEM_CONFIGS } from "@/modules/config/pricing";
 import {
-  buildWithdrawalCompletedEntries,
-  buildWithdrawalFailureReversalEntries,
   buildWithdrawalRequestEntries,
   postLedgerTransaction,
 } from "@/modules/ledger/service";
-import { createProviders } from "@/providers";
+import {
+  ACTIVE_WITHDRAWAL_STATUSES,
+  evaluateWithdrawalReadiness,
+  parseWithdrawalPayoutMode,
+} from "@/modules/wallet/withdrawals";
 
 const withdrawalSchema = z
   .object({
@@ -25,7 +27,11 @@ const withdrawalSchema = z
   .strict();
 
 export async function POST(request: Request) {
-  if (!runtimePolicy().sandboxWrites) return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
+  const rt = runtimePolicy();
+  if (!rt.sandboxWrites && !rt.liveServices) {
+    return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503);
+  }
+
   const supabase = await createSupabaseServerClient();
   const adminClient = createSupabaseAdminClient();
   if (!supabase || !adminClient) {
@@ -61,15 +67,44 @@ export async function POST(request: Request) {
   const { data: configRows } = await adminClient
     .from("system_configs")
     .select("key, value_json")
-    .in("key", ["min_withdrawal_satang", "withdrawal_fee_satang"]);
+    .in("key", [
+      "withdrawal_payout_mode",
+      "min_withdrawal_satang",
+      "withdrawal_fee_satang",
+      "service_fee_charging_enabled",
+    ]);
 
-  const cfg = new Map(
-    (configRows ?? []).map((r) => [r.key as string, Number(r.value_json)]),
+  const cfg = new Map<string, unknown>(
+    (configRows ?? []).map((r) => [String(r.key), r.value_json]),
   );
-  const minWithdrawal =
-    cfg.get("min_withdrawal_satang") ?? DEFAULT_SYSTEM_CONFIGS.min_withdrawal_satang;
-  const feeSatang =
-    cfg.get("withdrawal_fee_satang") ?? DEFAULT_SYSTEM_CONFIGS.withdrawal_fee_satang;
+  const mode = parseWithdrawalPayoutMode(
+    cfg.get("withdrawal_payout_mode") ?? DEFAULT_SYSTEM_CONFIGS.withdrawal_payout_mode,
+  );
+  const minWithdrawal = cfg.has("min_withdrawal_satang")
+    ? Number(cfg.get("min_withdrawal_satang"))
+    : DEFAULT_SYSTEM_CONFIGS.min_withdrawal_satang;
+  const serviceFeeChargingEnabled = cfg.has("service_fee_charging_enabled")
+    ? Boolean(cfg.get("service_fee_charging_enabled"))
+    : DEFAULT_SYSTEM_CONFIGS.service_fee_charging_enabled;
+  const configuredWithdrawalFee = cfg.has("withdrawal_fee_satang")
+    ? Number(cfg.get("withdrawal_fee_satang"))
+    : DEFAULT_SYSTEM_CONFIGS.withdrawal_fee_satang;
+  const feeSatang = serviceFeeChargingEnabled ? configuredWithdrawalFee : 0;
+
+  const readiness = evaluateWithdrawalReadiness({
+    mode,
+    liveServices: rt.liveServices,
+    accountWritesAllowed: rt.accountWrites && (rt.sandboxWrites || rt.liveServices),
+    minWithdrawalSatang: minWithdrawal,
+    withdrawalFeeSatang: feeSatang,
+  });
+
+  if (!readiness.enabled) {
+    return apiError(ERROR_CODES.CONFIG_NOT_CONFIGURED, 503, {
+      reason: readiness.reasonCode ?? "withdrawals_disabled",
+      missingRequirements: readiness.missingRequirements,
+    });
+  }
 
   if (parsed.data.amount_satang < minWithdrawal) {
     return apiError(ERROR_CODES.VALIDATION_FAILED, 422, {
@@ -78,8 +113,7 @@ export async function POST(request: Request) {
     });
   }
 
-  // Check for existing idempotent request scoped strictly to this user.
-  // Never overwrite an existing withdrawal row (prevents cross-user hijack & zero-balance replay).
+  // Layer 1 duplicate guard: strict per-user idempotency key check.
   const { data: existingReq } = await adminClient
     .from("withdrawal_requests")
     .select("id, user_id, amount_satang, fee_satang, status")
@@ -93,24 +127,35 @@ export async function POST(request: Request) {
         reason: "idempotency_payload_mismatch",
       });
     }
-    if (existingReq.status === "REQUESTED") {
-      return apiError(ERROR_CODES.FORBIDDEN, 409, {
-        reason: "withdrawal_already_in_progress",
-      });
-    }
     return apiSuccess(
       {
         withdrawalId: existingReq.id,
         amountSatang: Number(existingReq.amount_satang),
         feeSatang: Number(existingReq.fee_satang),
-        status: String(existingReq.status).toLowerCase(),
-        mode: "sandbox",
-        isMock: true,
+        netPayoutSatang: Number(existingReq.amount_satang),
+        status: String(existingReq.status),
+        payoutMode: readiness.mode,
         replayed: true,
       },
       200,
-      { isMock: true, mode: "sandbox" },
     );
+  }
+
+  // Layer 2 duplicate guard: prevent concurrent duplicate withdrawals while an active request is in flight.
+  const { data: activeReq } = await adminClient
+    .from("withdrawal_requests")
+    .select("id, status")
+    .eq("user_id", user.id)
+    .in("status", [...ACTIVE_WITHDRAWAL_STATUSES])
+    .limit(1)
+    .maybeSingle();
+
+  if (activeReq) {
+    return apiError(ERROR_CODES.FORBIDDEN, 409, {
+      reason: "active_withdrawal_in_progress",
+      activeWithdrawalId: activeReq.id,
+      activeStatus: activeReq.status,
+    });
   }
 
   const { data: wdReq, error: reqErr } = await adminClient
@@ -122,7 +167,7 @@ export async function POST(request: Request) {
       status: "REQUESTED",
       idempotency_key: scopedKey,
     })
-    .select("id, amount_satang, fee_satang, status")
+    .select("id, amount_satang, fee_satang, status, created_at")
     .single();
 
   if (reqErr?.code === "23505") {
@@ -136,15 +181,21 @@ export async function POST(request: Request) {
   }
 
   const totalDebit = parsed.data.amount_satang + feeSatang;
+  const ledgerMode: "sandbox" | "live" = rt.appEnv === "production" ? "live" : "sandbox";
 
+  // Layer 3 duplicate/overdraft guard: atomic double-entry debit with row lock on respondent_available.
   try {
     await postLedgerTransaction(adminClient, {
       idempotencyKey: `wd-req:${scopedKey}`,
       txType: "WITHDRAWAL_REQUESTED",
       referenceType: "withdrawal_requests",
       referenceId: wdReq.id as string,
-      mode: "sandbox",
+      mode: ledgerMode,
       createdBy: user.id,
+      metadata: {
+        payoutMode: readiness.mode,
+        destinationRef: parsed.data.destination_ref,
+      },
       entries: buildWithdrawalRequestEntries(user.id, totalDebit),
     });
   } catch (err) {
@@ -177,66 +228,20 @@ export async function POST(request: Request) {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 500);
   }
 
-  const { payment } = createProviders();
-  const payout = await payment.createPayout({
-    withdrawalRequestId: wdReq.id as string,
-    amountSatang: parsed.data.amount_satang,
-    currency: "THB",
-    destinationRef: parsed.data.destination_ref,
-    idempotencyKey: scopedKey,
-  });
-
-  if (payout.status === "completed") {
-    await postLedgerTransaction(adminClient, {
-      idempotencyKey: `wd-done:${scopedKey}`,
-      txType: "WITHDRAWAL_COMPLETED",
-      referenceType: "withdrawal_requests",
-      referenceId: wdReq.id as string,
-      mode: payout.mode,
-      createdBy: user.id,
-      entries: buildWithdrawalCompletedEntries({
-        userId: user.id,
-        payoutSatang: parsed.data.amount_satang,
-        feeSatang,
-      }),
-    });
-
-    await adminClient
-      .from("withdrawal_requests")
-      .update({ status: "COMPLETED", updated_at: new Date().toISOString() })
-      .eq("id", wdReq.id);
-  } else if (payout.status === "failed") {
-    await postLedgerTransaction(adminClient, {
-      idempotencyKey: `wd-fail:${scopedKey}`,
-      txType: "WITHDRAWAL_FAILED",
-      referenceType: "withdrawal_requests",
-      referenceId: wdReq.id as string,
-      mode: payout.mode,
-      createdBy: user.id,
-      entries: buildWithdrawalFailureReversalEntries(user.id, totalDebit),
-    });
-
-    await adminClient
-      .from("withdrawal_requests")
-      .update({
-        status: "FAILED",
-        failure_reason: payout.failureReason ?? "sandbox_payout_failed",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", wdReq.id);
-  }
-
+  // Never auto-complete with a mock provider.
+  // In manual/batch mode, requests remain in REQUESTED until real Finance Operator settlement
+  // via POST /api/v1/admin/withdrawals/[id]/decision (PROCESSING -> COMPLETED / FAILED).
   await recordAuditLog({
     actorId: user.id,
     actorRole: "user",
-    action: "withdrawal.sandbox_processed",
+    action: "withdrawal.requested",
     entityType: "withdrawal_requests",
     entityId: wdReq.id as string,
     after: {
       amountSatang: parsed.data.amount_satang,
       feeSatang,
-      status: payout.status,
-      mode: payout.mode,
+      status: "REQUESTED",
+      payoutMode: readiness.mode,
     },
   });
 
@@ -245,11 +250,11 @@ export async function POST(request: Request) {
       withdrawalId: wdReq.id,
       amountSatang: parsed.data.amount_satang,
       feeSatang,
-      status: payout.status,
-      mode: payout.mode,
-      isMock: payout.isMock,
+      netPayoutSatang: parsed.data.amount_satang,
+      status: "REQUESTED",
+      payoutMode: readiness.mode,
+      createdAt: wdReq.created_at,
     },
     201,
-    { isMock: payout.isMock, mode: payout.mode },
   );
 }

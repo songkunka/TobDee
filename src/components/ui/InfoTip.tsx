@@ -16,6 +16,11 @@ import {
 } from './tooltip-position';
 import './info-tip.css';
 
+/**
+ * Inline `i` guide popover for secondary explanations (e.g., quality-check criteria,
+ * metric formulas, optional tips). Never hide critical decision data such as prices,
+ * service fees, minimum withdrawal amounts, 18+ eligibility, or validation errors inside InfoTip.
+ */
 export function InfoTip({
   label,
   title,

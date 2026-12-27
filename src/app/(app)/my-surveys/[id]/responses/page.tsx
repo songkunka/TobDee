@@ -52,6 +52,7 @@ export default async function ProjectResponsesPage({
 
   const questions: QuestionLookupItem[] = [];
   const responses: ProjectResponseItem[] = [];
+  let initialLoadError: string | null = null;
 
   if (survey) {
     const { data: version } = await supabase
@@ -89,7 +90,7 @@ export default async function ProjectResponsesPage({
     }
 
     if (adminClient) {
-      const { data: rows } = await adminClient
+      const { data: rows, error: responsesError } = await adminClient
         .from('survey_responses')
         .select(
           'id, pseudonym_id, status, duration_seconds, submitted_at, quality_flags(id, reason_code), response_answers(question_id, answer_json)',
@@ -100,31 +101,39 @@ export default async function ProjectResponsesPage({
         .order('submitted_at', { ascending: false })
         .limit(500);
 
-      for (const row of rows ?? []) {
-        responses.push({
-          id: String(row.id),
-          pseudonymId: deriveProjectScopedPseudonym(
-            projectId,
-            typeof row.pseudonym_id === 'string' ? row.pseudonym_id : null,
-          ),
-          status: String(row.status),
-          durationSeconds:
-            typeof row.duration_seconds === 'number' ? row.duration_seconds : null,
-          submittedAt: row.submitted_at ? String(row.submitted_at) : null,
-          qualityFlags: Array.isArray(row.quality_flags)
-            ? row.quality_flags.map((f) => ({
-                id: String(f.id),
-                reasonCode: String(f.reason_code),
-              }))
-            : [],
-          answers: Array.isArray(row.response_answers)
-            ? row.response_answers.map((a) => ({
-                questionId: String(a.question_id),
-                value: a.answer_json,
-              }))
-            : [],
-        });
+      if (responsesError) {
+        initialLoadError =
+          'ไม่สามารถโหลดรายการคำตอบได้ในขณะนี้ กรุณากดลองใหม่อีกครั้ง';
+      } else {
+        for (const row of rows ?? []) {
+          responses.push({
+            id: String(row.id),
+            pseudonymId: deriveProjectScopedPseudonym(
+              projectId,
+              typeof row.pseudonym_id === 'string' ? row.pseudonym_id : null,
+            ),
+            status: String(row.status),
+            durationSeconds:
+              typeof row.duration_seconds === 'number' ? row.duration_seconds : null,
+            submittedAt: row.submitted_at ? String(row.submitted_at) : null,
+            qualityFlags: Array.isArray(row.quality_flags)
+              ? row.quality_flags.map((f) => ({
+                  id: String(f.id),
+                  reasonCode: String(f.reason_code),
+                }))
+              : [],
+            answers: Array.isArray(row.response_answers)
+              ? row.response_answers.map((a) => ({
+                  questionId: String(a.question_id),
+                  value: a.answer_json,
+                }))
+              : [],
+          });
+        }
       }
+    } else {
+      initialLoadError =
+        'ระบบไม่สามารถเชื่อมต่อข้อมูลคำตอบได้ชั่วคราว กรุณาลองใหม่อีกครั้ง';
     }
   }
 
@@ -133,6 +142,7 @@ export default async function ProjectResponsesPage({
       project={project}
       questions={questions}
       responses={responses}
+      initialLoadError={initialLoadError}
     />
   );
 }
