@@ -52,7 +52,9 @@
   overflow: visible;
   opacity: 0;
   pointer-events: auto;
-  transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    opacity 150ms var(--ease-out),
+    transform 160ms var(--ease-out);
 }
 
 .td-infotip-scroll {
@@ -63,16 +65,18 @@
 }
 
 .td-infotip-portal[data-placement='top'] {
-  transform: translateY(4px);
+  transform-origin: var(--td-tip-arrow-x, 50%) bottom;
+  transform: translateY(4px) scale(0.95);
 }
 
 .td-infotip-portal[data-placement='bottom'] {
-  transform: translateY(-4px);
+  transform-origin: var(--td-tip-arrow-x, 50%) top;
+  transform: translateY(-4px) scale(0.95);
 }
 
 .td-infotip-portal[data-ready='true'] {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 /* Caret arrow dynamically tracks the trigger icon after horizontal clamping */
@@ -124,6 +128,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .td-infotip-portal {
-    transition: none;
+    transition: opacity 150ms ease;
+  }
+
+  .td-infotip-portal[data-placement='top'],
+  .td-infotip-portal[data-placement='bottom'],
+  .td-infotip-portal[data-ready='true'] {
+    transform: none;
   }
 }

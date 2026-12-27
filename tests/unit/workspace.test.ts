@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { activeProjectIdOf, areaOf, sharedPath, workPath } from '@/lib/workspace';
 import { sanitizeNextPath } from '@/lib/routing';
@@ -61,4 +63,13 @@ describe('workspace navigation', () => {
       expect(workPath('/profile', value)).toBe('/dashboard');
     },
   );
+
+  it('uses distinct namespaced React keys in ProfileShell so /wallet never collides with profileMenu', () => {
+    const shell = readFileSync(
+      resolve(process.cwd(), 'src/components/profile-ui/ProfileShell.tsx'),
+      'utf8',
+    );
+    expect(shell).toContain("key={'nav:' + href}");
+    expect(shell).toContain("key={'profile:' + pathname}");
+  });
 });

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
-import { Noto_Sans_Thai } from 'next/font/google';
+import { Noto_Sans_Thai, Sarabun } from 'next/font/google';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import { NavigationProgress } from '@/components/ui/NavigationProgress';
 import './globals.css';
@@ -17,8 +17,15 @@ export const viewport: Viewport = {
 
 const notoSansThai = Noto_Sans_Thai({
   subsets: ['thai', 'latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['500', '600', '700', '800'],
   variable: '--font-noto-sans-thai',
+  display: 'swap',
+});
+
+const sarabun = Sarabun({
+  subsets: ['thai', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sarabun',
   display: 'swap',
 });
 
@@ -49,7 +56,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className={notoSansThai.variable} suppressHydrationWarning>
+    <html
+      lang="th"
+      className={`${notoSansThai.variable} ${sarabun.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

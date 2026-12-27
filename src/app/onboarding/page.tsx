@@ -358,7 +358,9 @@ function OnboardingFlow() {
             <div className="ob-progress-track" aria-hidden="true">
               <div
                 className="ob-progress-fill"
-                style={{ width: `${progressPercent}%` }}
+                style={{
+                  transform: `scaleX(${Math.min(1, Math.max(0, progressPercent / 100))})`,
+                }}
               />
             </div>
           </nav>

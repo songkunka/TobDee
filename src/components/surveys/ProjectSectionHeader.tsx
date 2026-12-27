@@ -14,20 +14,31 @@ export interface ProjectHeaderSummary {
   status: string;
 }
 
+const LIVE_OR_ENDED_STATUSES = new Set([
+  'PUBLISHED',
+  'PAUSED',
+  'CLOSED',
+  'COMPLETED',
+]);
+
 export function ProjectSectionHeader({
   project,
   active,
+  responseCount = 0,
 }: {
   project: ProjectHeaderSummary;
   active: 'overview' | 'responses' | 'analytics' | 'settings';
+  responseCount?: number;
 }) {
   const st = projectStatusMeta(project.status);
   const base = `/my-surveys/${encodeURIComponent(project.id)}`;
+  const isLiveOrEnded = LIVE_OR_ENDED_STATUSES.has(project.status);
+  const canExport = isLiveOrEnded || responseCount > 0;
 
   return (
-    <header className="cp-head">
+    <header className="cp-head cp-head-compact">
       <div className="cp-head-top">
-        <div>
+        <div className="min-w-0">
           <Link href="/my-surveys" className="cp-breadcrumb">
             ← แบบสอบถามของฉัน
           </Link>
@@ -43,67 +54,38 @@ export function ProjectSectionHeader({
 
         <div className="cp-head-actions">
           <ProjectLifecycleActions projectId={project.id} status={project.status} />
-          {!['PUBLISHED', 'PAUSED', 'CLOSED'].includes(project.status) && (
+          {!isLiveOrEnded && active === 'overview' && (
             <Link href={`${base}/edit`} className="cp-btn-primary">
               <Icon name="create" size={16} />
               <span>ออกแบบคำถาม</span>
             </Link>
           )}
-          <a
-            href={`/api/v1/my-surveys/${project.id}/export?format=csv`}
-            className="cp-btn-secondary"
-          >
-            <Icon name="download" size={15} />
-            <span>CSV</span>
-          </a>
-          <a
-            href={`/api/v1/my-surveys/${project.id}/export?format=xlsx`}
-            className="cp-btn-secondary"
-          >
-            <Icon name="download" size={15} />
-            <span>Excel</span>
-          </a>
+          {!isLiveOrEnded && active === 'settings' && (
+            <Link href={`${base}/edit`} className="cp-btn-secondary">
+              <Icon name="create" size={15} />
+              <span>ออกแบบคำถาม</span>
+            </Link>
+          )}
+          {canExport && (
+            <>
+              <a
+                href={`/api/v1/my-surveys/${project.id}/export?format=csv`}
+                className="cp-btn-secondary"
+              >
+                <Icon name="download" size={15} />
+                <span>CSV</span>
+              </a>
+              <a
+                href={`/api/v1/my-surveys/${project.id}/export?format=xlsx`}
+                className="cp-btn-secondary"
+              >
+                <Icon name="download" size={15} />
+                <span>Excel</span>
+              </a>
+            </>
+          )}
         </div>
       </div>
-
-      <nav className="cp-head-tabs" aria-label="ส่วนจัดการแบบสอบถาม">
-        <Link
-          href={base}
-          className="cp-head-tab"
-          aria-current={active === 'overview' ? 'page' : undefined}
-        >
-          <Icon name="overview" size={16} />
-          <span>ภาพรวม</span>
-        </Link>
-        <Link href={`${base}/edit`} className="cp-head-tab">
-          <Icon name="create" size={16} />
-          <span>ออกแบบคำถาม</span>
-        </Link>
-        <Link
-          href={`${base}/responses`}
-          className="cp-head-tab"
-          aria-current={active === 'responses' ? 'page' : undefined}
-        >
-          <Icon name="responses" size={16} />
-          <span>คำตอบที่ได้รับ</span>
-        </Link>
-        <Link
-          href={`${base}/analytics`}
-          className="cp-head-tab"
-          aria-current={active === 'analytics' ? 'page' : undefined}
-        >
-          <Icon name="analytics" size={16} />
-          <span>วิเคราะห์รายข้อ</span>
-        </Link>
-        <Link
-          href={`${base}/settings`}
-          className="cp-head-tab"
-          aria-current={active === 'settings' ? 'page' : undefined}
-        >
-          <Icon name="settings" size={16} />
-          <span>ตั้งค่าและเผยแพร่</span>
-        </Link>
-      </nav>
     </header>
   );
 }

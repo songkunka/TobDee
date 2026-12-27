@@ -48,12 +48,15 @@
     color: white;
     border: 3px solid white;
     box-shadow: 0 4px 14px rgba(23, 36, 58, 0.14);
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s;
+    transition: transform 180ms var(--ease-out), box-shadow 180ms ease;
   }
 
   .pf-avatar-trigger:hover:not(:disabled) {
-    transform: translateY(-1px);
     box-shadow: 0 6px 18px rgba(20, 122, 99, 0.22);
+  }
+
+  .pf-avatar-trigger:active:not(:disabled) {
+    transform: scale(0.97);
   }
 
   .pf-avatar-trigger:disabled {
@@ -87,12 +90,21 @@
     color: white;
     border: 2.5px solid white;
     box-shadow: 0 2px 6px rgba(23, 36, 58, 0.18);
-    transition: background-color 0.16s, transform 0.16s;
+    transition: background-color 160ms ease, transform 160ms var(--ease-out);
   }
 
   .pf-avatar-trigger:hover:not(:disabled) .pf-avatar-cam {
     background: var(--td-emerald-hover);
-    transform: scale(1.06);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pf-avatar-trigger:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .pf-avatar-trigger:hover:not(:disabled) .pf-avatar-cam {
+      transform: scale(1.06);
+    }
   }
 
   .pf-avatar-spinner {
@@ -229,18 +241,23 @@
     border: 1px solid var(--tb-border);
     background: var(--td-canvas);
     color: var(--tb-text-secondary);
-    transition: background-color .18s, border-color .18s, color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 160ms var(--ease-out);
   }
 
   .pf-pencil-btn:hover {
     background: var(--td-tint);
     border-color: var(--td-tint-line);
     color: var(--td-emerald-hover);
-    transform: translateY(-1px);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pf-pencil-btn:hover {
+      transform: translateY(-1px);
+    }
   }
 
   .pf-pencil-btn:active {
-    transform: scale(.96);
+    transform: scale(0.96);
   }
 
   .pf-name-saved {
@@ -359,7 +376,7 @@
     border-radius: 12px;
     font-size: 14px;
     font-weight: 600;
-    transition: background-color .18s, border-color .18s, color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 160ms var(--ease-out);
   }
 
   .pf-btn-primary {
@@ -369,22 +386,17 @@
   }
 
   .pf-btn-primary svg {
-    transition: transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: transform 180ms var(--ease-out);
   }
 
   .pf-btn-primary:hover {
     background: var(--td-emerald-hover);
     box-shadow: 0 8px 20px rgba(20, 122, 99, 0.24);
-    transform: translateY(-1px);
-  }
-
-  .pf-btn-primary:hover svg {
-    transform: translateX(3px);
   }
 
   .pf-btn-primary:active,
   .pf-btn-secondary:active {
-    transform: scale(.98);
+    transform: scale(0.97);
   }
 
   .pf-btn-secondary {
@@ -396,7 +408,17 @@
   .pf-btn-secondary:hover {
     background: var(--td-tint);
     border-color: var(--td-tint-line);
-    transform: translateY(-1px);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pf-btn-primary:hover,
+    .pf-btn-secondary:hover {
+      transform: translateY(-1px);
+    }
+
+    .pf-btn-primary:hover svg {
+      transform: translateX(3px);
+    }
   }
 
   /* Verification tracker card */
@@ -468,20 +490,29 @@
     font-size: 14px;
     font-weight: 600;
     flex: none;
-    transition: background-color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: background-color 180ms ease, transform 160ms var(--ease-out);
   }
 
   .pf-verify-cta svg {
-    transition: transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: transform 180ms var(--ease-out);
   }
 
   .pf-verify-cta:hover {
     background: var(--td-emerald-hover);
-    transform: translateY(-1px);
   }
 
-  .pf-verify-cta:hover svg {
-    transform: translateX(3px);
+  .pf-verify-cta:active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pf-verify-cta:hover {
+      transform: translateY(-1px);
+    }
+
+    .pf-verify-cta:hover svg {
+      transform: translateX(3px);
+    }
   }
 
   .pf-verify-steps {
@@ -607,12 +638,17 @@
     padding: 5px 10px;
     margin: -5px -10px 0 0;
     border-radius: 999px;
-    transition: background-color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: background-color 180ms ease, transform 180ms var(--ease-out);
   }
 
   .pf-edit-link:hover {
     background: var(--td-tint);
-    transform: translateX(2px);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pf-edit-link:hover {
+      transform: translateX(2px);
+    }
   }
 
   .pf-fields {
@@ -730,13 +766,12 @@
     background: var(--td-canvas);
     border: 1px solid var(--tb-border);
     color: var(--tb-text-primary);
-    transition: background-color .18s, border-color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: background-color 180ms ease, border-color 180ms ease, transform 180ms var(--ease-out);
   }
 
   .pf-sublink:hover {
     background: var(--td-tint);
     border-color: var(--td-tint-line);
-    transform: translateX(2px);
   }
 
   .pf-sublink-left {
@@ -766,12 +801,21 @@
     transform: rotate(-90deg);
     color: var(--tb-text-secondary);
     flex: none;
-    transition: transform .18s cubic-bezier(.22, 1, .36, 1), color .16s;
+    transition: transform 180ms var(--ease-out), color 160ms ease;
   }
 
   .pf-sublink:hover > svg {
-    transform: rotate(-90deg) translateY(3px);
     color: var(--td-emerald);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pf-sublink:hover {
+      transform: translateX(2px);
+    }
+
+    .pf-sublink:hover > svg {
+      transform: rotate(-90deg) translateY(3px);
+    }
   }
 
   @media (max-width: 68rem) {

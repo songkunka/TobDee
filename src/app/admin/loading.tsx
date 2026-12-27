@@ -10,7 +10,7 @@ export default function GlobalLoading() {
       }}
     >
       <div className="flex flex-col items-center gap-3">
-        <div className="animate-pulse">
+        <div className="animate-pulse motion-reduce:animate-none">
           <BrandLogo variant="symbol" />
         </div>
         <p className="text-xs font-medium text-[var(--td-muted)]">กำลังโหลด...</p>

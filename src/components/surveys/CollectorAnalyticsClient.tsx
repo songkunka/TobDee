@@ -183,7 +183,9 @@ export function CollectorAnalyticsClient({
                         <div className="cp-bar-track">
                           <div
                             className="cp-bar-fill cp-bar-fill-mint"
-                            style={{ width: `${pct}%` }}
+                            style={{
+                              transform: `scaleX(${Math.min(1, Math.max(0, pct / 100))})`,
+                            }}
                           />
                         </div>
                       </td>

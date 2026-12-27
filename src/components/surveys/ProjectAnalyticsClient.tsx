@@ -136,7 +136,9 @@ function QuestionAnalyticsCard({
                   <div className="pa-bar-track" role="presentation">
                     <div
                       className="pa-bar-fill"
-                      style={{ width: `${Math.min(100, Math.max(0, row.percent))}%` }}
+                      style={{
+                        transform: `scaleX(${Math.min(1, Math.max(0, row.percent / 100))})`,
+                      }}
                     />
                   </div>
                 </div>
@@ -184,7 +186,9 @@ function QuestionAnalyticsCard({
                   <div className="pa-bar-track" role="presentation">
                     <div
                       className="pa-bar-fill"
-                      style={{ width: `${Math.min(100, Math.max(0, row.percent))}%` }}
+                      style={{
+                        transform: `scaleX(${Math.min(1, Math.max(0, row.percent / 100))})`,
+                      }}
                     />
                   </div>
                   <span className="pa-rating-count">
@@ -390,7 +394,11 @@ export function ProjectAnalyticsClient({
 
   return (
     <div className="cp-view">
-      <ProjectSectionHeader project={project} active="analytics" />
+      <ProjectSectionHeader
+        project={project}
+        active="analytics"
+        responseCount={responses.length}
+      />
 
       {/* Top KPI Summary Strip */}
       <div className="cp-kpis">

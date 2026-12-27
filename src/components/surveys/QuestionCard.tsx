@@ -4,6 +4,7 @@ import { isChoice, move, newOption, types, type Question } from '@/modules/surve
 import { extractExpectedOptionValues } from '@/modules/quality/auto-check';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import { InfoTip } from '@/components/ui/InfoTip';
+import { AutoGrowTextarea } from '@/components/ui/AutoGrowTextarea';
 import type { useConfirmation } from './ConfirmDialog';
 
 export type EditableQuestion = Question & { editorKey: string };
@@ -135,7 +136,7 @@ export function QuestionCard({ q, index, count, active, onActivate, change, shif
         <span className="sb-index" aria-hidden="true">{index + 1}</span>
         <label className="min-w-0">
           <span className="sr-only">{name}</span>
-          <textarea
+          <AutoGrowTextarea
             id={id}
             className="sb-q-input"
             rows={1}
@@ -165,8 +166,9 @@ export function QuestionCard({ q, index, count, active, onActivate, change, shif
 
       <label className="min-w-0">
         <span className="sr-only">คำอธิบาย{name}</span>
-        <input
+        <AutoGrowTextarea
           className="sb-q-desc"
+          rows={1}
           placeholder="คำอธิบายเพิ่มเติมสำหรับข้อนี้ (ไม่บังคับ)"
           maxLength={500}
           value={q.description}
@@ -188,8 +190,10 @@ export function QuestionCard({ q, index, count, active, onActivate, change, shif
                 </span>
                 <label className="min-w-0">
                   <span className="sr-only">{optionName} ของ{name}</span>
-                  <input
+                  <AutoGrowTextarea
                     id={id + '-' + i}
+                    singleLine
+                    rows={1}
                     value={opt.label}
                     maxLength={200}
                     placeholder={optionName}

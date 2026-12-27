@@ -31,4 +31,32 @@ describe('TobDee Theme Mode', () => {
     expect(landingCss).toContain('background: var(--td-canvas);');
     expect(landingCss).not.toMatch(/\.tb-collect-lead\s*\{[^}]*var\(--td-tint-hover\)/);
   });
+
+  it('auto-swaps the stacked Auth BrandLogo to white in dark mode', () => {
+    const brandLogo = readFileSync(
+      resolve(process.cwd(), 'src/components/brand/BrandLogo.tsx'),
+      'utf8',
+    );
+    const stackedReverse = readFileSync(
+      resolve(process.cwd(), 'public/brand/td-stacked-reverse.svg'),
+      'utf8',
+    );
+    expect(brandLogo).toContain('/brand/td-stacked-reverse.svg');
+    expect(stackedReverse).toContain('fill="#fff"');
+  });
+
+  it('defines visual-comfort tokens separating button fills from readable emerald ink', () => {
+    const palette = readFileSync(
+      resolve(process.cwd(), 'src/components/brand/palette.css'),
+      'utf8',
+    );
+    const darkTheme = readFileSync(
+      resolve(process.cwd(), 'src/components/brand/dark-theme.css'),
+      'utf8',
+    );
+    expect(palette).toContain('--td-surface: #fcfdfd;');
+    expect(palette).toContain('--td-emerald-ink: #106551;');
+    expect(darkTheme).toContain('--td-canvas: #101a2b;');
+    expect(darkTheme).toContain('--td-emerald-ink: #5fd3b0;');
+  });
 });

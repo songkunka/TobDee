@@ -17,6 +17,7 @@ import {
 } from '@/modules/surveys/builder';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import { InfoTip } from '@/components/ui/InfoTip';
+import { AutoGrowTextarea } from '@/components/ui/AutoGrowTextarea';
 import { focusEditor, QuestionCard, type EditableQuestion } from './QuestionCard';
 import { GoogleFormImportModal } from './GoogleFormImportModal';
 import { SurveyPreview } from './SurveyPreview';
@@ -688,25 +689,22 @@ function FormBuilderCore({
           </div>
         </div>
 
-        <div className="sb-status-line" role="status">
-          <span className="sb-status-text" data-dirty={hasUnsaved ? 'true' : 'false'}>
-            {saving
-              ? 'กำลังบันทึกร่าง…'
-              : localCopy
-                ? 'เก็บสำเนาไว้ในแท็บนี้เท่านั้น ยังไม่ได้บันทึกบนเซิร์ฟเวอร์'
-                : status ||
-                  (hasUnsaved
-                    ? 'มีการแก้ไขที่ยังไม่บันทึก'
-                    : mode === 'create'
-                      ? 'เขียนคำถามได้เลย แล้วค่อยตั้งค่าหมวดหมู่และกลุ่มเป้าหมายในขั้นถัดไป'
-                      : 'บันทึกร่างได้โดยไม่เผยแพร่')}
-          </span>
-          {localCopy && (
-            <button type="button" className="td-link" onClick={discardCopy}>
-              ลบสำเนาในแท็บ
-            </button>
-          )}
-        </div>
+        {(saving || localCopy || Boolean(status) || hasUnsaved) && (
+          <div className="sb-status-line" role="status">
+            <span className="sb-status-text" data-dirty={hasUnsaved ? 'true' : 'false'}>
+              {saving
+                ? 'กำลังบันทึกร่าง…'
+                : localCopy
+                  ? 'เก็บสำเนาไว้ในแท็บนี้เท่านั้น ยังไม่ได้บันทึกบนเซิร์ฟเวอร์'
+                  : status || 'มีการแก้ไขที่ยังไม่บันทึก'}
+            </span>
+            {localCopy && (
+              <button type="button" className="td-link" onClick={discardCopy}>
+                ลบสำเนาในแท็บ
+              </button>
+            )}
+          </div>
+        )}
 
         {error && (
           <div className="sb-error" role="alert">
@@ -764,9 +762,10 @@ function FormBuilderCore({
               <header className="gf-header-card">
                 <label className="min-w-0">
                   <span className="sr-only">ชื่อแบบสอบถาม</span>
-                  <input
+                  <AutoGrowTextarea
                     id="gf-form-title"
-                    type="text"
+                    singleLine
+                    rows={1}
                     className="gf-title-input"
                     maxLength={200}
                     disabled={!canEditProjectMeta}
@@ -782,9 +781,9 @@ function FormBuilderCore({
 
                 <label className="min-w-0">
                   <span className="sr-only">คำอธิบายแบบสอบถาม</span>
-                  <textarea
+                  <AutoGrowTextarea
                     className="gf-desc-input"
-                    rows={2}
+                    rows={1}
                     maxLength={2000}
                     disabled={!canEditProjectMeta}
                     placeholder="คำอธิบายแบบสอบถามสำหรับผู้ตอบ (ไม่บังคับ)"
@@ -847,15 +846,12 @@ function FormBuilderCore({
                       <InfoTip
                         label="ข้อความขอความยินยอมก่อนเริ่มตอบ"
                         title="เอกสารชี้แจงและขอความยินยอม"
-                        text="ผู้ตอบทุกคนต้องอ่านและกดยอมรับข้อความนี้ก่อนเริ่มทำแบบสอบถามตามมาตรฐาน PDPA ควรระบุวัตถุประสงค์ ระยะเวลาเก็บข้อมูล และยืนยันการเก็บข้อมูลแบบนามแฝงให้ชัดเจน"
+                        text="ผู้ตอบทุกคนต้องอ่านและกดยอมรับข้อความนี้ก่อนเริ่มทำแบบสอบถามตามมาตรฐาน PDPA ควรระบุวัตถุประสงค์ ระยะเวลาเก็บข้อมูล วิธีถอนตัว และหลีกเลี่ยงการขอข้อมูลระบุตัวตนโดยตรง"
                         align="start"
                       />
                     </span>
-                    <span className="td-muted">
-                      ระบุวัตถุประสงค์ ระยะเวลาเก็บข้อมูล และวิธีถอนตัว หลีกเลี่ยงคำถามที่ขอข้อมูลระบุตัวตนโดยตรง
-                    </span>
-                    <textarea
-                      rows={4}
+                    <AutoGrowTextarea
+                      rows={3}
                       maxLength={10000}
                       value={draft.consent_content_snapshot}
                       onChange={(e) =>
@@ -888,7 +884,9 @@ function FormBuilderCore({
                         <div className="gf-section-fields">
                           <label className="min-w-0">
                             <span className="sr-only">ชื่อส่วนที่ {i + 1}</span>
-                            <input
+                            <AutoGrowTextarea
+                              singleLine
+                              rows={1}
                               className="gf-section-title-input"
                               maxLength={200}
                               placeholder={'ส่วนที่ ' + (i + 1)}
@@ -898,7 +896,8 @@ function FormBuilderCore({
                           </label>
                           <label className="min-w-0">
                             <span className="sr-only">คำอธิบายส่วนที่ {i + 1}</span>
-                            <input
+                            <AutoGrowTextarea
+                              rows={1}
                               className="gf-section-desc-input"
                               maxLength={1000}
                               placeholder="คำอธิบายส่วนนี้ (ไม่บังคับ)"
@@ -929,7 +928,8 @@ function FormBuilderCore({
                           </label>
                           <label className="td-field">
                             คำอธิบาย
-                            <textarea
+                            <AutoGrowTextarea
+                              rows={2}
                               maxLength={1000}
                               value={section.description}
                               onChange={(e) =>

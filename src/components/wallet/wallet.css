@@ -23,9 +23,9 @@
   .wallet-balance strong { font-size: clamp(32px,3.2vw,46px); letter-spacing: -1px; margin: 7px 0 19px; }
   .wallet-button, .wallet-between, .wallet-line, .wallet-option, .wallet-add { display: flex; align-items: center; gap: 12px; }
   .wallet-between { justify-content: space-between; flex-wrap: wrap; }
-  .wallet-button { min-height: 46px; background: var(--td-emerald); color: white; border-radius: 11px; justify-content: center; font-weight: 600; padding: 11px 18px; transition: transform .18s cubic-bezier(.22, 1, .36, 1), filter .18s; }
-  .wallet-button:hover { filter: brightness(.95); transform: translateY(-1px); }
-  .wallet-button:active { transform: scale(.98); }
+  .wallet-button { min-height: 46px; background: var(--td-emerald); color: white; border-radius: 11px; justify-content: center; font-weight: 600; padding: 11px 18px; transition: transform 160ms var(--ease-out), filter 180ms ease; }
+  .wallet-button:hover { filter: brightness(.95); }
+  .wallet-button:active:not(:disabled) { transform: scale(0.97); }
   .wallet-button:disabled { opacity: .5; }
   .wallet-balance .wallet-button { background: var(--td-mint); color: var(--td-forest); }
   .wallet-balance .wallet-button:focus-visible { outline-color: white; }
@@ -35,8 +35,8 @@
   .wallet-option { width: 100%; min-height: 68px; text-align: left; transition: color .16s; }
   .wallet-option + .wallet-option { border-top: 1px solid var(--tb-border); }
   .wallet-option:hover { color: var(--td-emerald); }
-  .wallet-option > svg { transform: rotate(-90deg); color: var(--tb-text-secondary); transition: transform .18s cubic-bezier(.22, 1, .36, 1), color .16s; }
-  .wallet-option:hover > svg { transform: rotate(-90deg) translateY(3px); color: var(--td-emerald); }
+  .wallet-option > svg { transform: rotate(-90deg); color: var(--tb-text-secondary); transition: transform 180ms var(--ease-out), color 160ms ease; }
+  .wallet-option:hover > svg { color: var(--td-emerald); }
   .wallet-option small { font-weight: 400; }
   .wallet-label { flex: 1; font-weight: 600; }
   .wallet-logo, .wallet-symbol { width: 40px; height: 40px; border-radius: 13px; flex: none; background: center / contain no-repeat; }
@@ -44,8 +44,14 @@
   .wallet-tag-pending { color: #945d07; background: #fef6e0; border-color: #f4d996; }
   .wallet-tag-danger { color: #a32424; background: #fdeeee; border-color: #f5c6c6; }
   .wallet-tag-muted { color: #4c576c; background: #f1f3f7; border-color: var(--td-line); }
-  .wallet-add { justify-content: center; width: 100%; border: 1px dashed var(--td-tint-line); min-height: 54px; font-size: 14px; background: var(--td-tint); color: var(--td-emerald); border-radius: 13px; margin-top: 12px; font-weight: 600; transition: background-color .18s, border-color .18s, transform .18s cubic-bezier(.22, 1, .36, 1); }
-  .wallet-add:hover { background: var(--td-tint); border-color: var(--td-emerald); transform: translateY(-1px); }
+  .wallet-add { justify-content: center; width: 100%; border: 1px dashed var(--td-tint-line); min-height: 54px; font-size: 14px; background: var(--td-tint); color: var(--td-emerald); border-radius: 13px; margin-top: 12px; font-weight: 600; transition: background-color 180ms ease, border-color 180ms ease, transform 160ms var(--ease-out); }
+  .wallet-add:hover { background: var(--td-tint); border-color: var(--td-emerald); }
+  .wallet-add:active { transform: scale(0.98); }
+  @media (hover: hover) and (pointer: fine) {
+    .wallet-button:hover { transform: translateY(-1px); }
+    .wallet-option:hover > svg { transform: rotate(-90deg) translateY(3px); }
+    .wallet-add:hover { transform: translateY(-1px); }
+  }
   .wallet-add span { font-size: 22px; }
   .wallet-symbol { display: grid; place-items: center; color: #147459; background: #e3f5ef; }
   .wallet-history [role="group"] button { color: var(--tb-text-secondary); border-radius: 10px; font-size: 14px; font-weight: 500; padding: 10px 14px; }
@@ -99,7 +105,7 @@
       overflow-y: auto;
       border-radius: 22px 22px 0 0;
       padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px));
-      animation: tdSheetRise 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: tdSheetRise 220ms var(--ease-drawer);
     }
     .wallet-dialog h2 { font-size: 19px; }
     .wallet-dialog .wallet-option { padding: 10px 12px; }

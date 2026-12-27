@@ -1,23 +1,34 @@
-/* TobDee · Navy × Emerald. Keep business statuses independent of brand accents. */
+/* TobDee · Navy × Emerald. Perceptually calibrated for all-day visual comfort.
+ * Keep business statuses independent of brand accents.
+ */
 :root {
-  --td-navy: #17243a;
-  --td-navy-raised: #263955;
-  --td-navy-line: #394e6a;
-  --td-on-navy: #dce6f2;
-  --td-ink: #192338;
-  --td-muted: #516077;
-  --td-canvas: #f6f8fa;
-  --td-surface: #ffffff;
-  --td-line: #dce3eb;
-  --td-field: #738197;
+  --td-navy: #1a273d;
+  --td-navy-raised: #273a57;
+  --td-navy-line: #314665;
+  --td-on-navy: #d8e2ef;
+
+  --td-ink: #1b2538;
+  --td-muted: #52627a;
+  --td-canvas: #f4f6f8;
+  --td-surface: #fcfdfd;
+  --td-line: #dde4ec;
+  --td-field: #6f7e95;
+
   --td-forest: #084628;
   --td-emerald: #147a63;
   --td-emerald-hover: #106551;
+  --td-emerald-ink: #106551;
   --td-mint: #82dfa6;
-  --td-tint: #e8f6f0;
-  --td-tint-hover: #dff3eb;
-  --td-tint-line: #add9c9;
+  --td-tint: #ebf5f1;
+  --td-tint-hover: #e1f1ea;
+  --td-tint-line: #badbd0;
+
   --td-gold: #ffcb45;
-  --td-chart: #51bda6;
-  --td-feature: linear-gradient(135deg, var(--td-navy), #174d50);
+  --td-chart: #4fb8a1;
+  --td-feature: linear-gradient(135deg, var(--td-navy), #174c4f);
+
+  /* Shared Motion Tokens */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }

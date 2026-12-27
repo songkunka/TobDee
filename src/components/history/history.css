@@ -45,8 +45,11 @@
   }
   .history-row + .history-row { border-top: 1px solid var(--tb-border); }
   .history-row:hover { background: var(--td-tint); }
-  .history-row > svg { transform: rotate(-90deg); color: var(--td-muted); transition: transform .18s cubic-bezier(.22, 1, .36, 1), color .16s; }
-  .history-row:hover > svg { transform: rotate(-90deg) translateY(3px); color: var(--td-emerald); }
+  .history-row > svg { transform: rotate(-90deg); color: var(--td-muted); transition: transform 180ms var(--ease-out), color 160ms ease; }
+  .history-row:hover > svg { color: var(--td-emerald); }
+  @media (hover: hover) and (pointer: fine) {
+    .history-row:hover > svg { transform: rotate(-90deg) translateY(3px); }
+  }
   .history-row time { font-size: 14px; color: var(--tb-text-secondary); }
   .history-name > span:first-child { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; color: var(--td-emerald); background: var(--td-tint) center / cover; }
   .history-name b { font-size: 16px; font-weight: 600; }
@@ -105,7 +108,7 @@
       overflow-y: auto;
       border-radius: 22px 22px 0 0;
       padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px));
-      animation: tdSheetRise 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: tdSheetRise 220ms var(--ease-drawer);
     }
   }
   @media (max-width: 30rem) {

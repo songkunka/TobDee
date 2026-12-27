@@ -14,24 +14,30 @@ export function BrandLogo({
   const symbol = variant === 'symbol';
   const stacked = variant === 'stacked';
 
-  // Auto-swap lockup wordmark between primary (light) and reverse (dark) via CSS with zero flash.
-  if (!symbol && !stacked && !inverted) {
+  // Auto-swap lockup and stacked wordmarks between light and dark via CSS with zero flash.
+  if (!symbol && !inverted) {
     const cls = className ?? 'select-none';
+    const lightSrc = stacked ? '/brand/td-stacked.svg' : '/brand/td-primary.svg';
+    const darkSrc = stacked
+      ? '/brand/td-stacked-reverse.svg'
+      : '/brand/td-reverse.svg';
+    const width = stacked ? 135 : 126;
+    const height = stacked ? 99 : 36;
     return (
       <>
         <Image
-          src="/brand/td-primary.svg"
+          src={lightSrc}
           alt="ตอบดี (TobDee)"
-          width={126}
-          height={36}
+          width={width}
+          height={height}
           className={`${cls} td-logo-light`}
           unoptimized
         />
         <Image
-          src="/brand/td-reverse.svg"
+          src={darkSrc}
           alt="ตอบดี (TobDee)"
-          width={126}
-          height={36}
+          width={width}
+          height={height}
           className={`${cls} td-logo-dark`}
           unoptimized
         />
@@ -42,7 +48,7 @@ export function BrandLogo({
   const asset = symbol
     ? 'symbol'
     : stacked
-      ? 'stacked'
+      ? 'stacked-reverse'
       : inverted
         ? 'reverse'
         : 'primary';

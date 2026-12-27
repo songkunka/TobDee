@@ -70,7 +70,7 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 18px;
-    transition: border-color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: border-color 180ms ease;
   }
 
   .kyc-option-card:hover {
@@ -166,7 +166,7 @@
     border-radius: 13px;
     font-size: 14.5px;
     font-weight: 600;
-    transition: background-color .18s, border-color .18s, color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 160ms var(--ease-out);
   }
 
   .kyc-btn-primary {
@@ -176,17 +176,16 @@
 
   .kyc-btn-primary:hover:not(:disabled) {
     background: var(--td-emerald-hover);
-    transform: translateY(-1px);
+  }
+
+  .kyc-btn-primary:active:not(:disabled),
+  .kyc-btn-secondary:active:not(:disabled) {
+    transform: scale(0.97);
   }
 
   .kyc-btn-primary svg,
   .kyc-btn-secondary svg {
-    transition: transform .18s cubic-bezier(.22, 1, .36, 1);
-  }
-
-  .kyc-btn-primary:hover:not(:disabled) svg,
-  .kyc-btn-secondary:hover svg {
-    transform: translateX(3px);
+    transition: transform 180ms var(--ease-out);
   }
 
   .kyc-btn-primary:disabled {
@@ -203,7 +202,18 @@
   .kyc-btn-secondary:hover {
     background: var(--td-tint);
     border-color: var(--td-tint-line);
-    transform: translateY(-1px);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .kyc-btn-primary:hover:not(:disabled),
+    .kyc-btn-secondary:hover {
+      transform: translateY(-1px);
+    }
+
+    .kyc-btn-primary:hover:not(:disabled) svg,
+    .kyc-btn-secondary:hover svg {
+      transform: translateX(3px);
+    }
   }
 
   .kyc-status-note {
@@ -237,12 +247,17 @@
     color: var(--td-emerald);
     padding: 5px 10px;
     border-radius: 999px;
-    transition: background-color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: background-color 180ms ease, transform 180ms var(--ease-out);
   }
 
   .kyc-foot-link:hover {
     background: var(--td-tint);
-    transform: translateX(2px);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .kyc-foot-link:hover {
+      transform: translateX(2px);
+    }
   }
 
   /* Readiness Dialog */
@@ -340,7 +355,7 @@
       overflow-y: auto;
       border-radius: 22px 22px 0 0;
       padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px));
-      animation: tdSheetRise 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: tdSheetRise 220ms var(--ease-drawer);
     }
   }
 }

@@ -18,30 +18,31 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Core Brand Palette — Midnight Navy × Luminous Emerald */
-  --td-navy: #0a111e;
-  --td-navy-raised: #16233a;
-  --td-navy-line: #1f304b;
+  /* Core Brand Palette — Restful Twilight Navy × Calm Emerald (reduced halation) */
+  --td-navy: #0d1524;
+  --td-navy-raised: #18263e;
+  --td-navy-line: #22334d;
   --td-on-navy: #cbd8ea;
 
-  --td-canvas: #0d1524;
-  --td-surface: #131e31;
-  --td-surface-alt: #19263d;
-  --td-line: #24344e;
-  --td-field: #475c7d;
+  --td-canvas: #101a2b;
+  --td-surface: #162236;
+  --td-surface-alt: #1c2b43;
+  --td-line: #273955;
+  --td-field: #516686;
 
-  --td-ink: #ebf1f8;
-  --td-muted: #94a6c2;
+  --td-ink: #e4ecf5;
+  --td-muted: #98abc6;
 
-  --td-emerald: #1fa383;
-  --td-emerald-hover: #26ba96;
+  --td-emerald: #158068;
+  --td-emerald-hover: #126e59;
+  --td-emerald-ink: #5fd3b0;
   --td-forest: #6ee7c3;
   --td-mint: #5eead4;
-  --td-tint: rgba(31, 163, 131, 0.14);
-  --td-tint-hover: rgba(31, 163, 131, 0.22);
-  --td-tint-line: rgba(52, 211, 153, 0.30);
-  --td-chart: #34b89a;
-  --td-feature: linear-gradient(135deg, #162944, #124847);
+  --td-tint: rgba(21, 128, 104, 0.16);
+  --td-tint-hover: rgba(21, 128, 104, 0.24);
+  --td-tint-line: rgba(95, 211, 176, 0.28);
+  --td-chart: #3bb89c;
+  --td-feature: linear-gradient(135deg, #172b47, #144949);
 
   /* Semantic Status Tokens */
   --status-success-bg: rgba(16, 185, 129, 0.16);
@@ -153,6 +154,7 @@
 
 /* Core Workspace Shell & Navigation */
 [data-theme="dark"] .td-work {
+  --tb-brand-accent: var(--td-emerald-ink);
   --tb-warning: #fcd34d;
   --tb-success: #6ee7b7;
   --tb-danger: #f87171;
@@ -816,7 +818,25 @@
 
 /* Survey Builder */
 [data-theme="dark"] .sb .sb-tools {
-  background: rgba(13, 21, 36, 0.94);
+  background: rgba(16, 26, 43, 0.94);
+}
+
+[data-theme="dark"] .gf-section-bar {
+  background: rgba(21, 128, 104, 0.16);
+  border-bottom-color: rgba(95, 211, 176, 0.24);
+  color: var(--td-emerald-ink);
+}
+
+[data-theme="dark"] .gf-section-bar button {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(95, 211, 176, 0.32);
+  color: var(--td-emerald-ink);
+}
+
+[data-theme="dark"] .gf-section-bar button:hover {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
 }
 
 [data-theme="dark"] .sb .sb-btn-outline,
@@ -1108,7 +1128,7 @@
   background: #ffffff;
   box-shadow: 0 1px 4px rgba(10, 17, 30, 0.35);
   transform: translateX(0);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 200ms var(--ease-out);
 }
 
 .td-theme-track[data-dark="true"] .td-theme-thumb {
@@ -1268,4 +1288,107 @@
   background: rgba(217, 155, 38, 0.15);
   border-color: rgba(245, 198, 95, 0.4);
   color: #fde68a;
+}
+
+/* 5-Step Settings Wizard Dark Mode */
+[data-theme="dark"] .cp-wiz-stepper-bar,
+[data-theme="dark"] .cp-wiz-accordion,
+[data-theme="dark"] .cp-doc-item {
+  background: var(--td-surface);
+  border-color: var(--td-line);
+}
+
+[data-theme="dark"] .cp-wiz-step-btn[data-active="true"] {
+  background: rgba(20, 150, 116, 0.2);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: #6ee7c3;
+}
+
+[data-theme="dark"] .cp-wiz-step-btn[data-tone="done"]:not([data-active="true"]) .cp-wiz-step-num {
+  background: rgba(20, 150, 116, 0.24);
+  border-color: rgba(52, 211, 153, 0.42);
+  color: #a7f3d0;
+}
+
+[data-theme="dark"] .cp-wiz-step-btn[data-tone="attention"]:not([data-active="true"]) .cp-wiz-step-num {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 146, 155, 0.45);
+  color: #fecaca;
+}
+
+[data-theme="dark"] .cp-wiz-step-btn[data-tone="pending"]:not([data-active="true"]) .cp-wiz-step-num {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(245, 198, 95, 0.45);
+  color: #fde68a;
+}
+
+[data-theme="dark"] .cp-wiz-accordion-head,
+[data-theme="dark"] .cp-check-card,
+[data-theme="dark"] .cp-wiz-optional-toggle,
+[data-theme="dark"] .cp-wiz-refresh-btn {
+  background: var(--td-surface-alt);
+  border-color: var(--td-line);
+}
+
+[data-theme="dark"] .cp-check-card-done {
+  background: rgba(20, 150, 116, 0.14);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+[data-theme="dark"] .cp-budget-sheet {
+  background: rgba(20, 150, 116, 0.14);
+  border-color: rgba(52, 211, 153, 0.34);
+}
+
+[data-theme="dark"] .cp-budget-total-row {
+  color: var(--td-ink);
+  border-top-color: rgba(52, 211, 153, 0.28);
+}
+
+[data-theme="dark"] .cp-budget-wallet-row {
+  border-top-color: rgba(52, 211, 153, 0.28);
+}
+
+[data-theme="dark"] .cp-overview-target-box {
+  background: var(--td-surface-alt);
+  border-color: var(--td-line);
+}
+
+/* Calm High-Contrast Emerald Text & Links on Dark Surfaces (AAA ~8.9:1) */
+[data-theme="dark"] :is(
+  .cp-step-link,
+  .cp-summary-edit-link,
+  .cp-calc-total,
+  .cp-choice-chip[aria-pressed="true"],
+  .cp-breadcrumb:hover,
+  .cp-head-tab:hover,
+  .cp-head-tab[aria-current="page"],
+  .cp-anchor-nav a:hover,
+  .cp-blockers li a:hover,
+  .ntf-mark-all,
+  .db-complete,
+  .db-heading a,
+  .wallet-add,
+  .wallet-back,
+  .kyc-foot-link,
+  .pv-row-link,
+  .pf-edit-link,
+  .sb-add,
+  .sb-back-link:hover,
+  .gf-settings-accordion summary span
+) {
+  color: var(--td-emerald-ink);
+}
+
+[data-theme="dark"] .td-nav a[aria-current="page"] {
+  background: var(--td-emerald);
+  color: #f4fbf8;
+  box-shadow: inset 0 0 0 1px rgba(110, 231, 195, 0.22);
+}
+
+[data-theme="dark"] .td-nav-section a[aria-current="page"] {
+  background: rgba(21, 128, 104, 0.26);
+  border-color: rgba(95, 211, 176, 0.34);
+  box-shadow: inset 3px 0 0 var(--td-mint);
+  color: #f4fbf8;
 }

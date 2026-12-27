@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation';
 import { getAuthenticatedContext } from '@/features/auth/service';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { ProjectSectionHeader } from '@/components/surveys/ProjectSectionHeader';
-import { ProjectMetadataForm } from '@/components/surveys/ProjectMetadataForm';
 import { ProjectSetup } from '@/components/surveys/ProjectSetup';
 
 export const dynamic = 'force-dynamic';
@@ -41,8 +40,7 @@ export default async function ProjectSettingsPage({
   return (
     <div className="cp-view">
       <ProjectSectionHeader project={project} active="settings" />
-      <ProjectMetadataForm project={project} />
-      <ProjectSetup key={projectId} projectId={projectId} />
+      <ProjectSetup key={projectId} projectId={projectId} initialProject={project} />
     </div>
   );
 }

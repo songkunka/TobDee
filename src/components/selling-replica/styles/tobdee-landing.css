@@ -60,13 +60,16 @@
     color: white;
     background: var(--tb-ci-primary);
     font-weight: 600;
-    transition: background-color .18s, border-color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: background-color 180ms ease, border-color 180ms ease, transform 160ms var(--ease-out);
   }
 
-  .tb-action:hover { background: var(--tb-ci-primary-hover); transform: translateY(-1px); }
-  .tb-action:active { transform: scale(.98); }
-  .tb-action svg { flex: none; transition: transform .18s cubic-bezier(.22, 1, .36, 1); }
-  .tb-action:hover svg { transform: translateX(3px); }
+  .tb-action:hover { background: var(--tb-ci-primary-hover); }
+  .tb-action:active { transform: scale(0.97); }
+  .tb-action svg { flex: none; transition: transform 180ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .tb-action:hover { transform: translateY(-1px); }
+    .tb-action:hover svg { transform: translateX(3px); }
+  }
 
   .tb-secondary {
     background: white;
@@ -99,14 +102,19 @@
   .tb-header a:not(.tb-action, .tb-brand) {
     padding: .45rem .85rem;
     border-radius: 999px;
-    transition: background-color .18s, color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: background-color 180ms ease, color 180ms ease, transform 180ms var(--ease-out);
   }
 
   .tb-header a:not(.tb-action, .tb-brand):hover {
     color: var(--tb-ci-primary-hover);
     background: var(--tb-ci-mint-light);
-    transform: translateY(-1px);
     text-decoration: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tb-header a:not(.tb-action, .tb-brand):hover {
+      transform: translateY(-1px);
+    }
   }
 
   .tb-footer a:not(.tb-action, .tb-brand, .tb-top-btn) {
@@ -189,12 +197,17 @@
     border-radius: 20px;
     background: var(--tb-ci-surface);
     border: 1px solid var(--tb-ci-border);
-    transition: border-color .18s ease, transform .18s ease;
+    transition: border-color 180ms ease, transform 180ms var(--ease-out);
   }
 
   .tb-step-card:hover {
     border-color: var(--td-tint-line);
-    transform: translateY(-2px);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tb-step-card:hover {
+      transform: translateY(-2px);
+    }
   }
 
   .tb-step-reward {
@@ -333,13 +346,18 @@
     min-height: 52px;
     font-size: 1rem;
     box-shadow: 0 10px 24px rgba(5, 36, 28, .22);
-    transition: background-color .18s, transform .18s, box-shadow .18s;
+    transition: background-color 180ms ease, transform 160ms var(--ease-out), box-shadow 180ms ease;
   }
 
   .tb-collect .tb-action:hover {
     background: #e8f6f0;
-    transform: translateY(-1px);
     box-shadow: 0 14px 28px rgba(5, 36, 28, .28);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tb-collect .tb-action:hover {
+      transform: translateY(-1px);
+    }
   }
 
   .tb-collect .tb-action:focus-visible { outline-color: white; }
@@ -452,7 +470,7 @@
   }
 
   .tb-top-btn svg {
-    transition: transform .18s ease;
+    transition: transform 180ms var(--ease-out);
   }
 
   .tb-top-btn:hover {
@@ -462,8 +480,10 @@
     text-decoration: none;
   }
 
-  .tb-top-btn:hover svg {
-    transform: translateY(-2px);
+  @media (hover: hover) and (pointer: fine) {
+    .tb-top-btn:hover svg {
+      transform: translateY(-2px);
+    }
   }
 
   @media (max-width: 60rem) {
@@ -533,11 +553,11 @@
   }
 
   .tb-hero {
-    background: linear-gradient(160deg, #0d1524 0%, #111e33 52%, #102a2e 100%);
+    background: linear-gradient(160deg, #101a2b 0%, #15243b 52%, #122d32 100%);
   }
 
   h1 span {
-    color: var(--td-emerald-hover);
+    color: var(--td-emerald-ink);
   }
 
   .tb-secondary {
@@ -619,5 +639,7 @@ html:has(.tb-landing-root) {
 
 @media (prefers-reduced-motion: reduce) {
   html:has(.tb-landing-root) { scroll-behavior: auto; }
-  .tb-landing-root * { transition: none !important; }
+  .tb-landing-root :is(.tb-action, .tb-action svg, .tb-header a, .tb-step-card, .tb-top-btn svg) {
+    transform: none !important;
+  }
 }

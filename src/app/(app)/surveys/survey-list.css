@@ -36,11 +36,13 @@
   .survey-icon { display: grid; place-items: center; width: 50px; height: 50px; flex: none; border-radius: 14px; color: var(--td-emerald); background: var(--td-tint) center / cover; }
   .survey-time { display: flex; align-items: center; gap: 6px; color: var(--tb-text-secondary); font-size: 14px; }
   .survey-pick strong { color: var(--td-forest); font-size: 18px; }
-  .survey-action { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; border-radius: 10px; background: var(--td-tint); color: var(--td-emerald); font-size: 14px; font-weight: 600; transition: background-color .18s, color .18s, transform .18s cubic-bezier(.22, 1, .36, 1); }
-  .survey-action svg { transition: transform .18s cubic-bezier(.22, 1, .36, 1); }
+  .survey-action { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; border-radius: 10px; background: var(--td-tint); color: var(--td-emerald); font-size: 14px; font-weight: 600; transition: background-color 180ms ease, color 180ms ease, transform 160ms var(--ease-out); }
+  .survey-action svg { transition: transform 180ms var(--ease-out); }
   .survey-pick:hover { background: var(--td-tint); }
   .survey-pick:is(:hover,:focus-visible) .survey-action, .survey-kyc .survey-action { background: var(--td-emerald); color: white; }
-  .survey-pick:hover .survey-action svg { transform: translateX(3px); }
+  @media (hover: hover) and (pointer: fine) {
+    .survey-pick:hover .survey-action svg { transform: translateX(3px); }
+  }
   .survey-kyc {
     margin: auto;
     border: none;
@@ -89,7 +91,7 @@
       overflow-y: auto;
       border-radius: 22px 22px 0 0;
       padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px));
-      animation: tdSheetRise 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: tdSheetRise 220ms var(--ease-drawer);
     }
     .survey-kyc h2 { font-size: 20px; }
   }

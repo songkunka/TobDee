@@ -172,16 +172,21 @@
     font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
-    transition: background-color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: background-color 180ms ease, transform 160ms var(--ease-out);
   }
 
   .ms-create-btn:hover {
     background: var(--td-emerald-hover);
-    transform: translateY(-1px);
   }
 
   .ms-create-btn:active {
-    transform: scale(.98);
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ms-create-btn:hover {
+      transform: translateY(-1px);
+    }
   }
 
   /* Project List Container */
@@ -341,7 +346,7 @@
     font-size: 13.5px;
     font-weight: 600;
     white-space: nowrap;
-    transition: background-color .18s, border-color .18s, color .18s, transform .18s cubic-bezier(.22, 1, .36, 1);
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 160ms var(--ease-out);
   }
 
   .ms-act-edit {
@@ -353,7 +358,16 @@
   .ms-act-edit:hover {
     background: var(--td-canvas);
     border-color: var(--td-tint-line);
-    transform: translateY(-1px);
+  }
+
+  .ms-act-edit:active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ms-act-edit:hover {
+      transform: translateY(-1px);
+    }
   }
 
   .ms-act-manage {

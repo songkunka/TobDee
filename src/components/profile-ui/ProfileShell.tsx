@@ -179,7 +179,7 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
     const target = sharedPath(href, task);
     const isPending = pendingHref === target;
     return (
-      <Link key={href} href={target}
+      <Link key={'nav:' + href} href={target}
         prefetch={target.includes('?') ? false : undefined}
         aria-current={pathname === href ? 'page' : projectParent ? 'location' : undefined}
         aria-busy={isPending || undefined}
@@ -222,7 +222,7 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
     <details
       className="td-profile-menu"
       ref={profile}
-      key={pathname}
+      key={'profile:' + pathname}
       onKeyDown={event => {
         if (event.key === 'Escape') {
           event.currentTarget.open = false;
@@ -331,11 +331,11 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
             <BrandLogo inverted className="h-10 w-auto" />
           </Link>
           {menus[area].map(itemLink)}
-          {answering ? <div className="td-wide td-rail-rest">
+          {answering ? <div key="rail-answer" className="td-wide td-rail-rest">
             {itemLink(rewards)}
             {profileMenu}
           </div> : (
-            <div className="td-wide td-rail-rest">
+            <div key="rail-collect" className="td-wide td-rail-rest">
               {projectNav.length > 0 && (
                 <div className="td-nav-section" role="group" aria-label="จัดการแบบสอบถามนี้">
                   <p className="td-nav-section-title">จัดการแบบสอบถามนี้</p>

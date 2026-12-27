@@ -170,10 +170,12 @@
 }
 
 .ob-progress-fill {
+  width: 100%;
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--td-emerald) 0%, #20a477 100%);
-  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center;
+  transition: transform 240ms var(--ease-out);
 }
 
 /* Main Step Card */
@@ -435,7 +437,7 @@
   font-weight: 500;
   text-align: left;
   line-height: 1.35;
-  transition: background-color 0.16s, border-color 0.16s, color 0.16s, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out);
 }
 
 .ob-card-opt:hover:not(:disabled) {
@@ -665,7 +667,7 @@
   border-radius: 0.8rem;
   font-size: 0.94rem;
   font-weight: 600;
-  transition: background-color 0.16s, border-color 0.16s, color 0.16s, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out);
 }
 
 .ob-btn-primary {
@@ -675,12 +677,17 @@
 
 .ob-btn-primary:hover:not(:disabled) {
   background: var(--td-emerald-hover);
-  transform: translateY(-1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ob-btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
 }
 
 .ob-btn-primary:active:not(:disabled),
 .ob-btn-secondary:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .ob-btn-primary:disabled {
@@ -857,7 +864,7 @@
   border-radius: 999px;
   background: linear-gradient(90deg, var(--td-emerald) 0%, #20a477 100%);
   transform-origin: left center;
-  transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 240ms var(--ease-out);
 }
 
 .wiz-card {
@@ -877,11 +884,11 @@
 }
 
 .wiz-enter-next {
-  animation: wizSlideNext 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: wizSlideNext 220ms var(--ease-out) both;
 }
 
 .wiz-enter-prev {
-  animation: wizSlidePrev 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: wizSlidePrev 220ms var(--ease-out) both;
 }
 
 @keyframes wizSlideNext {
@@ -942,7 +949,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  animation: wizMascotPop 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: wizMascotPop 240ms var(--ease-out) both;
 }
 
 @keyframes wizMascotPop {
@@ -975,16 +982,16 @@
   color: var(--td-ink);
 }
 
-/* Crisp staggered entrance for option cards inside the wizard (capped total delay) */
+/* Non-uniform staggered entrance for option cards inside the wizard (capped at 120ms) */
 .wiz-body .ob-card-opt {
-  animation: wizOptReveal 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: wizOptReveal 200ms var(--ease-out) both;
 }
 
-.wiz-body .ob-card-opt:nth-child(2) { animation-delay: 20ms; }
-.wiz-body .ob-card-opt:nth-child(3) { animation-delay: 40ms; }
-.wiz-body .ob-card-opt:nth-child(4) { animation-delay: 60ms; }
-.wiz-body .ob-card-opt:nth-child(5) { animation-delay: 80ms; }
-.wiz-body .ob-card-opt:nth-child(6) { animation-delay: 100ms; }
+.wiz-body .ob-card-opt:nth-child(2) { animation-delay: 30ms; }
+.wiz-body .ob-card-opt:nth-child(3) { animation-delay: 55ms; }
+.wiz-body .ob-card-opt:nth-child(4) { animation-delay: 75ms; }
+.wiz-body .ob-card-opt:nth-child(5) { animation-delay: 95ms; }
+.wiz-body .ob-card-opt:nth-child(6) { animation-delay: 110ms; }
 .wiz-body .ob-card-opt:nth-child(n+7) { animation-delay: 120ms; }
 
 @keyframes wizOptReveal {
@@ -1000,7 +1007,7 @@
 
 .wiz-body .ob-card-opt-active .ob-radio-dot,
 .wiz-body .ob-card-opt-active .ob-check-box {
-  animation: wizCheckPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: wizCheckPop 160ms var(--ease-out);
 }
 
 @keyframes wizCheckPop {
@@ -1055,7 +1062,7 @@
   border-radius: 0.85rem;
   font-size: 0.98rem;
   font-weight: 700;
-  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease, transform 160ms var(--ease-out);
 }
 
 .wiz-next-btn-ready {
@@ -1067,11 +1074,16 @@
 .wiz-next-btn-ready:hover:not(:disabled) {
   background: var(--td-emerald-hover);
   box-shadow: 0 8px 20px rgba(20, 122, 99, 0.28);
-  transform: translateY(-1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wiz-next-btn-ready:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
 }
 
 .wiz-next-btn-ready:active:not(:disabled) {
-  transform: scale(0.99);
+  transform: scale(0.97);
 }
 
 .wiz-next-btn-locked {
@@ -1163,17 +1175,26 @@
   }
 }
 
+@keyframes wizFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wiz-enter-next,
-  .wiz-enter-prev,
+  .wiz-enter-prev {
+    animation: wizFadeIn 160ms ease both;
+  }
+
   .wiz-mascot,
   .wiz-body .ob-card-opt,
   .wiz-body .ob-card-opt-active .ob-radio-dot,
   .wiz-body .ob-card-opt-active .ob-check-box {
-    animation: none !important;
+    animation: none;
   }
 
-  .wiz-track-fill {
+  .wiz-track-fill,
+  .ob-progress-fill {
     transition: none;
   }
 }

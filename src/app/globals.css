@@ -3,6 +3,10 @@
 @import "../components/brand/dark-theme.css";
 
 :root {
+  /* Typography Tokens: Noto Sans Thai for headings/menus, Sarabun (looped) for crisp body & small text */
+  --font-display: var(--font-noto-sans-thai), "Noto Sans Thai", system-ui, -apple-system, BlinkMacSystemFont, "Tahoma", sans-serif;
+  --font-body: var(--font-sarabun), "Sarabun", var(--font-noto-sans-thai), "Noto Sans Thai", system-ui, -apple-system, BlinkMacSystemFont, "Tahoma", sans-serif;
+
   /* Compatibility aliases for existing workspace controls */
   --ci-orange: var(--td-mint);
   --ci-orange-accessible: var(--td-emerald);
@@ -55,10 +59,49 @@
   body {
     background-color: var(--ci-cream);
     color: var(--ci-ink);
-    font-family: var(--font-noto-sans-thai), "Noto Sans Thai", system-ui, -apple-system, BlinkMacSystemFont, "Tahoma", sans-serif;
+    font-family: var(--font-body);
     font-size: 15px;
-    line-height: 1.65;
+    line-height: 1.68;
+    text-rendering: optimizeLegibility;
     margin: 0;
+  }
+
+  /* Preserve original Noto Sans Thai for headings, display figures, and bold navigation/CTA controls */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  nav,
+  .td-bar,
+  .td-nav,
+  .td-switch,
+  .tb-header,
+  .tb-action,
+  .td-primary,
+  .cp-btn-primary,
+  .sb-btn-primary,
+  .btn-primary,
+  .btn-pill-dark,
+  .wiz-next-btn,
+  .gf-title-input,
+  .gf-section-title-input,
+  .cp-kpi strong,
+  .cp-calc-total,
+  .cp-budget-total,
+  .db-wallet strong,
+  .db-counts strong,
+  .wallet-balance strong,
+  .td-infotip-title {
+    font-family: var(--font-display);
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
   }
 
   a:focus-visible,
@@ -87,11 +130,15 @@
   min-height: 44px;
   padding: 10px 18px;
   cursor: pointer;
-  transition: background-color 150ms ease, filter 150ms ease;
+  transition: background-color 150ms ease, filter 150ms ease, transform 160ms var(--ease-out);
 }
 
 .btn-primary:hover {
   background-color: var(--ci-orange-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn-primary:disabled {
@@ -113,12 +160,16 @@
   min-height: 44px;
   padding: 10px 18px;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-out);
 }
 
 .btn-outline:hover {
   background-color: var(--td-tint);
   border-color: var(--ci-orange-accessible);
+}
+
+.btn-outline:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn-ghost {
@@ -156,15 +207,15 @@
   min-height: 46px;
   padding: 10px 24px;
   cursor: pointer;
-  transition: background-color 150ms ease, transform 120ms ease;
+  transition: background-color 150ms ease, transform 160ms var(--ease-out);
 }
 
 .btn-pill-dark:hover {
   background-color: var(--td-emerald-hover);
 }
 
-.btn-pill-dark:active {
-  transform: scale(0.98);
+.btn-pill-dark:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn-pill-dark:disabled {
@@ -186,7 +237,7 @@
   min-height: 46px;
   padding: 10px 24px;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-out);
 }
 
 .btn-pill-outline:hover {
@@ -194,8 +245,8 @@
   border-color: #d1d5db;
 }
 
-.btn-pill-outline:active {
-  transform: scale(0.98);
+.btn-pill-outline:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .fw-card {
@@ -370,17 +421,6 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { 
   }
 }
 
-@keyframes td-pill-in {
-  from {
-    opacity: 0;
-    transform: translate3d(-50%, 10px, 0) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(-50%, 0, 0) scale(1);
-  }
-}
-
 @keyframes td-pulse-ring {
   0% {
     transform: scale(0.85);
@@ -450,7 +490,7 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { 
 .td-nav-progress[data-phase='finishing'] .td-nav-progress-bar {
   animation: none;
   transform: scaleX(1);
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 160ms var(--ease-out);
 }
 
 .td-nav-progress[data-phase='finishing'] .td-nav-progress-sheen {
@@ -483,15 +523,24 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { 
   font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
-  transform: translate3d(-50%, 0, 0);
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
   will-change: transform, opacity;
-  animation: td-pill-in 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  transition: opacity 180ms ease, transform 180ms ease;
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+@starting-style {
+  .td-nav-pill {
+    opacity: 0;
+    transform: translate3d(-50%, 10px, 0) scale(0.95);
+  }
 }
 
 .td-nav-pill[data-phase='finishing'] {
   opacity: 0;
-  transform: translate3d(-50%, 6px, 0) scale(0.97);
+  transform: translate3d(-50%, 6px, 0) scale(0.95);
 }
 
 [data-theme='dark'] .td-nav-pill {
@@ -674,7 +723,17 @@ a[data-td-nav-active='true']:not([data-pending='true']) {
     opacity: 0;
   }
   .td-nav-pill {
-    animation: none;
+    transition: opacity 160ms ease;
+  }
+  @starting-style {
+    .td-nav-pill {
+      opacity: 0;
+      transform: translate3d(-50%, 0, 0) scale(1);
+    }
+  }
+  .td-nav-pill[data-phase='finishing'] {
+    opacity: 0;
+    transform: translate3d(-50%, 0, 0) scale(1);
   }
   .td-nav-dot {
     animation: none;

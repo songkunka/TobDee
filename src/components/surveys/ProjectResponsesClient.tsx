@@ -218,7 +218,11 @@ export function ProjectResponsesClient({
 
   return (
     <div className="cp-view cp-responses">
-      <ProjectSectionHeader project={project} active="responses" />
+      <ProjectSectionHeader
+        project={project}
+        active="responses"
+        responseCount={responses.length}
+      />
 
       <section className="cp-card">
         <div className="cp-card-head">
