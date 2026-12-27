@@ -249,6 +249,43 @@
   background-color: var(--td-surface-alt);
 }
 
+[data-theme="dark"] .td-work .db-grid .db-profile-card {
+  background: var(--td-tint);
+  border-color: var(--td-tint-line);
+}
+
+[data-theme="dark"] .td-work .db-grid .db-profile-art {
+  background: var(--td-surface);
+  border-color: var(--td-tint-line);
+}
+
+[data-theme="dark"] .td-work .db-grid .db-profile-bar {
+  background: rgba(95, 211, 176, 0.16);
+}
+
+[data-theme="dark"] .td-work .db-grid .db-price,
+[data-theme="dark"] .td-work .db-grid .db-history-reward {
+  color: var(--td-emerald-ink);
+}
+
+[data-theme="dark"] .td-work .db-grid .db-history-status[data-tone="approved"] {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.32);
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .td-work .db-grid .db-history-status[data-tone="pending"] {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.32);
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .td-work .db-grid .db-history-status[data-tone="appeal"] {
+  background: rgba(249, 115, 22, 0.16);
+  border-color: rgba(251, 146, 60, 0.34);
+  color: #fdba74;
+}
+
 /* Respondent Surveys List */
 [data-theme="dark"] .td-work .survey-browser .survey-filters label,
 [data-theme="dark"] .td-work .survey-browser .survey-filters > select,
