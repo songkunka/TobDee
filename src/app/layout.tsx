@@ -28,7 +28,23 @@ const sarabun = Sarabun({
   display: 'swap',
 });
 
+const DEFAULT_SITE_URL = 'https://tobdee.netlify.app';
+
+function resolveMetadataBase(): URL {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!raw) return new URL(DEFAULT_SITE_URL);
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL(DEFAULT_SITE_URL);
+  }
+}
+
+const DEFAULT_DESCRIPTION =
+  'แพลตฟอร์มแบบสอบถามออนไลน์ที่เชื่อมผู้ตอบแบบสอบถามและผู้วิจัยอย่างโปร่งใส ปลอดภัย และได้มาตรฐาน';
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: {
     default: 'TobDee | แพลตฟอร์มแบบสอบถามออนไลน์',
     template: '%s | TobDee',
@@ -45,8 +61,27 @@ export const metadata: Metadata = {
     ],
     apple: { url: '/brand/td-icon-180.png', sizes: '180x180' },
   },
-  description:
-    'แพลตฟอร์มแบบสอบถามออนไลน์ที่เชื่อมผู้ตอบแบบสอบถามและผู้วิจัยอย่างโปร่งใส ปลอดภัย และได้มาตรฐาน',
+  description: DEFAULT_DESCRIPTION,
+  openGraph: {
+    type: 'website',
+    locale: 'th_TH',
+    siteName: 'TobDee',
+    title: 'TobDee | แพลตฟอร์มแบบสอบถามออนไลน์',
+    description: DEFAULT_DESCRIPTION,
+    url: '/',
+    images: [
+      {
+        url: '/brand/tobdee-lockup.png',
+        alt: 'ตอบดี (TobDee)',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'TobDee | แพลตฟอร์มแบบสอบถามออนไลน์',
+    description: DEFAULT_DESCRIPTION,
+    images: ['/brand/tobdee-lockup.png'],
+  },
 };
 
 export default function RootLayout({

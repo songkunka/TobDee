@@ -116,7 +116,7 @@
   select:focus-visible,
   summary:focus-visible,
   textarea:focus-visible {
-    outline: 3px solid var(--td-emerald-hover);
+    outline: 3px solid var(--td-emerald-ink);
     outline-offset: 2px;
   }
 }
@@ -314,6 +314,8 @@
   --ci-ink: white;
   --ci-muted: var(--td-on-navy);
   --ci-line: var(--td-navy-line);
+  --td-ink: #ffffff;
+  --td-muted: var(--td-on-navy);
   background: var(--td-navy);
   border-right: 1px solid var(--ci-line);
   padding: 22px 14px;
@@ -401,7 +403,7 @@ nav[aria-label="ข้อกำหนดและนโยบาย"] a {
 nav[aria-label="ข้อกำหนดและนโยบาย"] a {
   transition: color .18s;
 }
-nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { color: var(--td-emerald-hover); text-decoration: none; }
+nav[aria-label="ข้อกำหนดและนโยบาย"] a:hover { color: var(--td-emerald-ink); text-decoration: none; }
 
 /* Coordinated Navigation Motion System (GPU transform/opacity only, zero JS loops) */
 @keyframes td-nav-trickle {

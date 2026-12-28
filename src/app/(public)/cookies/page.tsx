@@ -1,6 +1,24 @@
+import type { Metadata } from 'next';
 import { PolicyPage } from '@/components/layout/PolicyPage';
 
-export const metadata = { title: 'นโยบายคุกกี้' };
+const COOKIES_DESCRIPTION =
+  'นโยบายคุกกี้และการจัดเก็บข้อมูลในเบราว์เซอร์ของตอบดี (TobDee) สำหรับการเข้าสู่ระบบ ความปลอดภัย และการบันทึกร่าง';
+
+export const metadata: Metadata = {
+  title: 'นโยบายคุกกี้',
+  description: COOKIES_DESCRIPTION,
+  alternates: {
+    canonical: '/cookies',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'th_TH',
+    siteName: 'TobDee',
+    url: '/cookies',
+    title: 'นโยบายคุกกี้ | TobDee',
+    description: COOKIES_DESCRIPTION,
+  },
+};
 
 export default function Page() {
   return (

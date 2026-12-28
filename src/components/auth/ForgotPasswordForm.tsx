@@ -29,8 +29,9 @@ export function ForgotPasswordForm() {
 
       {state?.error && (
         <div
+          id="forgot-email-error"
           role="alert"
-          className="rounded-xl border border-[#f5c2c0] bg-[#fef2f2] px-3.5 py-2.5 text-sm font-medium text-[#a32c24]"
+          className="rounded-xl border border-[#f5c2c0] bg-[var(--status-error-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--status-error-text)]"
         >
           {state.error}
         </div>
@@ -39,15 +40,18 @@ export function ForgotPasswordForm() {
       {state?.success && (
         <div
           role="status"
-          className="rounded-xl border border-[#bde5d2] bg-[#e6f6ee] px-3.5 py-3 text-sm font-medium leading-relaxed text-[#0f6b47]"
+          className="rounded-xl border border-[#bde5d2] bg-[var(--status-success-bg)] px-3.5 py-3 text-sm font-medium leading-relaxed text-[var(--status-success-text)]"
         >
           {state.success}
         </div>
       )}
 
-      <label className="block text-sm font-medium text-[var(--td-ink)]">
-        <span className="mb-1.5 block">อีเมลที่ใช้สมัคร</span>
+      <div className="block text-sm font-medium text-[var(--td-ink)]">
+        <label htmlFor="forgot-email" className="mb-1.5 block">
+          อีเมลที่ใช้สมัคร
+        </label>
         <input
+          id="forgot-email"
           type="email"
           name="email"
           required
@@ -55,10 +59,12 @@ export function ForgotPasswordForm() {
           autoFocus
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={Boolean(state?.error)}
+          aria-describedby={state?.error ? 'forgot-email-error' : undefined}
           placeholder="กรอกอีเมล"
           className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
         />
-      </label>
+      </div>
 
       <button
         type="submit"
@@ -75,7 +81,7 @@ export function ForgotPasswordForm() {
       <div className="border-t border-[#e8f0ec] pt-4 text-center text-sm text-[var(--td-muted)]">
         <Link
           href="/login"
-          className="font-semibold text-[var(--td-emerald-hover)] underline underline-offset-4 hover:text-[var(--td-emerald)]"
+          className="inline-flex min-h-11 items-center font-semibold text-[var(--td-emerald-ink)] underline underline-offset-4 hover:text-[var(--td-emerald)]"
         >
           กลับไปหน้าเข้าสู่ระบบ
         </Link>

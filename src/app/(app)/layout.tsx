@@ -1,7 +1,15 @@
+import type { Metadata } from 'next';
 import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { ProfileShell } from '@/components/profile-ui/ProfileShell';
 import { getAuthenticatedContext, hasAnyBackOfficeRole } from '@/features/auth/service';
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export const dynamic = 'force-dynamic';
 

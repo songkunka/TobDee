@@ -5,10 +5,23 @@ import { getAuthenticatedContext, resolvePostAuthRoute } from '@/features/auth/s
 
 export const dynamic = 'force-dynamic';
 
+const LANDING_DESCRIPTION =
+  'แพลตฟอร์มแบบสอบถามออนไลน์ที่เชื่อมผู้ตอบแบบสอบถามและผู้วิจัยอย่างโปร่งใส ปลอดภัย พร้อมรับค่าตอบแทนที่ชัดเจน';
+
 export const metadata: Metadata = {
   title: { absolute: 'TobDee | แพลตฟอร์มแบบสอบถามออนไลน์' },
-  description:
-    'แพลตฟอร์มแบบสอบถามออนไลน์ที่เชื่อมผู้ตอบแบบสอบถามและผู้วิจัยอย่างโปร่งใส ปลอดภัย พร้อมรับค่าตอบแทนที่ชัดเจน',
+  description: LANDING_DESCRIPTION,
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'th_TH',
+    siteName: 'TobDee',
+    url: '/',
+    title: 'TobDee | แพลตฟอร์มแบบสอบถามออนไลน์',
+    description: LANDING_DESCRIPTION,
+  },
 };
 
 export default async function LandingPage() {

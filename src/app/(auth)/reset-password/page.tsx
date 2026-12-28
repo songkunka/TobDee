@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { PolicyLinks } from '@/components/layout/PolicyLinks';
@@ -5,6 +6,7 @@ import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm';
 import { getVerifiedViewer } from '@/features/auth/service';
 import '@/components/profile-ui/workspace.css';
 
+export const metadata: Metadata = { title: 'ตั้งรหัสผ่านใหม่' };
 export const dynamic = 'force-dynamic';
 
 export default async function ResetPasswordPage() {

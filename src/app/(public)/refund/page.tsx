@@ -1,6 +1,24 @@
+import type { Metadata } from 'next';
 import { PolicyPage } from '@/components/layout/PolicyPage';
 
-export const metadata = { title: 'นโยบายการคืนเงิน' };
+const REFUND_DESCRIPTION =
+  'นโยบายการคืนเงิน โครงสร้างงบรางวัล ค่าบริการแพลตฟอร์ม และเกณฑ์การคืนยอดคงเหลือของโครงการบนตอบดี (TobDee)';
+
+export const metadata: Metadata = {
+  title: 'นโยบายการคืนเงิน',
+  description: REFUND_DESCRIPTION,
+  alternates: {
+    canonical: '/refund',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'th_TH',
+    siteName: 'TobDee',
+    url: '/refund',
+    title: 'นโยบายการคืนเงิน | TobDee',
+    description: REFUND_DESCRIPTION,
+  },
+};
 
 export default function Page() {
   return (

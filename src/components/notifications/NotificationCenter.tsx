@@ -62,6 +62,7 @@ export function NotificationCenter({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const rootRef = useRef<HTMLDivElement>(null);
+  const bellBtnRef = useRef<HTMLButtonElement>(null);
   const timersRef = useRef<Map<string, number>>(new Map());
   const seenIdsRef = useRef<Set<string>>(new Set());
 
@@ -193,7 +194,10 @@ export function NotificationCenter({ userId }: { userId: string }) {
       }
     }
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        bellBtnRef.current?.focus();
+      }
     }
     document.addEventListener('pointerdown', onOutside);
     document.addEventListener('keydown', onKey);
@@ -239,6 +243,7 @@ export function NotificationCenter({ userId }: { userId: string }) {
     <>
       <div className="ntf-root" ref={rootRef}>
         <button
+          ref={bellBtnRef}
           type="button"
           className="ntf-bell-btn"
           aria-label={

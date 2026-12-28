@@ -1,6 +1,24 @@
+import type { Metadata } from 'next';
 import { PolicyPage } from '@/components/layout/PolicyPage';
 
-export const metadata = { title: 'ข้อกำหนดการใช้บริการ' };
+const TERMS_DESCRIPTION =
+  'ข้อกำหนดและเงื่อนไขการใช้บริการแพลตฟอร์มแบบสอบถามออนไลน์ตอบดี (TobDee) สำหรับผู้ตอบแบบสอบถามและผู้เก็บข้อมูล';
+
+export const metadata: Metadata = {
+  title: 'ข้อกำหนดการใช้บริการ',
+  description: TERMS_DESCRIPTION,
+  alternates: {
+    canonical: '/terms',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'th_TH',
+    siteName: 'TobDee',
+    url: '/terms',
+    title: 'ข้อกำหนดการใช้บริการ | TobDee',
+    description: TERMS_DESCRIPTION,
+  },
+};
 
 export default function Page() {
   return (

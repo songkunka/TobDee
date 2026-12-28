@@ -1,6 +1,24 @@
+import type { Metadata } from 'next';
 import { PolicyPage } from '@/components/layout/PolicyPage';
 
-export const metadata = { title: 'ประกาศความเป็นส่วนตัว' };
+const PRIVACY_DESCRIPTION =
+  'ประกาศความเป็นส่วนตัวของตอบดี (TobDee) อธิบายการเก็บ ใช้ และคุ้มครองข้อมูลส่วนบุคคลสำหรับผู้ตอบแบบสอบถามและผู้เก็บข้อมูล';
+
+export const metadata: Metadata = {
+  title: 'ประกาศความเป็นส่วนตัว',
+  description: PRIVACY_DESCRIPTION,
+  alternates: {
+    canonical: '/privacy',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'th_TH',
+    siteName: 'TobDee',
+    url: '/privacy',
+    title: 'ประกาศความเป็นส่วนตัว | TobDee',
+    description: PRIVACY_DESCRIPTION,
+  },
+};
 
 export default function Page() {
   return (

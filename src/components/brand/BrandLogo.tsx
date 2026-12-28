@@ -4,12 +4,14 @@ interface BrandLogoProps {
   variant?: 'lockup' | 'symbol' | 'stacked';
   inverted?: boolean;
   className?: string;
+  priority?: boolean;
 }
 
 export function BrandLogo({
   variant = 'lockup',
   inverted = false,
   className,
+  priority = true,
 }: BrandLogoProps) {
   const symbol = variant === 'symbol';
   const stacked = variant === 'stacked';
@@ -31,6 +33,7 @@ export function BrandLogo({
           width={width}
           height={height}
           className={`${cls} td-logo-light`}
+          priority={priority}
           unoptimized
         />
         <Image
@@ -39,6 +42,7 @@ export function BrandLogo({
           width={width}
           height={height}
           className={`${cls} td-logo-dark`}
+          priority={priority}
           unoptimized
         />
       </>
@@ -60,6 +64,7 @@ export function BrandLogo({
       width={symbol ? 40 : stacked ? 135 : 126}
       height={symbol ? 40 : stacked ? 99 : 36}
       className={className ?? 'select-none'}
+      priority={priority}
       unoptimized
     />
   );

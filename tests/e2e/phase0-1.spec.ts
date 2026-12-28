@@ -4,13 +4,12 @@ test.describe('Phase 0-1 SSR, Responsive & Route Protection', () => {
   test.describe('Landing page without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
 
-    test('shows respondent and collector paths and explains trial limits', async ({ page }) => {
+    test('shows respondent and collector paths with production-ready copy', async ({ page }) => {
       await page.goto('/');
-      await expect(page).toHaveTitle(/ตอบดี.*TobDee/);
+      await expect(page).toHaveTitle(/TobDee/);
       await expect(page.getByRole('heading', { level: 1 })).toContainText('ตอบแบบสอบถาม');
-      await expect(page.getByRole('link', { name: /TobDee\s*ตอบดี\s*หน้าแรก/ })).toBeVisible();
-      await expect(page.getByText(/ไม่มีการจ่ายหรือถอนเงินจริง/)).toBeVisible();
-      await expect(page.getByText(/ยังไม่ได้เปิดให้ยืนยันตัวตนด้วยบัตรประชาชน/)).toBeVisible();
+      await expect(page.getByRole('link', { name: /ตอบดี.*TobDee.*หน้าแรก/ })).toBeVisible();
+      await expect(page.getByText(/Sandbox|Mockup|ช่วงทดลอง|ไม่มีการจ่ายหรือถอนเงินจริง/i)).toHaveCount(0);
 
       const respond = page.getByRole('link', { name: 'ตอบแบบสอบถาม', exact: true });
       await expect(respond).toBeVisible();
@@ -36,7 +35,7 @@ test.describe('Phase 0-1 SSR, Responsive & Route Protection', () => {
     }
   });
 
-  test('redirects unauthenticated requests from protected routes to /login', async ({ page }) => {
+  test('redirects unauthenticated requests from protected routes to /login', async ({ request }) => {
     for (const protectedPath of [
       '/dashboard',
       '/surveys',
@@ -46,19 +45,21 @@ test.describe('Phase 0-1 SSR, Responsive & Route Protection', () => {
       '/researcher',
       '/admin',
     ]) {
-      await page.goto(protectedPath);
-      await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(protectedPath)}`));
+      const response = await request.get(protectedPath, { maxRedirects: 0 });
+      expect([302, 307]).toContain(response.status());
+      const location = response.headers()['location'] ?? '';
+      expect(location).toMatch(new RegExp(`/login\\?next=${encodeURIComponent(protectedPath)}(?:&|$)`));
     }
   });
 
-  test('health endpoint returns truthful status and /api/me blocks unauthenticated access', async ({
+  test('health endpoint returns minimal ok status and /api/me blocks unauthenticated access', async ({
     request,
   }) => {
     const healthRes = await request.get('/api/health');
     expect(healthRes.status()).toBe(200);
     const healthJson = await healthRes.json();
-    expect(healthJson.ok).toBe(true);
-    expect(healthJson.providers.identity).toBe('not_configured');
+    expect(healthJson).toEqual({ ok: true, status: 'ok', service: 'tobdee' });
+    expect(healthJson).not.toHaveProperty('providers');
 
     const meRes = await request.get('/api/me');
     expect([401, 503]).toContain(meRes.status());

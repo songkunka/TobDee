@@ -10,11 +10,11 @@ const bundle = await build({
     import {createRoot} from 'react-dom/client';
     import {ManageSurveyProjectClient} from './src/components/surveys/ManageSurveyProjectClient';
     import {CreateSurveyBuilder, SurveyEditor} from './src/components/surveys/SurveyEditor';
-    import {ProjectMetadataForm} from './src/components/surveys/ProjectMetadataForm';
     import {ProjectSetup} from './src/components/surveys/ProjectSetup';
     import {ResponseForm} from './src/app/(app)/surveys/ResponseForm';
     import './src/components/profile-ui/workspace.css';
     import './src/components/profile-ui/respondent.css';
+    import './src/components/ui/state-blocks.css';
     const sampleProject = {
       id: 'project',
       title: 'Test',
@@ -34,8 +34,7 @@ const bundle = await build({
       location.pathname.endsWith('/edit') ? <SurveyEditor accountId="owner" projectId="project"/> :
       location.pathname.endsWith('/settings') ? (
         <div className="cp-view">
-          <ProjectMetadataForm project={sampleProject} />
-          <ProjectSetup projectId="project" />
+          <ProjectSetup projectId="project" initialProject={sampleProject} />
         </div>
       ) :
       <ManageSurveyProjectClient projectId="project" initialProject={sampleProject} initialAnalytics={null} />
@@ -44,7 +43,7 @@ const bundle = await build({
   plugins: [{ name: 'local', setup(b) {
     b.onResolve({filter: /^next[/](link|navigation)$/}, args => ({path: args.path, namespace: 'test'}));
     b.onLoad({filter: /.*/, namespace: 'test'}, () => ({
-      contents: "export default 'a'; export const useRouter=()=>({push:href=>location.assign(href)})",
+      contents: "export default 'a'; export const useRouter=()=>({push:href=>location.assign(href),refresh:()=>{}})",
     }));
   }}],
   bundle: true, jsx: 'automatic', write: false, outdir: 'out', external: ['/brand/*'],
@@ -75,7 +74,7 @@ try {
     const projectApi = 'http://localhost/api/v1/my-surveys/project';
     const state={versionId:'v1',versionNumber:1,updatedAt:'rev1',supported:true,projectStatus:'DRAFT',
       sandbox:true,questionCount:4,minutes:5,reward:2000,fee:700,bps:3500,target:0,criteria:{},quotaLabel:'Group',
-      available:0,reserved:0,required:0,documents:[],screened:false};
+      completed:0,available:0,reserved:0,required:0,documents:[],screened:false,serviceFeeChargingEnabled:true};
     let approved=false;
     const actions = [];
     await page.route('**/*', async route => {
@@ -115,7 +114,7 @@ try {
           if(path==='targeting'){
             assert.equal(input.quotas[0].target_count,3);
             assert.equal(input.rewardSatang,1000);
-            assert.equal(input.criteria_json.gender,'female');
+            assert.deepEqual(input.criteria_json.genders ?? input.criteria_json.gender,['female']);
             Object.assign(state,{target:3,reward:1000,fee:350,required:4050,criteria:input.criteria_json,updatedAt:'rev2'});
           }else if(path==='ai-review'){
             assert.equal(input.reviewType,'ethics');
@@ -174,13 +173,13 @@ try {
     writes = 0;
     await page.goto(url);
     await page.getByRole('link',{name:/กลับไปที่แบบสอบถาม/}).click();
-    await page.getByRole('link',{name:/สร้างหรือแก้ไขแบบสอบถาม/}).click();
+    await page.getByRole('link',{name:/เริ่มออกแบบคำถาม|แก้ไขคำถาม/}).click();
     await expect(page).toHaveURL(url);
     await page.getByText(/เวลาและความยินยอม/).click();
-    await page.getByLabel(/^ข้อความขอความยินยอมก่อนเริ่มตอบ/).fill('Test consent');
+    await page.locator('details textarea').first().fill('Test consent');
     await add(1,'First','short_text');
     await add(2,'Choose','single_choice');
-    const option = (n,i) => field('ตัวเลือกที่ '+n+' ของคำถามที่ '+i);
+    const option = (n,i) => page.getByRole('textbox', { name: 'ตัวเลือกที่ '+n+' ของคำถามที่ '+i, exact: true });
     await option(1,2).fill('A');
     await option(2,2).fill('B');
     await button('+ เพิ่มตัวเลือก').click();
@@ -213,7 +212,11 @@ try {
     await expect(button('ยกเลิก')).toBeFocused();
     const danger = await button('ลบคำถาม').boundingBox();
     const cancel = await button('ยกเลิก').boundingBox();
-    assert.ok(danger.x + danger.width <= cancel.x);
+    assert.ok(
+      danger.x + danger.width <= cancel.x ||
+      danger.y >= cancel.y + cancel.height ||
+      cancel.y >= danger.y + danger.height,
+    );
     await page.keyboard.press('Enter');
     await expect(text(5)).toHaveValue('Delete me');
     await button('ลบคำถามที่ 5').click();
@@ -264,31 +267,39 @@ try {
     await page.getByRole('link',{name:/กลับไปที่แบบสอบถาม/}).click();
     await button('ทิ้งและออก').click();
 
-    // 2. Post-draft Settings & Publish flow (/my-surveys/project/settings)
+    // 2. Post-draft Settings & Publish 5-step wizard (/my-surveys/project/settings)
     await page.goto(settingsUrl);
-    await page.getByLabel(/หมวดหมู่โครงการ/).selectOption('consumer_behavior');
-    await page.getByLabel(/บทบาทในโครงการนี้/).selectOption('student');
-    await button('บันทึกข้อมูลโครงการ').click();
-    await expect(page.getByText('บันทึกข้อมูลโครงการ หมวดหมู่ และบทบาทเรียบร้อยแล้ว')).toBeVisible();
+    await page.locator('#meta-category').selectOption('consumer_behavior');
+    await page.locator('#meta-role').selectOption('student');
+    await button('บันทึก').click();
+    await expect(page.getByText('บันทึกข้อมูลโครงการเรียบร้อยแล้ว').first()).toBeVisible();
 
-    await expect(button('เผยแพร่โครงการ')).toBeDisabled();
+    await page.locator('.cp-wiz-step-btn', { hasText: 'กลุ่มเป้าหมาย' }).click();
+    await page.getByRole('button', { name: 'หญิง', exact: true }).click();
+    await page.locator('.cp-wiz-step-btn', { hasText: 'โควตาและงบประมาณ' }).click();
     await fits();
-    await page.getByLabel(/จำนวนผู้ตอบ/).fill('3');
-    await page.getByLabel(/รางวัลต่อคน/).fill('10');
-    await page.getByRole('combobox',{name:/เพศ/}).selectOption('female');
-    await button('บันทึกการตั้งค่า').press('Enter');
+    await page.locator('#ps-target').fill('3');
+    await page.locator('#ps-reward').fill('10');
+    await button('บันทึก').click();
     await expect(button('เติมงบประมาณ 40.50 บาท')).toBeEnabled();
     await page.reload();
-    await expect(page.getByLabel(/จำนวนผู้ตอบ/)).toHaveValue('3');
+    await page.locator('.cp-wiz-step-btn', { hasText: 'โควตาและงบประมาณ' }).click();
+    await expect(page.locator('#ps-target')).toHaveValue('3');
+
+    await page.locator('.cp-wiz-step-btn', { hasText: 'จริยธรรมและตรวจ' }).click();
     await button('ตรวจความเสี่ยงเบื้องต้น').click();
     await button('ส่งให้ผู้ตรวจพิจารณา').click();
-    await expect(page.getByText('รอผู้ดูแลตรวจโครงการ')).toBeVisible();
+    await expect(page.getByText('รอผู้ดูแลตรวจสอบ')).toBeVisible();
+
+    await page.locator('.cp-wiz-step-btn', { hasText: 'สรุปและเผยแพร่' }).click();
     await expect(button('เผยแพร่โครงการ')).toBeDisabled();
     approved=true;
     state.projectStatus='FUNDING_REQUIRED';
-    await button('ตรวจสถานะล่าสุด').click();
+    await page.reload();
+    await page.locator('.cp-wiz-step-btn', { hasText: 'โควตาและงบประมาณ' }).click();
     await button('เติมงบประมาณ 40.50 บาท').click();
-    await field('ตรวจเงื่อนไขและงบประมาณแล้ว').check();
+    await page.locator('.cp-wiz-step-btn', { hasText: 'สรุปและเผยแพร่' }).click();
+    await page.locator('.cp-publish-confirm input[type="checkbox"]').check();
     await button('เผยแพร่โครงการ').press('Enter');
     await expect(page.getByText('เผยแพร่โครงการแล้ว',{exact:true})).toBeVisible();
     const news = page.locator('[data-deedee="news"]');

@@ -28,13 +28,17 @@ test('email login has visible labels, keyboard focus and validation', async ({ p
   await expect(email).toHaveCSS('outline-style', 'solid');
   await email.fill('invalid');
   await page.keyboard.press('Tab');
+  const forgotLink = page.getByRole('link', { name: 'ลืมรหัสผ่าน?' });
+  await expect(forgotLink).toBeFocused();
+  await page.keyboard.press('Tab');
   const password = page.getByLabel('รหัสผ่าน');
   await expect(password).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(email).toBeFocused();
-  await expect(email).not.toHaveJSProperty('validationMessage', '');
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#login-email-error')).toBeVisible();
   await page.goto('/login?reason=supabase_not_configured');
-  await expect(page.getByRole('main').getByRole('alert')).toContainText('ยังไม่พร้อม');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('ไม่สามารถเชื่อมต่อระบบบัญชีได้ในขณะนี้');
 });
 
 test('TD logos load on public and auth pages', async ({ page }) => {

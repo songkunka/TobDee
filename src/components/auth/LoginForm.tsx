@@ -226,7 +226,7 @@ export function LoginForm({
 
         <p className="mt-5 text-center text-sm text-[var(--td-muted)]">
           ยังไม่มีบัญชี?{' '}
-          <Link href={"/register?next=" + encodeURIComponent(nextPath)} className="font-semibold text-[var(--td-emerald-hover)] underline underline-offset-4 hover:text-[var(--td-emerald)]">
+          <Link href={"/register?next=" + encodeURIComponent(nextPath)} className="font-semibold text-[var(--td-emerald-ink)] underline underline-offset-4 hover:text-[var(--td-emerald)]">
             สมัครสมาชิก
           </Link>
         </p>
@@ -348,7 +348,7 @@ export function LoginForm({
               <label htmlFor="login-password">รหัสผ่าน</label>
               <Link
                 href="/forgot-password"
-                className="text-xs font-semibold text-[var(--td-emerald-hover)] underline underline-offset-4 hover:text-[var(--td-emerald)]"
+                className="text-xs font-semibold text-[var(--td-emerald-ink)] underline underline-offset-4 hover:text-[var(--td-emerald)]"
               >
                 ลืมรหัสผ่าน?
               </Link>
@@ -491,14 +491,14 @@ export function LoginForm({
                 onChange={(e) => setPasswordValue(e.target.value)}
                 placeholder="กรอกรหัสผ่าน"
                 aria-describedby="register-password-rules"
-                className="td-no-native-reveal h-11 w-full rounded-xl border border-[var(--td-field)] bg-white pl-3.5 pr-11 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
+                className="td-no-native-reveal h-11 w-full rounded-xl border border-[var(--td-field)] bg-white pl-3.5 pr-12 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-                style={{ minHeight: 36, paddingBlock: 0 }}
-                className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--td-muted)] transition hover:bg-[var(--td-canvas)] hover:text-[var(--td-ink)]"
+                style={{ minHeight: 44, paddingBlock: 0 }}
+                className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--td-muted)] transition hover:bg-[var(--td-canvas)] hover:text-[var(--td-ink)]"
               >
                 {showPassword ? (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -523,7 +523,7 @@ export function LoginForm({
                   key={rule.id}
                   className={`flex items-center gap-2 transition-colors ${
                     rule.met
-                      ? 'font-medium text-[var(--td-emerald-hover)]'
+                      ? 'font-medium text-[var(--td-emerald-ink)]'
                       : 'text-[var(--td-muted)]'
                   }`}
                 >
@@ -618,19 +618,19 @@ function AccountChecks({
       </p>
       {items.map(({ name, label, href, action, checked, onChange }) => (
         <div key={name}>
-          <label className="flex min-h-9 cursor-pointer items-center gap-3">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               name={name}
               required
               checked={checked}
               onChange={(e) => onChange(e.target.checked)}
-              className="size-5 shrink-0 accent-[var(--td-emerald-hover)]"
+              className="size-5 shrink-0 accent-[var(--td-emerald)]"
             />
             {label}
           </label>
           <Link href={href} target="_blank" rel="noopener noreferrer"
-            className="ml-8 inline-block py-1 font-medium text-[var(--td-emerald-hover)] underline">
+            className="ml-8 inline-flex min-h-11 items-center font-medium text-[var(--td-emerald-ink)] underline">
             {action} (เปิดแท็บใหม่)
           </Link>
         </div>

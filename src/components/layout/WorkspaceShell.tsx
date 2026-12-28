@@ -27,6 +27,12 @@ export function WorkspaceShell({
 }: WorkspaceShellProps) {
   return (
     <div className="min-h-screen bg-[var(--td-canvas)]">
+      <a
+        href="#workspace-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--td-surface)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[var(--td-ink)] focus:shadow-md focus:ring-2 focus:ring-[var(--td-emerald-ink)]"
+      >
+        ข้ามไปเนื้อหาหลัก
+      </a>
       <header className="flex h-[68px] items-center justify-between gap-4 border-b border-[var(--td-line)] bg-white px-4 sm:px-7">
         <Link
           href={navItems[0]?.href ?? '/admin'}
@@ -61,8 +67,8 @@ export function WorkspaceShell({
       <div className="td-workspace">
         <aside className="td-sidebar">
           <div className="px-2.5">
-            <small className="block text-[11px] font-medium text-[var(--td-muted)]">พื้นที่ทำงาน</small>
-            <b className="text-sm text-[var(--td-ink)]">{workspaceLabel}</b>
+            <small className="block text-[11px] font-medium text-[var(--td-on-navy)]">พื้นที่ทำงาน</small>
+            <b className="text-sm text-white">{workspaceLabel}</b>
           </div>
 
           <WorkspaceNav workspaceLabel={workspaceLabel} items={navItems} />
@@ -77,7 +83,7 @@ export function WorkspaceShell({
           </div>
         </aside>
 
-        <main className="mx-auto w-full max-w-[1220px] min-w-0 px-4 py-6 sm:px-8 sm:py-7">
+        <main id="workspace-main" tabIndex={-1} className="mx-auto w-full max-w-[1220px] min-w-0 px-4 py-6 sm:px-8 sm:py-7">
           {children}
           <footer className="mt-10 border-t border-[var(--td-line)] pt-4 text-xs text-[var(--td-muted)]">
             <div className="flex flex-wrap items-center justify-between gap-2">

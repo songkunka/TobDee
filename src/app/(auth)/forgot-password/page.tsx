@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BrandLogo } from '@/components/brand/BrandLogo';
@@ -6,6 +7,7 @@ import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm';
 import { getAuthenticatedContext } from '@/features/auth/service';
 import '@/components/profile-ui/workspace.css';
 
+export const metadata: Metadata = { title: 'ลืมรหัสผ่าน' };
 export const dynamic = 'force-dynamic';
 
 export default async function ForgotPasswordPage() {

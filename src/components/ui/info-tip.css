@@ -6,6 +6,7 @@
 }
 
 .td-infotip-btn {
+  position: relative;
   display: inline-grid;
   place-items: center;
   width: 19px;
@@ -22,6 +23,12 @@
   cursor: pointer;
   flex-shrink: 0;
   transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+
+.td-infotip-btn::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
 }
 
 .td-infotip-btn:hover,

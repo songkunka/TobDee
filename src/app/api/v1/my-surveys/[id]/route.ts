@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { runtimePolicy } from '@/lib/env';
 import { apiError, apiSuccess } from "@/lib/api/response";
 import { ERROR_CODES } from "@/lib/i18n/errors";
@@ -8,6 +9,7 @@ import {
 import { updateProjectSchema } from "@/modules/surveys/schemas";
 
 const EDITABLE_STATUSES = new Set(["DRAFT", "NEEDS_REVISION"]);
+const uuidSchema = z.string().uuid();
 
 export async function GET(
   _request: Request,
@@ -25,6 +27,12 @@ export async function GET(
   } = await supabase.auth.getUser();
   if (authError || !user) {
     return apiError(ERROR_CODES.UNAUTHENTICATED, 401);
+  }
+
+  if (!uuidSchema.safeParse(id).success) {
+    return apiError(ERROR_CODES.VALIDATION_FAILED, 400, {
+      reason: "invalid_project_id",
+    });
   }
 
   const { data: project, error } = await supabase
@@ -64,6 +72,12 @@ export async function PATCH(
   } = await supabase.auth.getUser();
   if (authError || !user) {
     return apiError(ERROR_CODES.UNAUTHENTICATED, 401);
+  }
+
+  if (!uuidSchema.safeParse(id).success) {
+    return apiError(ERROR_CODES.VALIDATION_FAILED, 400, {
+      reason: "invalid_project_id",
+    });
   }
 
   const body: unknown = await request.json().catch(() => null);
