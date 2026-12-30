@@ -67,9 +67,9 @@ const SLIDES: readonly SlideMeta[] = [
   {
     id: 'dob',
     section: 'ข้อมูลพื้นฐาน',
-    question: 'วัน/เดือน/ปีเกิดของคุณคือวันไหน?',
+    question: 'วันเดือนปีเกิดของคุณคือวันไหน?',
     subtitle:
-      'เลือกจากปฏิทินให้ตรงกับข้อมูลบนบัตรประชาชนของคุณ เพื่อยืนยันสิทธิ์การใช้งานสำหรับผู้ที่มีอายุ 20 ปีขึ้นไป (บรรลุนิติภาวะ)',
+      'เลือกจากปฏิทินให้ตรงกับข้อมูลบนบัตรประชาชนของคุณ เพื่อยืนยันสิทธิ์สำหรับผู้ที่มีอายุ 20 ปีขึ้นไป',
     pose: 'hello',
     required: true,
   },
@@ -132,8 +132,8 @@ const SLIDES: readonly SlideMeta[] = [
   {
     id: 'interests',
     section: 'ความสนใจ',
-    question: 'ข้อสุดท้ายแล้ว! คุณสนใจหัวข้อไหนเป็นพิเศษ?',
-    subtitle: 'เลือกหัวข้อที่คุณคุ้นเคยหรือสนใจ (สูงสุด 10 ข้อ) เพื่อให้แบบสอบถามที่ตรงใจแสดงขึ้นก่อนใคร',
+    question: 'คุณสนใจหัวข้อไหนเป็นพิเศษ?',
+    subtitle: 'เลือกหัวข้อที่คุณคุ้นเคยหรือสนใจได้สูงสุด 10 ข้อ เพื่อให้แบบสอบถามที่ตรงใจแสดงขึ้นก่อน',
     pose: 'thumb',
   },
 ];
@@ -291,7 +291,7 @@ export function WelcomeWizard({
           <div className="wiz-body">
             {index === 0 && (
               <fieldset className="ob-question" disabled={saving || ageLocked}>
-                <legend className="sr-only">วัน/เดือน/ปีเกิด (ค.ศ.)</legend>
+                <legend className="sr-only">วันเดือนปีเกิด</legend>
                 {yearSuggestion && !ageLocked && !original?.birth_year && !draft.birth_year && (
                   <div>
                     <button
@@ -299,13 +299,13 @@ export function WelcomeWizard({
                       className="ob-btn-secondary"
                       onClick={() => onChange({ birth_year: yearSuggestion })}
                     >
-                      ใช้ปีเกิดจากระบบยืนยันตัวตน (ค.ศ. {yearSuggestion})
+                      ใช้ปีเกิดจากระบบยืนยันตัวตน · ค.ศ. {yearSuggestion}
                     </button>
                   </div>
                 )}
                 <div className="ob-date-row">
                   <label htmlFor="wiz-dob-input" className="wiz-field-label">
-                    วัน/เดือน/ปีเกิด (ค.ศ.)
+                    วันเดือนปีเกิด
                   </label>
                   <BirthDateInput
                     id="wiz-dob-input"

@@ -121,7 +121,7 @@ export function WalletClient({
   function proceedToReview() {
     const cleanRef = accountRef.trim();
     if (cleanRef.length < 4 || cleanRef.length > 64) {
-      setError('กรุณาระบุเลขบัญชีหรือหมายเลขพร้อมเพย์ที่ถูกต้อง (4–64 ตัวอักษร)');
+      setError('กรุณาระบุเลขบัญชีหรือหมายเลขพร้อมเพย์ 4–64 ตัวอักษร');
       return;
     }
     if (!/^\d+(\.\d{1,2})?$/.test(amount.trim()) || satang <= 0) {
@@ -134,7 +134,7 @@ export function WalletClient({
     }
     if (totalDebitSatang > availableSatang) {
       setError(
-        `ยอดเงินพร้อมถอนไม่เพียงพอ (ถอนได้สูงสุด ${money(maxWithdrawableSatang)})`,
+        `ยอดเงินพร้อมถอนไม่เพียงพอ ถอนได้สูงสุด ${money(maxWithdrawableSatang)}`,
       );
       return;
     }

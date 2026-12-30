@@ -140,7 +140,7 @@ export function CollectorAnalyticsClient({
         <div className="cp-card-head">
           <div>
             <h2>สถิติแยกตามแบบสอบถาม</h2>
-            <p>ติดตามความคืบหน้าของแต่ละแบบสอบถาม ดูคำตอบแบบนามแฝง และส่งออกข้อมูลได้ทันที</p>
+            <p>ติดตามความคืบหน้า คุณภาพข้อมูล และส่งออกผลลัพธ์รายโครงการ</p>
           </div>
           <Link href="/my-surveys/create" className="cp-btn-primary">
             <Icon name="plus" size={16} /> สร้างแบบสอบถามใหม่

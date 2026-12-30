@@ -149,7 +149,7 @@ export function PrivacySettingsClient({
   return (
     <div className="pv-view">
       <header className="pv-header">
-        <h1>ความเป็นส่วนตัวและข้อมูลส่วนบุคคล (PDPA)</h1>
+        <h1>ความเป็นส่วนตัวและข้อมูลส่วนบุคคล</h1>
         <p>
           ตรวจสอบโครงสร้างการคุ้มครองข้อมูล ประวัติการให้ความยินยอม และจัดการสิทธิส่วนบุคคลของคุณตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล
         </p>
@@ -179,9 +179,9 @@ export function PrivacySettingsClient({
             <span className="pv-layer-icon pv-layer-icon-mint" aria-hidden="true">
               <Icon name="privacy" size={19} />
             </span>
-            <strong>2. คำตอบแบบสอบถาม (นามแฝง)</strong>
+            <strong>2. คำตอบแบบสอบถามแบบนามแฝง</strong>
             <p>
-              คำตอบทุกชุดเชื่อมโยงผ่านรหัสนามแฝง (Pseudonym) เพื่อให้ผู้วิจัยวิเคราะห์ผลได้โดยไม่สามารถระบุตัวตนจริงของคุณ
+              คำตอบทุกชุดเชื่อมโยงผ่านรหัสนามแฝง เพื่อให้ผู้วิจัยวิเคราะห์ผลได้โดยไม่สามารถระบุตัวตนจริงของคุณ
             </p>
             {pseudonymId && (
               <span className="pv-pseudonym">รหัสนามแฝง: {pseudonymId.slice(0, 8).toUpperCase()}</span>
@@ -346,7 +346,7 @@ export function PrivacySettingsClient({
           <div>
             <h2 id="pv-danger-heading">ขอลบข้อมูลส่วนบุคคลและปิดบัญชี</h2>
             <p>
-              เมื่อส่งคำขอ ระบบจะตรวจสอบรายการค้าง (คำตอบรอตรวจ คำร้องอุทธรณ์ และคำขอถอนเงิน) ก่อนดำเนินการลบข้อมูลระบุตัวตนและตัดความเชื่อมโยงคำตอบให้เป็นข้อมูลนิรนามอย่างถาวร
+              เมื่อส่งคำขอ ระบบจะตรวจสอบรายการค้างทั้งหมด ทั้งคำตอบรอตรวจ คำร้องอุทธรณ์ และคำขอถอนเงิน ก่อนดำเนินการลบข้อมูลระบุตัวตนและตัดความเชื่อมโยงคำตอบให้เป็นข้อมูลนิรนามอย่างถาวร
             </p>
           </div>
           <button
@@ -420,7 +420,7 @@ export function PrivacySettingsClient({
             </div>
 
             <label className="grid gap-1.5 text-sm font-medium">
-              <span>รายละเอียดเพิ่มเติม (ไม่บังคับ)</span>
+              <span>รายละเอียดเพิ่มเติม</span>
               <textarea
                 rows={2}
                 maxLength={300}
@@ -452,7 +452,7 @@ export function PrivacySettingsClient({
         {modalStep === "confirm" && (
           <form className="pv-dialog-body" onSubmit={handleSubmitErasure}>
             <div className="pv-confirm-box">
-              <p className="text-sm text-[#7a271a]">
+              <p className="text-sm text-[var(--status-error-text)]">
                 คำขอลบข้อมูลของบัญชี <strong>{userEmail || "ของคุณ"}</strong> ไม่สามารถยกเลิกได้หลังจากระบบดำเนินการลบเสร็จสิ้น
               </p>
               <label className="pv-check">
@@ -468,7 +468,7 @@ export function PrivacySettingsClient({
 
             <label className="grid gap-1.5 text-sm font-medium">
               <span>
-                พิมพ์คำว่า <strong className="text-[#a32c24]">{expectedKeyword}</strong> เพื่อยืนยัน
+                พิมพ์คำว่า <strong className="text-[var(--status-error-text)]">{expectedKeyword}</strong> เพื่อยืนยัน
               </span>
               <input
                 type="text"

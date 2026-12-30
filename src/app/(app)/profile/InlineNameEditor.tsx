@@ -116,7 +116,7 @@ export function InlineNameEditor({ initialName }: InlineNameEditorProps) {
             disabled={saving}
             minLength={2}
             maxLength={60}
-            placeholder="ชื่อแสดงผลหรือนามแฝง (2–60 ตัวอักษร)"
+            placeholder="ชื่อแสดงผลหรือนามแฝง"
             onChange={(e) => {
               setError('');
               setDraft(e.target.value);
@@ -148,33 +148,35 @@ export function InlineNameEditor({ initialName }: InlineNameEditorProps) {
   }
 
   return (
-    <div className="pf-name-row">
-      <h1>{name}</h1>
-      <button
-        type="button"
-        onClick={startEdit}
-        className="pf-pencil-btn"
-        aria-label="แก้ไขชื่อแสดงผล"
-        title="แก้ไขชื่อแสดงผล"
-      >
-        <svg
-          aria-hidden="true"
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+    <div className="pf-name-display">
+      <div className="pf-name-row">
+        <h1>{name}</h1>
+        <button
+          type="button"
+          onClick={startEdit}
+          className="pf-pencil-btn"
+          aria-label="แก้ไขชื่อแสดงผล"
+          title="แก้ไขชื่อแสดงผล"
         >
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
-        </svg>
-      </button>
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+        </button>
+      </div>
       {savedNotice && (
         <span role="status" className="pf-name-saved">
-          ✓ บันทึกแล้ว
+          บันทึกแล้ว
         </span>
       )}
     </div>

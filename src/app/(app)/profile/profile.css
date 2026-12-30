@@ -4,25 +4,26 @@
   font-size: 15px;
   line-height: 1.55;
   color: var(--tb-text-primary);
+  font-variant-numeric: tabular-nums;
 
   .pf-hero {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 20px 28px;
-    background: linear-gradient(135deg, var(--td-surface) 0%, var(--td-surface) 62%, var(--td-tint) 100%);
+    gap: 20px 24px;
+    background: var(--td-surface);
     border: 1px solid var(--tb-border);
-    border-radius: 22px;
-    padding: 26px 28px;
+    border-radius: 16px;
+    padding: 24px;
   }
 
   .pf-hero-main {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 16px;
     min-width: 0;
-    flex: 1;
+    flex: 1 1 240px;
   }
 
   /* Avatar uploader */
@@ -41,18 +42,17 @@
     position: relative;
     display: grid;
     place-items: center;
-    width: 74px;
-    height: 74px;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     background: var(--td-feature);
-    color: white;
-    border: 3px solid var(--td-surface);
-    box-shadow: 0 4px 14px rgba(23, 36, 58, 0.14);
-    transition: transform 180ms var(--ease-out), box-shadow 180ms ease;
+    color: var(--td-on-accent, #ffffff);
+    border: 2px solid var(--td-surface);
+    transition: transform 160ms var(--ease-out), border-color 160ms ease;
   }
 
   .pf-avatar-trigger:hover:not(:disabled) {
-    box-shadow: 0 6px 18px rgba(20, 122, 99, 0.22);
+    border-color: var(--td-tint-line);
   }
 
   .pf-avatar-trigger:active:not(:disabled) {
@@ -89,24 +89,13 @@
     height: 28px;
     border-radius: 50%;
     background: var(--td-emerald);
-    color: white;
-    border: 2.5px solid var(--td-surface);
-    box-shadow: 0 2px 6px rgba(23, 36, 58, 0.18);
-    transition: background-color 160ms ease, transform 160ms var(--ease-out);
+    color: var(--td-on-accent, #ffffff);
+    border: 2px solid var(--td-surface);
+    transition: background-color 160ms ease;
   }
 
   .pf-avatar-trigger:hover:not(:disabled) .pf-avatar-cam {
     background: var(--td-emerald-hover);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .pf-avatar-trigger:hover:not(:disabled) {
-      transform: translateY(-1px);
-    }
-
-    .pf-avatar-trigger:hover:not(:disabled) .pf-avatar-cam {
-      transform: scale(1.06);
-    }
   }
 
   .pf-avatar-spinner {
@@ -144,44 +133,11 @@
     text-align: center;
   }
 
-  .pf-hero-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 8px;
-  }
-
-  .pf-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--td-canvas);
-    border: 1px solid var(--tb-border);
-    color: var(--tb-text-secondary);
-  }
-
-  .pf-chip-ok {
-    background: var(--td-tint);
-    border-color: var(--td-tint-line);
-    color: var(--td-emerald-hover);
-  }
-
-  .pf-chip-cooldown {
-    background: var(--status-warning-bg);
-    border-color: color-mix(in srgb, var(--status-warning-text) 28%, transparent);
-    color: var(--status-warning-text);
-  }
-
   .pf-cooldown-box {
     display: grid;
-    gap: 2px;
-    padding: 10px 16px;
-    border-radius: 13px;
+    gap: 4px;
+    padding: 12px 16px;
+    border-radius: 12px;
     background: var(--status-warning-bg);
     border: 1px solid color-mix(in srgb, var(--status-warning-text) 28%, transparent);
     color: var(--status-warning-text);
@@ -191,9 +147,9 @@
   .pf-cooldown-title {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     font-size: 13.5px;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .pf-cooldown-box small {
@@ -204,12 +160,12 @@
   .pf-edit-locked {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     flex: none;
     font-size: 12.5px;
     font-weight: 600;
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--status-warning-bg);
     border: 1px solid color-mix(in srgb, var(--status-warning-text) 28%, transparent);
     color: var(--status-warning-text);
@@ -220,30 +176,43 @@
     flex: 1;
   }
 
+  .pf-name-display {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
   .pf-name-row {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 8px;
+    min-width: 0;
   }
 
   .pf-name-block h1 {
-    font-size: 22px;
-    font-weight: 700;
+    font-size: clamp(18px, 4.8vw, 22px);
+    font-weight: 600;
     line-height: 1.25;
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow-wrap: break-word;
+    word-break: break-word;
   }
 
   .pf-pencil-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex: none;
+    flex-shrink: 0;
     width: 44px;
     height: 44px;
     border-radius: 10px;
     border: 1px solid var(--tb-border);
     background: var(--td-canvas);
     color: var(--tb-text-secondary);
-    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 160ms var(--ease-out);
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms var(--ease-out);
   }
 
   .pf-pencil-btn:hover {
@@ -252,23 +221,15 @@
     color: var(--td-emerald-hover);
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .pf-pencil-btn:hover {
-      transform: translateY(-1px);
-    }
-  }
-
   .pf-pencil-btn:active {
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
 
   .pf-name-saved {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--td-emerald-hover);
-    background: var(--td-tint);
-    padding: 3px 10px;
-    border-radius: 999px;
+    width: fit-content;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--td-emerald-ink);
   }
 
   .pf-name-edit {
@@ -321,7 +282,7 @@
 
   .pf-name-save {
     background: var(--td-emerald);
-    color: white;
+    color: var(--td-on-accent, #ffffff);
   }
 
   .pf-name-save:hover:not(:disabled) {
@@ -373,28 +334,26 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 8px;
     min-height: 44px;
-    padding: 0 18px;
-    border-radius: 12px;
+    padding: 0 16px;
+    border-radius: 10px;
     font-size: 14px;
     font-weight: 600;
-    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 160ms var(--ease-out);
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms var(--ease-out);
   }
 
   .pf-btn-primary {
     background: var(--td-emerald);
-    color: white;
-    box-shadow: 0 6px 16px rgba(20, 122, 99, 0.18);
+    color: var(--td-on-accent, #ffffff);
   }
 
   .pf-btn-primary svg {
-    transition: transform 180ms var(--ease-out);
+    transition: transform 160ms var(--ease-out);
   }
 
   .pf-btn-primary:hover {
     background: var(--td-emerald-hover);
-    box-shadow: 0 8px 20px rgba(20, 122, 99, 0.24);
   }
 
   .pf-btn-primary:active,
@@ -414,13 +373,8 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .pf-btn-primary:hover,
-    .pf-btn-secondary:hover {
-      transform: translateY(-1px);
-    }
-
     .pf-btn-primary:hover svg {
-      transform: translateX(3px);
+      transform: translateX(2px);
     }
   }
 
@@ -428,10 +382,10 @@
   .pf-verify {
     background: var(--td-tint);
     border: 1px solid var(--td-tint-line);
-    border-radius: 20px;
-    padding: 22px 26px;
+    border-radius: 16px;
+    padding: 20px 24px;
     display: grid;
-    gap: 18px;
+    gap: 16px;
   }
 
   .pf-verify-done {
@@ -484,20 +438,21 @@
   .pf-verify-cta {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    justify-content: center;
+    gap: 8px;
     min-height: 44px;
-    padding: 0 18px;
-    border-radius: 11px;
+    padding: 0 16px;
+    border-radius: 10px;
     background: var(--td-emerald);
-    color: white;
+    color: var(--td-on-accent, #ffffff);
     font-size: 14px;
     font-weight: 600;
     flex: none;
-    transition: background-color 180ms ease, transform 160ms var(--ease-out);
+    transition: background-color 160ms ease, transform 140ms var(--ease-out);
   }
 
   .pf-verify-cta svg {
-    transition: transform 180ms var(--ease-out);
+    transition: transform 160ms var(--ease-out);
   }
 
   .pf-verify-cta:hover {
@@ -509,12 +464,8 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .pf-verify-cta:hover {
-      transform: translateY(-1px);
-    }
-
     .pf-verify-cta:hover svg {
-      transform: translateX(3px);
+      transform: translateX(2px);
     }
   }
 
@@ -592,11 +543,11 @@
   .pf-card {
     background: var(--td-surface);
     border: 1px solid var(--tb-border);
-    border-radius: 20px;
-    padding: 24px 26px;
+    border-radius: 16px;
+    padding: 24px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
   }
 
   .pf-card-head {
@@ -604,30 +555,20 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: 14px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--tb-border);
   }
 
   .pf-card-head h2 {
-    font-size: 17px;
-    font-weight: 700;
+    font-size: 16px;
+    font-weight: 600;
     line-height: 1.3;
   }
 
   .pf-card-head p {
     font-size: 13px;
     color: var(--tb-text-secondary);
-    margin-top: 3px;
-  }
-
-  .pf-card-badge {
-    flex: none;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--td-canvas);
-    color: var(--tb-text-secondary);
+    margin-top: 4px;
   }
 
   .pf-edit-link {
@@ -639,20 +580,14 @@
     font-size: 13.5px;
     font-weight: 600;
     color: var(--td-emerald);
-    padding: 5px 10px;
-    margin: -5px -10px 0 0;
-    border-radius: 999px;
-    transition: background-color 180ms ease, transform 180ms var(--ease-out);
+    padding: 4px 10px;
+    margin: -4px -10px 0 0;
+    border-radius: 8px;
+    transition: background-color 160ms ease;
   }
 
   .pf-edit-link:hover {
     background: var(--td-tint);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .pf-edit-link:hover {
-      transform: translateX(2px);
-    }
   }
 
   .pf-fields {
@@ -835,14 +770,14 @@
     .pf-hero,
     .pf-verify,
     .pf-card {
-      padding: 18px;
+      padding: 16px;
     }
     .pf-hero-main {
-      gap: 14px;
+      gap: 12px;
     }
     .pf-avatar-trigger {
-      width: 64px;
-      height: 64px;
+      width: 60px;
+      height: 60px;
     }
     .pf-cooldown-box {
       width: 100%;
@@ -864,8 +799,9 @@
   }
 
   @media (max-width: 24rem) {
-    .pf-hero-main {
-      flex-wrap: wrap;
+    .pf-avatar-trigger {
+      width: 52px;
+      height: 52px;
     }
   }
 

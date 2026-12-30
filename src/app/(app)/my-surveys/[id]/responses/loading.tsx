@@ -15,7 +15,7 @@ export default function ProjectResponsesLoading() {
       {/* Matches ProjectSectionHeader */}
       <div className="cp-head cp-head-compact">
         <div className="cp-head-top">
-          <div style={{ display: 'grid', gap: 10, flex: '1 1 280px' }}>
+          <div style={{ display: 'grid', gap: 10, flex: '1 1 200px', minWidth: 0 }}>
             <span className="td-shimmer td-skel-line" style={{ width: 132, height: 14 }} />
             <span className="td-shimmer td-skel-line" style={{ width: '56%', height: 26 }} />
             <span className="td-shimmer td-skel-line" style={{ width: '34%', height: 14 }} />
@@ -30,8 +30,8 @@ export default function ProjectResponsesLoading() {
       {/* Matches Responses Card + Toolbar + Rows */}
       <section className="cp-card">
         <div className="cp-card-head">
-          <div style={{ display: 'grid', gap: 8, flex: '1 1 260px' }}>
-            <span className="td-shimmer td-skel-line" style={{ width: 220, height: 20 }} />
+          <div style={{ display: 'grid', gap: 8, flex: '1 1 200px', minWidth: 0 }}>
+            <span className="td-shimmer td-skel-line" style={{ width: 'min(220px, 100%)', height: 20 }} />
             <span className="td-shimmer td-skel-line" style={{ width: '68%', height: 14 }} />
           </div>
           <span className="td-shimmer td-skel-line" style={{ width: 98, height: 40, borderRadius: 12 }} />
@@ -47,7 +47,7 @@ export default function ProjectResponsesLoading() {
               />
             ))}
           </div>
-          <span className="td-shimmer td-skel-line" style={{ width: 220, height: 40, borderRadius: 12 }} />
+          <span className="td-shimmer td-skel-line" style={{ width: 'min(220px, 100%)', height: 40, borderRadius: 12 }} />
         </div>
 
         <div className="td-skel-list">

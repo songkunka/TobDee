@@ -49,7 +49,7 @@ function appealStatusLabel(status: string): string {
     case "OPEN":
       return "อยู่ระหว่างพิจารณา";
     case "UPHELD":
-      return "อุทธรณ์ผ่าน (อนุมัติรางวัล)";
+      return "อุทธรณ์ผ่าน · อนุมัติรางวัล";
     case "DENIED":
       return "อุทธรณ์ไม่ผ่าน";
     default:
@@ -286,7 +286,7 @@ export function HistoryClient({
           {selected.group === "appeal" && item.appeal_deadline_at && <>
             <p>ยื่นอุทธรณ์ได้ถึง {localDateTime(item.appeal_deadline_at)}</p>
             {appealTargetId === item.id ? <>
-              <label className="td-field">เหตุผลในการอุทธรณ์ (อย่างน้อย 10 ตัวอักษร)
+              <label className="td-field">เหตุผลในการอุทธรณ์ · อย่างน้อย 10 ตัวอักษร
                 <textarea rows={4} value={appealStatement} disabled={submitting}
                   onChange={e => setAppealStatement(e.target.value)} />
               </label>

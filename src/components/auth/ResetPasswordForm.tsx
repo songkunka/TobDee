@@ -57,7 +57,7 @@ export function ResetPasswordForm({ hasSession }: { hasSession: boolean }) {
       <div className="space-y-4">
         <div
           role="status"
-          className="rounded-xl border border-[#bde5d2] bg-[#e6f6ee] px-4 py-3 text-sm font-medium text-[#0f6b47]"
+          className="rounded-xl border border-[var(--td-tint-line)] bg-[var(--status-success-bg)] px-4 py-3 text-sm font-medium text-[var(--status-success-text)]"
         >
           {state.success}
         </div>
@@ -85,7 +85,7 @@ export function ResetPasswordForm({ hasSession }: { hasSession: boolean }) {
       {state?.error && (
         <div
           role="alert"
-          className="rounded-xl border border-[#f5c2c0] bg-[#fef2f2] px-3.5 py-2.5 text-sm font-medium text-[#a32c24]"
+          className="rounded-xl border border-[var(--status-error-text)]/30 bg-[var(--status-error-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--status-error-text)]"
         >
           {state.error}
         </div>
@@ -107,7 +107,7 @@ export function ResetPasswordForm({ hasSession }: { hasSession: boolean }) {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="กรอกรหัสผ่านใหม่"
             aria-describedby="reset-password-rules"
-            className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white pl-3.5 pr-11 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
+            className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-[var(--td-surface)] pl-3.5 pr-11 text-base sm:text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
           />
           <button
             type="button"
@@ -149,7 +149,7 @@ export function ResetPasswordForm({ hasSession }: { hasSession: boolean }) {
                 className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
                   rule.met
                     ? 'border-[var(--td-emerald)] bg-[var(--td-emerald)] text-white'
-                    : 'border-[#b8c4d4] bg-white text-transparent'
+                    : 'border-[var(--td-field)] bg-[var(--td-surface)] text-transparent'
                 }`}
               >
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
@@ -173,10 +173,10 @@ export function ResetPasswordForm({ hasSession }: { hasSession: boolean }) {
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
-          className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
+          className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-[var(--td-surface)] px-3.5 text-base sm:text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
         />
         {confirmPassword.length > 0 && password !== confirmPassword && (
-          <span className="mt-1 block text-xs font-medium text-[#a32c24]">
+          <span className="mt-1 block text-xs font-medium text-[var(--status-error-text)]">
             รหัสผ่านทั้งสองช่องยังไม่ตรงกัน
           </span>
         )}
@@ -185,10 +185,10 @@ export function ResetPasswordForm({ hasSession }: { hasSession: boolean }) {
       <button
         type="submit"
         disabled={!canSubmit}
-        className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold transition ${
+        className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold transition-colors ${
           canSubmit
             ? 'bg-[var(--td-emerald)] text-white hover:bg-[var(--td-emerald-hover)]'
-            : 'cursor-not-allowed bg-[#d4dce6] text-[#64748b]'
+            : 'cursor-not-allowed bg-[var(--td-surface-alt)] text-[var(--td-muted)]'
         }`}
       >
         {isPending ? 'กำลังบันทึกรหัสผ่าน...' : 'บันทึกรหัสผ่านใหม่'}

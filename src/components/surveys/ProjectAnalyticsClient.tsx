@@ -230,24 +230,18 @@ function DemographicOverviewStrip({
             ภาพรวมข้อมูลประชากรศาสตร์ของผู้ตอบ
             <InfoTip
               label="มาตรฐานคุ้มครองข้อมูลกลุ่มย่อย"
-              title="การคุ้มครองข้อมูลกลุ่มย่อย (Small-Cell Suppression)"
+              title="การคุ้มครองข้อมูลกลุ่มย่อย"
               text={ETHICS_SUPPRESSION_TIP_TEXT}
               align="start"
             />
           </h2>
           <p className="pa-card-subtitle">
-            สรุปลักษณะกลุ่มตัวอย่างจากข้อมูลโปรไฟล์แบบนามแฝง (ไม่มีข้อมูลระบุตัวตนส่วนบุคคล)
+            สรุปลักษณะกลุ่มตัวอย่างจากโปรไฟล์นามแฝง
+            {totalSuppressedBuckets > 0
+              ? ` · คุ้มครองกลุ่มย่อย n < ${SMALL_CELL_THRESHOLD} จำนวน ${totalSuppressedBuckets} กลุ่ม`
+              : ''}
           </p>
         </div>
-
-        <Link href="/ethics" className="pa-ethics-link pa-print-hide">
-          <ShieldIcon size={15} />
-          <span>
-            {totalSuppressedBuckets > 0
-              ? `คุ้มครอง n < ${SMALL_CELL_THRESHOLD} (${totalSuppressedBuckets} กลุ่ม) · มาตรฐาน /ethics`
-              : `มาตรฐานจริยธรรม n < ${SMALL_CELL_THRESHOLD} (/ethics)`}
-          </span>
-        </Link>
       </div>
 
       <div className="pa-demo-grid">
@@ -311,7 +305,7 @@ function DemographicCrossTabSection({
       <div className="pa-section-card-head">
         <div>
           <h2 id="pa-crosstab-heading" className="pa-card-title">
-            วิเคราะห์ไขว้ตามกลุ่มประชากร (Cross-Tab)
+            ตารางวิเคราะห์ไขว้ตามกลุ่มประชากร
             <InfoTip
               label="อธิบายตารางวิเคราะห์ไขว้และการคุ้มครอง n < 5"
               title="ตารางวิเคราะห์ไขว้พร้อมการคุ้มครองกลุ่มย่อย"
@@ -320,14 +314,9 @@ function DemographicCrossTabSection({
             />
           </h2>
           <p className="pa-card-subtitle">
-            เปรียบเทียบการแจกแจงคำตอบในแต่ละกลุ่มประชากร โดยแสดงสัดส่วนร้อยละเทียบกับจำนวนผู้ตอบในแต่ละคอลัมน์
+            เปรียบเทียบสัดส่วนคำตอบแยกตามกลุ่มประชากรในแต่ละคอลัมน์
           </p>
         </div>
-
-        <Link href="/ethics" className="pa-ethics-link pa-print-hide">
-          <ShieldIcon size={15} />
-          <span>นโยบายจริยธรรมการวิจัย (/ethics)</span>
-        </Link>
       </div>
 
       {/* Controls: Question Selector + Dimension Selector */}
@@ -395,18 +384,17 @@ function DemographicCrossTabSection({
             </span>
             <div>
               <strong>
-                เปิดใช้เกราะคุ้มครองจริยธรรมการวิจัย (Small-Cell Suppression n &lt;{' '}
-                {crossTab.threshold})
+                คุ้มครองข้อมูลกลุ่มย่อย n &lt; {crossTab.threshold}
               </strong>
               <p>
-                ระบบระงับการแสดงผลจำนวน{' '}
+                ระงับการแสดงผลจำนวน{' '}
                 {crossTab.totalSuppressedCells.toLocaleString('th-TH')} เซลล์
                 {crossTab.complementarySuppressedCells > 0
-                  ? ` (รวมเซลล์ระงับเสริม ${crossTab.complementarySuppressedCells} เซลล์เพื่อป้องกันการคำนวณย้อนกลับ)`
+                  ? ` รวมถึงเซลล์เสริม ${crossTab.complementarySuppressedCells} เซลล์เพื่อป้องกันการคำนวณย้อนกลับ`
                   : ''}{' '}
                 ตามมาตรฐาน PDPA และ{' '}
                 <Link href="/ethics" className="pa-inline-ethics-link">
-                  นโยบายจริยธรรมการวิจัย (/ethics)
+                  นโยบายจริยธรรมการวิจัย
                 </Link>
               </p>
             </div>
@@ -930,10 +918,9 @@ export function ProjectAnalyticsClient({
         <div className="pa-report-actions-note">
           <ShieldIcon size={15} />
           <span>
-            วิเคราะห์บนข้อมูลนามแฝงพร้อมเกราะคุ้มครองกลุ่มย่อย n &lt;{' '}
-            {SMALL_CELL_THRESHOLD} ·{' '}
+            ข้อมูลนามแฝง · คุ้มครองกลุ่มย่อย n &lt; {SMALL_CELL_THRESHOLD} ·{' '}
             <Link href="/ethics" className="pa-inline-ethics-link">
-              มาตรฐาน /ethics
+              นโยบายจริยธรรม
             </Link>
           </span>
         </div>
@@ -943,7 +930,7 @@ export function ProjectAnalyticsClient({
           onClick={handlePrintReport}
         >
           <PrintIcon size={15} />
-          <span>พิมพ์ / บันทึก PDF รายงานสรุป</span>
+          <span>พิมพ์ / บันทึก PDF</span>
         </button>
       </div>
 

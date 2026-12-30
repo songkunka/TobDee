@@ -2,45 +2,46 @@
   --rule: var(--td-line);
   font-size: 15px;
   color: var(--td-ink);
+  font-variant-numeric: tabular-nums;
   .survey-filters {
     display: grid;
     grid-template-columns: 1fr 160px 168px;
     gap: 12px;
-    margin-bottom: 22px;
+    margin-bottom: 20px;
   }
   .survey-filters label, .survey-filters > select {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     background: var(--td-surface);
     color: var(--td-ink);
     font-size: 14px;
     border: 1px solid var(--td-line);
-    border-radius: 12px;
-    padding: 0 14px;
+    border-radius: 10px;
+    padding: 0 12px;
     min-width: 0;
-    height: 46px;
+    height: 44px;
   }
   .survey-filters input, .survey-filters label select { width: 100%; min-width: 0; height: 100%; }
   .survey-filters input::placeholder { color: var(--td-muted); }
-  .survey-list { background: var(--td-surface); border: 1px solid var(--rule); border-radius: 19px; padding: 0 25px; }
-  .survey-list .survey-empty-inner { border: none; background: transparent; padding: 2.25rem 0.5rem 2.5rem; }
+  .survey-list { background: var(--td-surface); border: 1px solid var(--rule); border-radius: 16px; padding: 0 24px; }
+  .survey-list .survey-empty-inner { border: none; background: transparent; padding: 2rem 0.5rem 2.5rem; }
   article { border-top: 1px solid var(--rule); scroll-margin-top: 20px; }
   article:target { background: var(--td-tint); }
-  .survey-line { display: grid; grid-template-columns: minmax(0, 1fr) 15% 15% 125px; align-items: center; gap: 12px; }
-  .survey-head { height: 56px; font-size: 14px; color: var(--tb-text-secondary); }
-  .survey-pick { width: 100%; min-height: 99px; text-align: left; padding-block: 14px; text-decoration: none; color: inherit; transition: background-color .16s; }
+  .survey-line { display: grid; grid-template-columns: minmax(0, 1fr) 15% 15% 124px; align-items: center; gap: 12px; }
+  .survey-head { height: 52px; font-size: 13.5px; color: var(--tb-text-secondary); }
+  .survey-pick { width: 100%; min-height: 96px; text-align: left; padding-block: 16px; text-decoration: none; color: inherit; transition: background-color 160ms ease; }
   .survey-info { display: flex; align-items: center; gap: 16px; min-width: 0; }
-  .survey-info > div { min-width: 0; }
-  .survey-info b { display: block; font-size: 17px; font-weight: 600; }
-  .survey-info small { display: block; margin-top: 3px; color: var(--tb-text-secondary); font-size: 13px; }
-  .survey-icon { display: grid; place-items: center; width: 50px; height: 50px; flex: none; border-radius: 14px; color: var(--td-emerald); background: var(--td-tint) center / cover; }
+  .survey-info > div, .survey-info > span:last-child { min-width: 0; overflow-wrap: break-word; }
+  .survey-info b { display: block; font-size: 16px; font-weight: 600; }
+  .survey-info small { display: block; margin-top: 4px; color: var(--tb-text-secondary); font-size: 13px; }
+  .survey-icon { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 12px; color: var(--td-emerald); background: var(--td-tint) center / cover; }
   .survey-time { display: flex; align-items: center; gap: 6px; color: var(--tb-text-secondary); font-size: 14px; }
-  .survey-pick strong { color: var(--td-forest); font-size: 18px; }
-  .survey-action { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; border-radius: 10px; background: var(--td-tint); color: var(--td-emerald); font-size: 14px; font-weight: 600; transition: background-color 180ms ease, color 180ms ease, transform 160ms var(--ease-out); }
-  .survey-action svg { transition: transform 180ms var(--ease-out); }
+  .survey-pick strong { color: var(--td-forest); font-size: 17px; font-weight: 600; }
+  .survey-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 10px; background: var(--td-tint); color: var(--td-emerald); font-size: 14px; font-weight: 600; transition: background-color 160ms ease, color 160ms ease, transform 140ms var(--ease-out); }
+  .survey-action svg { transition: transform 160ms var(--ease-out); }
   .survey-pick:hover { background: var(--td-tint); }
-  .survey-pick:is(:hover,:focus-visible) .survey-action, .survey-kyc .survey-action { background: var(--td-emerald); color: white; }
+  .survey-pick:is(:hover,:focus-visible) .survey-action, .survey-kyc .survey-action { background: var(--td-emerald); color: var(--td-on-accent, #ffffff); }
   @media (hover: hover) and (pointer: fine) {
     .survey-pick:hover .survey-action svg { transform: translateX(3px); }
   }

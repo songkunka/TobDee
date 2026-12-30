@@ -1,9 +1,9 @@
-import { DeeDee } from '@/components/brand/DeeDee';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Icon, LoadError } from '@/components/profile-ui/WorkspaceUI';
 import { getVerifiedViewer, getViewerProfile } from '@/features/auth/service';
 import { sharedPath } from '@/lib/workspace';
+import { getUserIdentitySummary } from '@/modules/identity/service';
 import { decline, provinceLabel } from '@/modules/profiles/answers';
 import {
   calculateRespondentCompletion,
@@ -52,7 +52,7 @@ export default async function UnifiedProfilePage({
 
   const { supabase } = ctx;
 
-  const [account, { data: rp, error }, { data: identity }] = await Promise.all([
+  const [account, { data: rp, error }, identitySummary] = await Promise.all([
     getViewerProfile(),
     supabase
       .from('respondent_profiles')
@@ -61,13 +61,7 @@ export default async function UnifiedProfilePage({
       )
       .eq('user_id', ctx.userId)
       .maybeSingle(),
-    supabase
-      .from('identity_verifications')
-      .select('status, expires_at')
-      .eq('user_id', ctx.userId)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    getUserIdentitySummary(ctx.userId, { supabase }),
   ]);
 
   if (error || account?.error) return <LoadError label="โปรไฟล์" />;
@@ -114,19 +108,20 @@ export default async function UnifiedProfilePage({
       : null,
   );
 
-  const identityExpired = identity?.expires_at
-    ? Date.parse(identity.expires_at) <= Date.now()
-    : false;
-  const kycStatus = identityExpired ? 'expired' : (identity?.status ?? 'none');
-  const kycPending = kycStatus === 'pending' || kycStatus === 'manual_review';
-  const kycDone = false;
+  const kycStatus = identitySummary.status;
+  const kycDone =
+    kycStatus === 'verified' && identitySummary.isVerifiedByLiveProvider;
+  const kycPending =
+    !kycDone && (kycStatus === 'pending' || kycStatus === 'manual_review');
+  const kycExpired = !kycDone && kycStatus === 'expired';
+  const kycRejected = !kycDone && kycStatus === 'rejected';
   const profileSetupDone = completion.percent === 100 && ageRecord.satisfied;
 
   const verificationSteps = [
     {
       label: 'การตั้งค่าข้อมูลจับคู่แบบสอบถาม',
       detail: profileSetupDone
-        ? 'ตั้งค่าข้อมูลจับคู่แบบสอบถามครบถ้วนแล้ว'
+        ? 'ตั้งค่าข้อมูลจับคู่ครบถ้วนแล้ว'
         : completion.percent === 100 && !ageRecord.satisfied
           ? 'กรอกข้อมูลจับคู่ครบแล้ว เหลือยืนยันเกณฑ์อายุ 20 ปีขึ้นไป'
           : completion.percent > 0
@@ -135,12 +130,16 @@ export default async function UnifiedProfilePage({
       done: profileSetupDone,
     },
     {
-      label: 'ยืนยันตัวตนด้วยบัตรประชาชน (e-KYC)',
+      label: 'ยืนยันตัวตนด้วยบัตรประชาชน',
       detail: kycDone
         ? 'ยืนยันตัวตนเรียบร้อยแล้ว'
         : kycPending
-          ? 'อยู่ระหว่างรอตรวจสอบ'
-          : 'จำเป็นก่อนเริ่มตอบแบบสอบถาม',
+          ? 'อยู่ระหว่างตรวจสอบข้อมูล'
+          : kycExpired
+            ? 'การยืนยันตัวตนหมดอายุ กรุณายืนยันใหม่'
+            : kycRejected
+              ? 'ไม่ผ่านการตรวจสอบ กรุณายืนยันตัวตนอีกครั้ง'
+              : 'จำเป็นก่อนเริ่มตอบแบบสอบถาม',
       done: kycDone,
     },
   ];
@@ -164,7 +163,7 @@ export default async function UnifiedProfilePage({
   const regionLabel = labelOf(REGION_OPTIONS, derivedRegionCode);
   const locationLabel =
     provinceText && provinceText !== decline.label && regionLabel && regionLabel !== decline.label
-      ? `${provinceText} (${regionLabel})`
+      ? `${provinceText} · ${regionLabel}`
       : provinceText || regionLabel || null;
   const residenceLabel = labelOf(
     RESIDENCE_TYPE_OPTIONS,
@@ -196,11 +195,6 @@ export default async function UnifiedProfilePage({
           <div className="pf-name-block">
             <InlineNameEditor initialName={alias} />
             <p className="pf-email">{ctx.user.email ?? '-'}</p>
-            <div className="pf-hero-chips">
-              <span className={profileSetupDone ? 'pf-chip pf-chip-ok' : 'pf-chip'}>
-                ข้อมูลจับคู่ {completion.percent}%
-              </span>
-            </div>
           </div>
         </div>
 
@@ -240,12 +234,12 @@ export default async function UnifiedProfilePage({
             </span>
             <div>
               <h2 id="verify-heading">
-                สถานะการยืนยันตัวตน ({completedSteps}/{verificationSteps.length} ขั้นตอน)
+                สถานะการยืนยันตัวตน · {completedSteps}/{verificationSteps.length} ขั้นตอน
               </h2>
               <p>
                 {allVerified
                   ? 'บัญชีของคุณยืนยันตัวตนครบทุกขั้นตอนแล้ว'
-                  : `คุณยังขาด ${missingSteps.length} ขั้นตอน: ${missingSteps.map((s) => s.label).join(', ')}`}
+                  : `ยังเหลือ ${missingSteps.length} ขั้นตอน: ${missingSteps.map((s) => s.label).join(', ')}`}
               </p>
             </div>
           </div>
@@ -280,9 +274,8 @@ export default async function UnifiedProfilePage({
           <div className="pf-card-head">
             <div>
               <h2 id="core-info-heading">ข้อมูลบัญชีหลัก</h2>
-              <p>ข้อมูลบัญชีและความเป็นส่วนตัวของคุณ (ไม่เปิดเผยต่อผู้วิจัย)</p>
+              <p>ข้อมูลบัญชีและความเป็นส่วนตัวของคุณ ไม่เปิดเผยต่อผู้วิจัย</p>
             </div>
-            <span className="pf-card-badge">ข้อมูลบัญชี</span>
           </div>
 
           <dl className="pf-fields pf-fields-single">
@@ -291,12 +284,12 @@ export default async function UnifiedProfilePage({
               <dd>{ctx.user.email ?? '-'}</dd>
             </div>
             <div className="pf-field">
-              <dt>{birthDateDisplay ? 'วัน/เดือน/ปีเกิด (ค.ศ.)' : 'ปีเกิด (ค.ศ.)'}</dt>
+              <dt>{birthDateDisplay ? 'วันเดือนปีเกิด' : 'ปีเกิด'}</dt>
               <dd className={birthDateDisplay || rp?.birth_year ? undefined : 'pf-field-empty'}>
                 {birthDateDisplay
-                  ? `${birthDateDisplay}${birthDateAge != null ? ` (${birthDateAge} ปี)` : ''}`
+                  ? `${birthDateDisplay}${birthDateAge != null ? ` · อายุ ${birthDateAge} ปี` : ''}`
                   : rp?.birth_year
-                    ? `ค.ศ. ${rp.birth_year}${ageRecord.satisfied ? ' (เพียงพอสำหรับจับคู่แบบสอบถาม)' : ''}`
+                    ? `ค.ศ. ${rp.birth_year}`
                     : 'ยังไม่ระบุ'}
               </dd>
             </div>
@@ -304,9 +297,7 @@ export default async function UnifiedProfilePage({
               <dt>เกณฑ์อายุผู้ใช้งาน</dt>
               <dd className={ageRecord.satisfied ? 'pf-field-ok' : 'pf-field-empty'}>
                 {ageRecord.satisfied
-                  ? ageRecord.source === 'birth_year'
-                    ? 'ยืนยันอายุ 20 ปีขึ้นไปจากปีเกิดแล้ว (ไม่ต้องกรอกวันเดือนเพิ่ม)'
-                    : 'ยืนยันอายุ 20 ปีขึ้นไปเรียบร้อย'
+                  ? 'ผ่านเกณฑ์อายุ 20 ปีขึ้นไป'
                   : 'ยังไม่ได้ระบุข้อมูลอายุ'}
               </dd>
             </div>
@@ -329,7 +320,7 @@ export default async function UnifiedProfilePage({
           <div className="pf-card-head">
             <div>
               <h2 id="extra-info-heading">ข้อมูลจับคู่แบบสอบถาม</h2>
-              <p>เปลี่ยนได้วันละ 1 ครั้ง (ทุก 24 ชั่วโมง) เพื่อความยุติธรรมในการคัดกรอง</p>
+              <p>แก้ไขได้วันละ 1 ครั้ง เพื่อความยุติธรรมในการคัดกรอง</p>
             </div>
             {cooldown.locked ? (
               <span className="pf-edit-locked" title={`แก้ไขได้อีกครั้งในอีก ${cooldown.remainingLabel}`}>
@@ -346,9 +337,7 @@ export default async function UnifiedProfilePage({
           <div className="pf-progress">
             <div className="pf-progress-row">
               <span>ความครบถ้วนของข้อมูลจับคู่</span>
-              <strong>
-                {profileSetupDone && <DeeDee pose="thumb" placement="inline" />} {completion.percent}%
-              </strong>
+              <strong>{completion.percent}%</strong>
             </div>
             <div className="pf-bar" aria-hidden="true">
               <span style={{ width: `${completion.percent}%` }} />

@@ -55,7 +55,7 @@ export function RegisterForm() {
       </label>
 
       <label className="block text-xs font-semibold text-[var(--td-ink)]">
-        <span className="mb-1.5 block pl-2">รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)</span>
+        <span className="mb-1.5 block pl-2">รหัสผ่าน · อย่างน้อย 8 ตัวอักษร</span>
         <input
           type="password"
           name="password"

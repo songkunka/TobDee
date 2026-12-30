@@ -54,6 +54,8 @@
   html {
     scroll-behavior: smooth;
     overscroll-behavior-y: contain;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   body {
@@ -64,6 +66,8 @@
     line-height: 1.68;
     text-rendering: optimizeLegibility;
     margin: 0;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   /* Preserve original Noto Sans Thai for headings, display figures, and bold navigation/CTA controls */
@@ -157,7 +161,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background-color: #ffffff;
+  background-color: var(--td-surface);
   color: var(--ci-navy);
   border: 1px solid var(--td-line);
   border-radius: 9px;
@@ -234,7 +238,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background-color: #ffffff;
+  background-color: var(--td-surface);
   color: var(--fw-ink);
   border: 1px solid var(--fw-border);
   border-radius: 9999px;
@@ -247,8 +251,8 @@
 }
 
 .btn-pill-outline:hover {
-  background-color: #f9fafb;
-  border-color: #d1d5db;
+  background-color: var(--td-surface-alt);
+  border-color: var(--td-field);
 }
 
 .btn-pill-outline:active:not(:disabled) {
@@ -262,7 +266,7 @@
 }
 
 .fw-input {
-  background-color: #f3f4f6;
+  background-color: var(--td-surface-alt);
   border: 1px solid transparent;
   border-radius: 9999px;
   padding: 11px 18px;
@@ -274,7 +278,7 @@
 }
 
 .fw-input:focus {
-  background-color: #ffffff;
+  background-color: var(--td-surface);
   border-color: var(--td-emerald);
 }
 
@@ -285,7 +289,7 @@
 }
 
 .ci-input {
-  background-color: #ffffff;
+  background-color: var(--td-surface);
   border: 1px solid var(--td-line);
   border-radius: 8px;
   padding: 10px 12px;
@@ -303,11 +307,17 @@
   color: var(--td-forest);
 }
 
-/* Workspace responsive shell matching TobDee CI breakpoints (>900px, <=900px, <=600px) */
+/* Workspace responsive shell matching TobDee CI breakpoints (>900px, <=900px, <=720px) */
 .td-workspace {
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
-  min-height: calc(100vh - 72px);
+  min-height: calc(100dvh - 68px);
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.td-workspace-mobile-only {
+  display: none;
 }
 
 .td-sidebar {
@@ -316,9 +326,10 @@
   --ci-line: var(--td-navy-line);
   --td-ink: #ffffff;
   --td-muted: var(--td-on-navy);
+  min-width: 0;
   background: var(--td-navy);
   border-right: 1px solid var(--ci-line);
-  padding: 22px 14px;
+  padding: 20px 14px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -328,7 +339,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 11px 12px;
+  min-height: 44px;
+  padding: 10px 12px;
   color: var(--ci-muted);
   border-radius: 9px;
   font-size: 14px;
@@ -355,12 +367,18 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   .td-workspace {
     display: block;
   }
 
+  .td-workspace-mobile-only {
+    display: block;
+  }
+
   .td-sidebar {
+    max-width: 100%;
+    overflow: hidden;
     border-right: 0;
     border-bottom: 1px solid var(--ci-line);
     padding: 10px 12px;
@@ -369,7 +387,10 @@
 
   .td-sidebar nav {
     display: flex;
+    max-width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
     gap: 6px;
     scrollbar-width: none;
   }
@@ -391,6 +412,15 @@
 
   .td-sidebar-bottom {
     display: none;
+  }
+}
+
+@media (max-width: 48rem) {
+  /* Prevent iOS Safari auto-zoom on form controls across auth, admin, and app views */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
   }
 }
 

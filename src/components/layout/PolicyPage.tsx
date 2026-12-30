@@ -30,7 +30,7 @@ export async function PolicyPage({ title, summary, sections, relatedLinks }: Pro
   const operator = getLegalOperatorInfo();
 
   return (
-    <div className="min-h-screen bg-[var(--td-canvas)] text-[var(--td-ink)]">
+    <div className="min-h-screen max-w-full overflow-x-clip bg-[var(--td-canvas)] text-[var(--td-ink)]">
       <a
         href="#policy"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--td-surface)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[var(--td-ink)] focus:shadow-md focus:ring-2 focus:ring-[var(--td-emerald-ink)]"
@@ -57,7 +57,7 @@ export async function PolicyPage({ title, summary, sections, relatedLinks }: Pro
             aria-label="ในหน้านี้"
             className="my-6 rounded-2xl border border-[var(--td-tint-line)] bg-[var(--td-tint)] p-4 text-[var(--td-emerald-ink)]"
           >
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--td-emerald-ink)]">
+            <p className="mb-1 text-xs font-semibold text-[var(--td-emerald-ink)]">
               สารบัญหัวข้อ
             </p>
             <ol className="list-decimal space-y-0.5 pl-6 text-sm sm:text-base">

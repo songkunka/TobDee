@@ -24,7 +24,6 @@ import ProjectSettingsError from '@/app/(app)/my-surveys/[id]/settings/error';
 import { CollectorBillingClient } from '@/components/surveys/CollectorBillingClient';
 import { WalletClient } from '@/components/wallet/WalletClient';
 import RefundPage from '@/app/(public)/refund/page';
-import { PolicyPage } from '@/components/layout/PolicyPage';
 
 vi.mock('@/features/auth/service', () => ({
   getAuthenticatedContext: vi.fn().mockResolvedValue(null),
@@ -194,10 +193,7 @@ describe('Prompt 5 — Budget reliability, service fee architecture, and refund 
   });
 
   it('renders /refund aligned with real platform flows and without forbidden prototype/sandbox copy', async () => {
-    const pageElement = RefundPage();
-    const resolvedPolicy = await PolicyPage(
-      pageElement.props as Parameters<typeof PolicyPage>[0],
-    );
+    const resolvedPolicy = await RefundPage();
     const html = renderToStaticMarkup(resolvedPolicy);
 
     expect(html).toContain('นโยบายการคืนเงิน');

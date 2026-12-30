@@ -76,28 +76,29 @@ export function CreatorOnboardingGate({
 
   if (!hasSeenOnboarding) {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6 sm:p-8">
+      <div className="mx-auto w-full min-w-0 max-w-xl rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-5 sm:p-8">
         <div className="space-y-4">
-          <span className="inline-block rounded-full bg-[var(--tb-surface-subtle)] px-3 py-1 text-xs font-medium text-[var(--tb-brand-accent)]">
-            ยินดีต้อนรับสู่โหมดสร้างแบบสอบถาม
-          </span>
           <h1 className="text-xl font-bold">
             ใช้บัญชี TobDee เดิมของคุณได้ทันที
           </h1>
           <p className="text-sm leading-relaxed text-[var(--tb-text-secondary)]">
-            คุณสามารถใช้บัญชี TobDee เดิมของคุณในการสร้างแบบสอบถามและเก็บข้อมูลได้ โดยไม่จำเป็นต้องสมัครสมาชิกใหม่หรือสลับบัญชี
+            สร้างแบบสอบถามและเก็บข้อมูลด้วยบัญชีเดิมของคุณได้ทันทีโดยไม่ต้องสมัครใหม่
           </p>
           <ul className="space-y-1.5 rounded-xl bg-[var(--tb-surface-subtle)] p-4 text-xs text-[var(--tb-text-secondary)]">
             <li>• ตั้งชื่อโครงการ ระบุวัตถุประสงค์ และเลือกหมวดหมู่</li>
             <li>• กำหนดกลุ่มเป้าหมาย โควตา และค่าตอบแทนได้อย่างยืดหยุ่น</li>
-            <li>• ข้อมูลโครงการ หน่วยงาน และเอกสารจริยธรรมจะถูกแยกเก็บเป็นรายโครงการ</li>
+            <li>• แยกข้อมูลโครงการ หน่วยงาน และเอกสารจริยธรรมเป็นรายโครงการ</li>
           </ul>
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-[var(--status-error-text)]">
+              {error}
+            </p>
+          )}
           <button
             type="button"
             disabled={acknowledging}
             onClick={handleAcceptOnboarding}
-            className="w-full rounded-xl bg-[var(--tb-brand-accent)] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+            className="min-h-[44px] w-full rounded-xl bg-[var(--tb-brand-accent)] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
           >
             {acknowledging ? "กำลังดำเนินการ..." : "เริ่มสร้างแบบสอบถาม"}
           </button>
@@ -109,7 +110,7 @@ export function CreatorOnboardingGate({
   return (
     <form
       onSubmit={handleCreateProject}
-      className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-6"
+      className="mx-auto w-full min-w-0 max-w-2xl space-y-5 rounded-2xl border border-[var(--tb-border)] bg-[var(--tb-surface)] p-4 sm:p-6"
     >
       <div>
         <h1 className="text-xl font-bold">สร้างโครงการเก็บข้อมูล</h1>
@@ -119,7 +120,10 @@ export function CreatorOnboardingGate({
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+        <div
+          role="alert"
+          className="rounded-xl border border-[var(--td-line)] bg-[var(--status-error-bg)] px-4 py-3 text-xs text-[var(--status-error-text)]"
+        >
           {error}
         </div>
       )}
@@ -135,7 +139,7 @@ export function CreatorOnboardingGate({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="เช่น พฤติกรรมการซื้อกาแฟของคนทำงานในกรุงเทพฯ"
-          className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3.5 py-2 text-sm"
+          className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3.5 py-2 text-base sm:text-sm"
         />
       </div>
 
@@ -150,7 +154,7 @@ export function CreatorOnboardingGate({
           value={objective}
           onChange={(e) => setObjective(e.target.value)}
           placeholder="ระบุวัตถุประสงค์และการนำข้อมูลไปใช้"
-          className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3.5 py-2 text-sm"
+          className="w-full min-w-0 rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3.5 py-2.5 text-base sm:text-sm"
         />
       </div>
 
@@ -163,18 +167,18 @@ export function CreatorOnboardingGate({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="คำอธิบายสั้นๆ ที่ผู้ตอบจะเห็นก่อนเริ่มทำแบบสอบถาม"
-          className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3.5 py-2 text-sm"
+          className="w-full min-w-0 rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3.5 py-2.5 text-base sm:text-sm"
         />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <label htmlFor="project-category" className="block text-sm font-medium">หมวดหมู่ *</label>
           <select
             id="project-category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3 py-2 text-sm"
+            className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3 py-2 text-base sm:text-sm"
           >
             {RESEARCH_CATEGORY_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -184,13 +188,13 @@ export function CreatorOnboardingGate({
           </select>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <label htmlFor="project-researcherType" className="block text-sm font-medium">บทบาทในโครงการนี้</label>
           <select
             id="project-researcherType"
             value={researcherType}
             onChange={(e) => setResearcherType(e.target.value)}
-            className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3 py-2 text-sm"
+            className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3 py-2 text-base sm:text-sm"
           >
             <option value="individual">ผู้ใช้งานทั่วไป / อิสระ</option>
             {RESEARCHER_TYPE_OPTIONS.map((opt) => (
@@ -203,29 +207,29 @@ export function CreatorOnboardingGate({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <label htmlFor="project-institutionName" className="block text-sm font-medium">หน่วยงาน / สถาบัน (ถ้ามี)</label>
+        <div className="min-w-0 space-y-1.5">
+          <label htmlFor="project-institutionName" className="block text-sm font-medium">หน่วยงาน / สถาบัน</label>
           <input
             type="text"
             maxLength={200}
             id="project-institutionName"
             value={institutionName}
             onChange={(e) => setInstitutionName(e.target.value)}
-            placeholder="เช่น คณะพาณิชยศาสตร์ / บริษัท ..."
-            className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3.5 py-2 text-sm"
+            placeholder="เช่น คณะพาณิชยศาสตร์ หรือชื่อองค์กร"
+            className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3.5 py-2 text-base sm:text-sm"
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="project-advisorName" className="block text-sm font-medium">อาจารย์ที่ปรึกษา / ผู้รับผิดชอบ (ถ้ามี)</label>
+        <div className="min-w-0 space-y-1.5">
+          <label htmlFor="project-advisorName" className="block text-sm font-medium">อาจารย์ที่ปรึกษา / ผู้รับผิดชอบ</label>
           <input
             type="text"
             maxLength={200}
             id="project-advisorName"
             value={advisorName}
             onChange={(e) => setAdvisorName(e.target.value)}
-            placeholder="ชื่ออาจารย์ที่ปรึกษา (สำหรับงานวิจัย/วิทยานิพนธ์)"
-            className="w-full rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3.5 py-2 text-sm"
+            placeholder="สำหรับงานวิจัยหรือวิทยานิพนธ์"
+            className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--tb-border)] bg-[var(--tb-background)] px-3.5 py-2 text-base sm:text-sm"
           />
         </div>
       </div>
@@ -234,7 +238,7 @@ export function CreatorOnboardingGate({
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-xl bg-[var(--tb-brand-accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+          className="min-h-[44px] w-full rounded-xl bg-[var(--tb-brand-accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50 sm:w-auto"
         >
           {submitting ? "กำลังสร้างโครงการ..." : "สร้างโครงการและเขียนคำถาม →"}
         </button>

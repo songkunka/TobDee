@@ -177,7 +177,7 @@ export function LoginForm({
         </header>
 
         {socialNotice && (
-          <div role="alert" className="mt-4 rounded-xl border border-[var(--td-line)] bg-[#f4f8f6] px-3.5 py-2.5 text-sm text-[var(--td-ink)]">
+          <div role="alert" className="mt-4 rounded-xl border border-[var(--td-line)] bg-[var(--td-tint)] px-3.5 py-2.5 text-sm text-[var(--td-ink)]">
             {socialNotice}
           </div>
         )}
@@ -193,7 +193,7 @@ export function LoginForm({
                 onClick={() => {
                   void handleSocialOAuth(id);
                 }}
-                className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-full border border-[var(--td-line)] bg-white px-4 text-sm font-semibold text-[var(--td-ink)] transition hover:border-[var(--td-tint-line)] hover:bg-[#f4faf7] disabled:opacity-60"
+                className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-full border border-[var(--td-line)] bg-[var(--td-surface)] px-4 text-sm font-semibold text-[var(--td-ink)] transition-colors hover:border-[var(--td-tint-line)] hover:bg-[var(--td-tint)] disabled:opacity-60"
               >
                 <SocialIcon provider={id} />
                 <span>{loading ? `กำลังเชื่อมต่อไป ${label}...` : `เข้าสู่ระบบด้วย ${label}`}</span>
@@ -230,7 +230,7 @@ export function LoginForm({
             สมัครสมาชิก
           </Link>
         </p>
-        <p className="mt-4 border-t border-[#e8f0ec] pt-4 text-center text-xs leading-relaxed text-[var(--td-muted)] [text-wrap:balance]">
+        <p className="mt-4 border-t border-[var(--td-line)] pt-4 text-center text-xs leading-relaxed text-[var(--td-muted)] [text-wrap:balance]">
           การเข้าสู่ระบบถือว่าคุณรับทราบ{' '}
           <Link href="/terms" className="font-semibold text-[var(--td-ink)] underline underline-offset-2">
             ข้อกำหนดการใช้บริการ
@@ -257,9 +257,9 @@ export function LoginForm({
           aria-pressed={authMode === 'login'}
           disabled={pending}
           onClick={() => selectMode('login')}
-          className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
+          className={`flex-1 rounded-full py-2 text-sm font-semibold transition-colors ${
             authMode === 'login'
-              ? 'bg-white text-[var(--td-ink)] shadow-sm'
+              ? 'bg-[var(--td-surface)] text-[var(--td-ink)] shadow-sm'
               : 'text-[var(--td-muted)] hover:text-[var(--td-ink)]'
           }`}
         >
@@ -270,9 +270,9 @@ export function LoginForm({
           aria-pressed={authMode === 'register'}
           disabled={pending}
           onClick={() => selectMode('register')}
-          className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
+          className={`flex-1 rounded-full py-2 text-sm font-semibold transition-colors ${
             authMode === 'register'
-              ? 'bg-white text-[var(--td-ink)] shadow-sm'
+              ? 'bg-[var(--td-surface)] text-[var(--td-ink)] shadow-sm'
               : 'text-[var(--td-muted)] hover:text-[var(--td-ink)]'
           }`}
         >
@@ -282,7 +282,7 @@ export function LoginForm({
 
       {unavailable && (
         <div
-          className="rounded-xl border border-[var(--td-line)] bg-[#f4f8f6] px-3.5 py-2.5 text-sm text-[var(--td-ink)]"
+          className="rounded-xl border border-[var(--td-line)] bg-[var(--td-tint)] px-3.5 py-2.5 text-sm text-[var(--td-ink)]"
           role="alert"
         >
           ไม่สามารถเชื่อมต่อระบบบัญชีได้ในขณะนี้ กรุณาลองใหม่ภายหลัง
@@ -336,7 +336,7 @@ export function LoginForm({
               aria-invalid={Boolean(loginEmailError)}
               aria-describedby={loginEmailError ? 'login-email-error' : undefined}
               placeholder="name@example.com"
-              className={`h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)] ${
+              className={`h-11 w-full rounded-xl border bg-[var(--td-surface)] px-3.5 text-base sm:text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)] ${
                 loginEmailError ? 'border-[var(--tb-danger)]' : 'border-[var(--td-field)]'
               }`}
             />
@@ -366,7 +366,7 @@ export function LoginForm({
               value={passwordValue}
               onChange={(e) => setPasswordValue(e.target.value)}
               placeholder="กรอกรหัสผ่าน"
-              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
+              className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-[var(--td-surface)] px-3.5 text-base sm:text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
             />
           </div>
 
@@ -419,7 +419,7 @@ export function LoginForm({
           {registerState?.success && (
             <div
               role="status"
-              className="rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] px-3.5 py-2.5 text-sm font-medium text-[#166534]"
+              className="rounded-xl border border-[var(--td-tint-line)] bg-[var(--status-success-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--status-success-text)]"
             >
               {registerState.success}
             </div>
@@ -427,7 +427,7 @@ export function LoginForm({
 
           <div className="block text-sm font-medium text-[var(--td-ink)]">
             <label htmlFor="register-name" className="mb-1.5 block">
-              ชื่อที่แสดง (ใช้ชื่อแฝงได้)
+              ชื่อที่แสดง
             </label>
             <input
               ref={nameInputRef}
@@ -443,8 +443,8 @@ export function LoginForm({
               onBlur={() => setNameTouched(true)}
               aria-invalid={Boolean(registerNameError)}
               aria-describedby={registerNameError ? 'register-name-error' : undefined}
-              placeholder="กรอกชื่อที่แสดง"
-              className={`h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)] ${
+              placeholder="กรอกชื่อที่แสดงหรือชื่อแฝง"
+              className={`h-11 w-full rounded-xl border bg-[var(--td-surface)] px-3.5 text-base sm:text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)] ${
                 registerNameError ? 'border-[var(--tb-danger)]' : 'border-[var(--td-field)]'
               }`}
             />
@@ -468,7 +468,7 @@ export function LoginForm({
               aria-invalid={Boolean(registerEmailError)}
               aria-describedby={registerEmailError ? 'register-email-error' : undefined}
               placeholder="name@example.com"
-              className={`h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)] ${
+              className={`h-11 w-full rounded-xl border bg-[var(--td-surface)] px-3.5 text-base sm:text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)] ${
                 registerEmailError ? 'border-[var(--tb-danger)]' : 'border-[var(--td-field)]'
               }`}
             />
@@ -495,7 +495,7 @@ export function LoginForm({
                 onChange={(e) => setPasswordValue(e.target.value)}
                 placeholder="กรอกรหัสผ่าน"
                 aria-describedby="register-password-rules"
-                className="td-no-native-reveal h-11 w-full rounded-xl border border-[var(--td-field)] bg-white pl-3.5 pr-12 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
+                className="td-no-native-reveal h-11 w-full rounded-xl border border-[var(--td-field)] bg-[var(--td-surface)] pl-3.5 pr-12 text-base sm:text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
               />
               <button
                 type="button"
@@ -536,7 +536,7 @@ export function LoginForm({
                     className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
                       rule.met
                         ? 'border-[var(--td-emerald)] bg-[var(--td-emerald)] text-white'
-                        : 'border-[#b8c4d4] bg-white text-transparent'
+                        : 'border-[var(--td-field)] bg-[var(--td-surface)] text-transparent'
                     }`}
                   >
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
@@ -560,10 +560,10 @@ export function LoginForm({
             <button
               type="submit"
               disabled={pending || unavailable || !nameValid || !emailValid || !passwordReady || !consentReady}
-              className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold transition ${
+              className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold transition-colors ${
                 !pending && !unavailable && nameValid && emailValid && passwordReady && consentReady
-                  ? 'bg-[var(--td-emerald)] text-white shadow-sm hover:bg-[var(--td-emerald-hover)]'
-                  : 'cursor-not-allowed bg-[#d4dce6] text-[#64748b]'
+                  ? 'bg-[var(--td-emerald)] text-white hover:bg-[var(--td-emerald-hover)]'
+                  : 'cursor-not-allowed bg-[var(--td-surface-alt)] text-[var(--td-muted)]'
               }`}
             >
               {isRegisterPending ? 'กำลังสร้างบัญชี...' : 'สร้างบัญชี'}
@@ -619,7 +619,7 @@ function AccountChecks({
     <fieldset className="space-y-2 text-sm text-[var(--td-ink)]">
       <legend className="font-semibold">โปรดอ่านและเลือกทั้งสองข้อเพื่อดำเนินการต่อ</legend>
       <p className="text-xs leading-relaxed text-[var(--td-muted)]">
-        ผู้ใช้งานต้องมีอายุอย่างน้อย 20 ปีบริบูรณ์ (บรรลุนิติภาวะตามกฎหมาย) ตามข้อกำหนดการใช้บริการ
+        ผู้ใช้งานต้องมีอายุอย่างน้อย 20 ปีบริบูรณ์ตามข้อกำหนดการใช้บริการ
       </p>
       {items.map(({ name, label, links, checked, onChange }) => (
         <div key={name}>

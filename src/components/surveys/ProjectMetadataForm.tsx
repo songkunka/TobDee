@@ -294,7 +294,7 @@ export function ProjectMetadataForm({
               aria-expanded={showOptional}
               onClick={() => setShowOptional((prev) => !prev)}
             >
-              <span>ข้อมูลเพิ่มเติม (หน่วยงาน, อาจารย์ที่ปรึกษา, คำอธิบายผู้ตอบ)</span>
+              <span>เพิ่มข้อมูลหน่วยงานและคำอธิบาย</span>
               <svg
                 width="16"
                 height="16"

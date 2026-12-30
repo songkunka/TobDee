@@ -37,10 +37,10 @@ const menus: Record<Area, NavItem[]> = {
     { key: 'history', label: 'ประวัติการตอบ', short: 'ประวัติ', href: '/history' },
   ],
   collect: [
-    { key: 'projects', label: 'แบบสอบถามของฉัน', short: 'แบบสอบถาม', href: '/my-surveys' },
-    { key: 'create', label: 'สร้างแบบสอบถาม', short: 'สร้างใหม่', href: '/my-surveys/create' },
+    { key: 'projects', label: 'แบบสอบถามของฉัน', short: 'โครงการ', href: '/my-surveys' },
+    { key: 'create', label: 'สร้างแบบสอบถาม', short: 'สร้าง', href: '/my-surveys/create' },
     { key: 'analytics', label: 'ผลลัพธ์และสถิติ', short: 'สถิติ', href: '/my-surveys/analytics' },
-    { key: 'wallet', label: 'งบประมาณ', short: 'งบประมาณ', href: '/my-surveys/billing' },
+    { key: 'wallet', label: 'งบประมาณ', short: 'งบ', href: '/my-surveys/billing' },
   ],
 };
 const rewards: NavItem = { key: 'wallet', label: 'กระเป๋าเงิน', href: '/wallet' };
@@ -272,7 +272,15 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
       <a className="td-skip" href="#workspace">ข้ามไปเนื้อหาหลัก</a>
       <header className="td-bar" data-compact={compactHeader ? 'true' : 'false'}>
         <div className="td-width">
-          <Link className="td-header-brand" href={homes[area]}><BrandLogo className="h-7 w-auto sm:h-9" /><span className="sr-only">หน้าแรก</span></Link>
+          <Link className="td-header-brand" href={homes[area]}>
+            <span className="td-brand-symbol-wrap">
+              <BrandLogo variant="symbol" className="h-8 w-8 object-contain" />
+            </span>
+            <span className="td-brand-lockup-wrap">
+              <BrandLogo className="h-7 w-auto sm:h-9" />
+            </span>
+            <span className="sr-only">หน้าแรก</span>
+          </Link>
           {compactHeader ? (
             <h1>{headerTitle}</h1>
           ) : returnLabel ? (
@@ -371,7 +379,7 @@ export function ProfileShell({ userId, displayName, avatarUrl, isBackOffice, chi
               }
             }}
           >
-            <summary><Icon name="more" />เพิ่มเติม</summary>
+            <summary><Icon name="more" /><span>เพิ่มเติม</span></summary>
             <div className="td-more">{secondary}</div>
           </details>
         </nav>

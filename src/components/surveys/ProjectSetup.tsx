@@ -1028,7 +1028,7 @@ function SettingsSteps({
             >
               {totalSelectedGroups > 0
                 ? `กำหนดแล้ว ${totalSelectedGroups} หมวด`
-                : 'เปิดรับทุกกลุ่ม (อายุ 20 ปีขึ้นไป)'}
+                : 'เปิดรับทุกกลุ่ม'}
             </span>
             {!isFieldsetDisabled && totalSelectedGroups > 0 && (
               <button
@@ -1050,7 +1050,7 @@ function SettingsSteps({
         ) : (
           <fieldset className="cp-wiz-accordions" disabled={isFieldsetDisabled}>
             <TargetAccordionCard
-              title="พื้นฐานและพื้นที่อยู่อาศัย (อายุ, เพศ, ภูมิภาค, จังหวัด)"
+              title="ข้อมูลพื้นฐานและพื้นที่"
               count={basicCount}
               open={openBasic}
               onToggle={() => setOpenBasic((prev) => !prev)}
@@ -1383,7 +1383,7 @@ function SettingsSteps({
               <dl className="cp-budget-ledger">
                 <div>
                   <dt>
-                    งบรางวัลผู้ตอบ — 100% เพื่อผู้ตอบ ({count.toLocaleString('th-TH')} คน ×{' '}
+                    งบรางวัลผู้ตอบ ({count.toLocaleString('th-TH')} คน ×{' '}
                     {money(pricingBreakdown.respondentRewardPerResponseSatang)})
                   </dt>
                   <dd>{money(pricingBreakdown.totalRespondentRewardSatang)}</dd>
@@ -1391,7 +1391,7 @@ function SettingsSteps({
                 <div>
                   <dt className="cp-label-with-tip">
                     <span>
-                      ค่าบริการแพลตฟอร์ม — แยกจากงบรางวัล ({pricingBreakdown.platformFeeBps / 100}%)
+                      ค่าบริการแพลตฟอร์ม ({pricingBreakdown.platformFeeBps / 100}%)
                     </span>
                     <InfoTip
                       label="คำอธิบายค่าบริการแพลตฟอร์ม"
@@ -1407,7 +1407,7 @@ function SettingsSteps({
                   <dd>{money(pricingBreakdown.totalPlatformFeeSatang)}</dd>
                 </div>
                 <div>
-                  <dt>ยอดสุทธิที่ผู้ตอบได้รับต่อคน (ไม่หักจากรางวัล)</dt>
+                  <dt>ผู้ตอบได้รับสุทธิต่อคน</dt>
                   <dd>{money(pricingBreakdown.respondentNetPerResponseSatang)}</dd>
                 </div>
               </dl>
@@ -2017,13 +2017,13 @@ function SettingsSteps({
               <dd>{d.target.toLocaleString('th-TH')} คน</dd>
             </div>
             <div>
-              <dt>งบรางวัลผู้ตอบรวม (100% เพื่อผู้ตอบ)</dt>
+              <dt>งบรางวัลผู้ตอบรวม</dt>
               <dd>
                 {money(d.reward * d.target)} ({money(d.reward)} / คน)
               </dd>
             </div>
             <div>
-              <dt>ค่าบริการแพลตฟอร์มแยกจากงบรางวัล ({d.bps / 100}%)</dt>
+              <dt>ค่าบริการแพลตฟอร์ม ({d.bps / 100}%)</dt>
               <dd>
                 {money(d.fee * d.target)} ({money(d.fee)} / คน)
               </dd>

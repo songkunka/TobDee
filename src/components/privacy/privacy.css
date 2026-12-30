@@ -4,10 +4,11 @@
   font-size: 15px;
   line-height: 1.55;
   color: var(--tb-text-primary);
+  font-variant-numeric: tabular-nums;
 
   .pv-header h1 {
     font-size: 24px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.3;
   }
 
@@ -21,11 +22,11 @@
   .pv-card {
     background: var(--td-surface);
     border: 1px solid var(--tb-border);
-    border-radius: 20px;
-    padding: 24px 26px;
+    border-radius: 16px;
+    padding: 24px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
   }
 
   .pv-card-head {
@@ -198,8 +199,8 @@
   .pv-req-badge {
     display: inline-flex;
     align-items: center;
-    padding: 4px 11px;
-    border-radius: 999px;
+    padding: 4px 10px;
+    border-radius: 6px;
     font-size: 12.5px;
     font-weight: 600;
     background: var(--status-warning-bg);
@@ -239,10 +240,10 @@
   .pv-danger-card {
     background: var(--td-surface);
     border: 1px solid color-mix(in srgb, var(--status-error-text) 26%, transparent);
-    border-radius: 20px;
-    padding: 24px 26px;
+    border-radius: 16px;
+    padding: 24px;
     display: grid;
-    gap: 18px;
+    gap: 16px;
   }
 
   .pv-danger-head {
@@ -317,12 +318,6 @@
     border-color: var(--status-error-text);
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .pv-danger-btn:hover {
-      transform: translateY(-1px);
-    }
-  }
-
   .pv-danger-btn:active {
     transform: scale(0.97);
   }
@@ -330,7 +325,7 @@
   .pv-danger-btn-solid {
     background: #b42318;
     border-color: #b42318;
-    color: white;
+    color: var(--td-on-accent, #ffffff);
   }
 
   .pv-danger-btn-solid:hover:not(:disabled) {
@@ -510,17 +505,20 @@
   .pv-next-btn {
     min-height: 44px;
     padding: 0 20px;
-    border-radius: 12px;
+    border-radius: 10px;
     background: var(--td-emerald);
-    color: white;
+    color: var(--td-on-accent, #ffffff);
     font-size: 14px;
     font-weight: 600;
-    transition: background-color .16s, transform .16s;
+    transition: background-color 160ms ease, transform 140ms var(--ease-out);
   }
 
   .pv-next-btn:hover {
     background: var(--td-emerald-hover);
-    transform: translateY(-1px);
+  }
+
+  .pv-next-btn:active {
+    transform: scale(0.97);
   }
 
   .pv-success-box {

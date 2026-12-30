@@ -66,10 +66,9 @@
 
   .tb-action:hover { background: var(--tb-ci-primary-hover); }
   .tb-action:active { transform: scale(0.97); }
-  .tb-action svg { flex: none; transition: transform 180ms var(--ease-out); }
+  .tb-action svg { flex: none; transition: transform 160ms var(--ease-out); }
   @media (hover: hover) and (pointer: fine) {
-    .tb-action:hover { transform: translateY(-1px); }
-    .tb-action:hover svg { transform: translateX(3px); }
+    .tb-action:hover svg { transform: translateX(2px); }
   }
 
   .tb-secondary {
@@ -103,19 +102,13 @@
   .tb-header a:not(.tb-action, .tb-brand) {
     padding: .45rem .85rem;
     border-radius: 999px;
-    transition: background-color 180ms ease, color 180ms ease, transform 180ms var(--ease-out);
+    transition: background-color 160ms ease, color 160ms ease;
   }
 
   .tb-header a:not(.tb-action, .tb-brand):hover {
     color: var(--tb-ci-primary-hover);
     background: var(--tb-ci-mint-light);
     text-decoration: none;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .tb-header a:not(.tb-action, .tb-brand):hover {
-      transform: translateY(-1px);
-    }
   }
 
   .tb-footer a:not(.tb-action, .tb-brand, .tb-top-btn) {
@@ -199,30 +192,24 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 1.85rem 1.5rem 2rem;
-    border-radius: 20px;
+    padding: 1.75rem 1.5rem 2rem;
+    border-radius: 16px;
     background: var(--tb-ci-surface);
     border: 1px solid var(--tb-ci-border);
-    transition: border-color 180ms ease, transform 180ms var(--ease-out);
+    transition: border-color 160ms ease;
   }
 
   .tb-step-card:hover {
     border-color: var(--td-tint-line);
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .tb-step-card:hover {
-      transform: translateY(-2px);
-    }
-  }
-
   .tb-step-reward {
-    background: linear-gradient(180deg, #fffdf7 0%, var(--td-canvas) 100%);
-    border-color: #ecd9a4;
+    background: var(--td-surface);
+    border-color: color-mix(in srgb, var(--td-gold) 45%, var(--tb-ci-border));
   }
 
   .tb-step-reward:hover {
-    border-color: #dfb95a;
+    border-color: var(--td-gold);
   }
 
   .tb-step-visual {
@@ -566,7 +553,7 @@
   }
 
   .tb-illustration {
-    filter: drop-shadow(0 0 28px rgba(133, 219, 169, 0.22));
+    filter: none;
   }
 
   h1 span {

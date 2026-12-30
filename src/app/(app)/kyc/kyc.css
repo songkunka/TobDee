@@ -9,6 +9,7 @@
   font-size: 15px;
   line-height: 1.55;
   color: var(--td-ink);
+  font-variant-numeric: tabular-nums;
   min-width: 0;
 
   /* Visually hidden helper for file inputs */
@@ -27,9 +28,9 @@
   /* 2-Step Journey Header */
   .kyc-hero {
     display: grid;
-    gap: 14px;
-    padding: 20px 22px;
-    border-radius: 20px;
+    gap: 16px;
+    padding: 20px 24px;
+    border-radius: 16px;
     background: var(--td-surface);
     border: 1px solid var(--td-line);
     min-width: 0;
@@ -141,14 +142,14 @@
   .kyc-option-card {
     background: var(--td-surface);
     border: 1px solid var(--td-line);
-    border-radius: 22px;
-    padding: 24px 26px;
+    border-radius: 16px;
+    padding: 24px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 18px;
+    gap: 16px;
     min-width: 0;
-    transition: border-color 180ms ease;
+    transition: border-color 160ms ease;
   }
 
   .kyc-card-top-group {
@@ -178,8 +179,8 @@
   .kyc-status {
     display: inline-flex;
     align-items: center;
-    padding: 4px 11px;
-    border-radius: 999px;
+    padding: 4px 10px;
+    border-radius: 6px;
     font-size: 12.5px;
     font-weight: 600;
     border: 1px solid transparent;
@@ -213,9 +214,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 146px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, var(--td-tint) 0%, var(--td-canvas) 100%);
+    height: 144px;
+    border-radius: 12px;
+    background: var(--td-canvas);
     border: 1px solid var(--td-line);
     padding: 16px;
   }
@@ -486,7 +487,7 @@
 
   .kyc-btn-primary {
     background: var(--td-emerald);
-    color: #ffffff;
+    color: var(--td-on-accent, #ffffff);
     border: 1px solid transparent;
   }
 
@@ -993,8 +994,8 @@
   .kyc-trust-strip {
     display: grid;
     gap: 16px;
-    padding: 20px 22px;
-    border-radius: 20px;
+    padding: 20px 24px;
+    border-radius: 16px;
     background: var(--td-surface);
     border: 1px solid var(--td-line);
     min-width: 0;
@@ -1246,18 +1247,16 @@
 
     .kyc-btn-primary:hover:not(:disabled) {
       background: var(--td-emerald-hover);
-      transform: translateY(-1px);
     }
 
     .kyc-btn-secondary:hover:not(:disabled) {
       background: var(--td-tint);
       border-color: var(--td-tint-line);
-      transform: translateY(-1px);
     }
 
     .kyc-btn-primary:hover:not(:disabled) svg,
     .kyc-btn-secondary:hover:not(:disabled) svg {
-      transform: translateX(3px);
+      transform: translateX(2px);
     }
 
     .kyc-trust-link:hover,
@@ -1387,11 +1386,7 @@
   }
 
   .kyc-visual {
-    background: linear-gradient(
-      135deg,
-      rgba(21, 128, 104, 0.18) 0%,
-      rgba(16, 26, 43, 0.85) 100%
-    );
+    background: var(--td-surface-alt);
     border-color: var(--td-line);
   }
 

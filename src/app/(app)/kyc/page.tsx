@@ -119,7 +119,7 @@ function getKycBadgeMeta(
   kycDone: boolean,
 ): { label: string; className: string } {
   if (kycDone) {
-    return { label: '✓ ยืนยันแล้ว', className: 'kyc-status kyc-status-done' };
+    return { label: 'ยืนยันแล้ว', className: 'kyc-status kyc-status-done' };
   }
   if (status === 'pending' || status === 'manual_review') {
     return { label: 'กำลังตรวจสอบ', className: 'kyc-status kyc-status-pending' };
@@ -186,8 +186,7 @@ export default async function RespondentKycPage({
           <div className="kyc-head-copy">
             <h1>สถานะการยืนยันตัวตน</h1>
             <p>
-              ดำเนินการให้ครบทั้ง 2 ขั้นตอน (ข้อมูลจับคู่สำหรับผู้ที่มีอายุ 20 ปีขึ้นไป
-              และการยืนยันตัวตนด้วยบัตรประชาชน) เพื่อป้องกันบัญชีซ้ำและคุ้มครองสิทธิ์การถอนเงินรางวัลของคุณ
+              ดำเนินการให้ครบทั้ง 2 ขั้นตอน เพื่อป้องกันบัญชีซ้ำและคุ้มครองสิทธิ์การถอนเงินรางวัลของคุณ
             </p>
           </div>
 
@@ -244,7 +243,7 @@ export default async function RespondentKycPage({
                 }
               >
                 {profileDone
-                  ? '✓ เสร็จแล้ว'
+                  ? 'เสร็จแล้ว'
                   : completion.percent > 0
                     ? `กรอกแล้ว ${completion.percent}%`
                     : 'ยังไม่เริ่ม'}
@@ -326,7 +325,7 @@ export default async function RespondentKycPage({
             </span>
             <div>
               <h2 id="kyc-pdpa-trust-heading">
-                มาตรฐานคุ้มครองข้อมูลส่วนบุคคล (PDPA Data Minimization)
+                มาตรฐานคุ้มครองข้อมูลส่วนบุคคลตามหลัก PDPA
               </h2>
               <p>ตอบดีจัดเก็บเฉพาะผลการยืนยันที่จำเป็น ไม่เก็บเอกสารยืนยันตัวตนของคุณไว้ในระบบ</p>
             </div>
@@ -362,7 +361,7 @@ export default async function RespondentKycPage({
             </span>
             <div>
               <strong>ตรวจเฉพาะอายุ 20 ปีขึ้นไปและรหัสป้องกันบัญชีซ้ำ</strong>
-              <p>บันทึกเฉพาะสถานะผ่านเกณฑ์อายุและรหัสทางเดียว (Hash) เพื่อป้องกันการตอบซ้ำ</p>
+              <p>บันทึกเฉพาะสถานะผ่านเกณฑ์อายุและรหัสเข้ารหัสทางเดียวเพื่อป้องกันการตอบซ้ำ</p>
             </div>
           </li>
         </ul>

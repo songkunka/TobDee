@@ -14,7 +14,6 @@ import {
   noticeUpdatedDateTh,
   noticeVersion,
 } from '@/lib/legal';
-import { PolicyPage } from '@/components/layout/PolicyPage';
 import { PolicyLinks } from '@/components/layout/PolicyLinks';
 import sitemap from '@/app/sitemap';
 import TermsPage from '@/app/(public)/terms/page';
@@ -23,11 +22,10 @@ import CookiesPage from '@/app/(public)/cookies/page';
 import RefundPage from '@/app/(public)/refund/page';
 import EthicsPage from '@/app/(public)/ethics/page';
 
-async function renderPolicy(pageFn: () => React.ReactElement) {
-  const el = pageFn();
-  const resolved = await PolicyPage(
-    el.props as Parameters<typeof PolicyPage>[0],
-  );
+async function renderPolicy(
+  pageFn: () => React.ReactElement | Promise<React.ReactElement>,
+) {
+  const resolved = await pageFn();
   return renderToStaticMarkup(resolved);
 }
 

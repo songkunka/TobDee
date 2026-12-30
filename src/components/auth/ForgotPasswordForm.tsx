@@ -62,23 +62,23 @@ export function ForgotPasswordForm() {
           aria-invalid={Boolean(state?.error)}
           aria-describedby={state?.error ? 'forgot-email-error' : undefined}
           placeholder="กรอกอีเมล"
-          className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-white px-3.5 text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
+          className="h-11 w-full rounded-xl border border-[var(--td-field)] bg-[var(--td-surface)] px-3.5 text-base sm:text-sm text-[var(--td-ink)] focus:border-[var(--td-emerald)]"
         />
       </div>
 
       <button
         type="submit"
         disabled={isPending || !email.trim()}
-        className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold transition ${
+        className={`flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold transition-colors ${
           !isPending && email.trim()
             ? 'bg-[var(--td-emerald)] text-white hover:bg-[var(--td-emerald-hover)]'
-            : 'cursor-not-allowed bg-[#d4dce6] text-[#64748b]'
+            : 'cursor-not-allowed bg-[var(--td-surface-alt)] text-[var(--td-muted)]'
         }`}
       >
         {isPending ? 'กำลังส่งลิงก์...' : 'ส่งลิงก์ตั้งรหัสผ่านใหม่'}
       </button>
 
-      <div className="border-t border-[#e8f0ec] pt-4 text-center text-sm text-[var(--td-muted)]">
+      <div className="border-t border-[var(--td-line)] pt-4 text-center text-sm text-[var(--td-muted)]">
         <Link
           href="/login"
           className="inline-flex min-h-11 items-center font-semibold text-[var(--td-emerald-ink)] underline underline-offset-4 hover:text-[var(--td-emerald)]"

@@ -6,6 +6,8 @@
 
 .pa-report-root {
   min-width: 0;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .pa-print-header {
@@ -168,25 +170,30 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  flex: 1 1 260px;
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
   justify-content: flex-end;
 }
 
 .pa-select,
 .pa-search-input {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 11px;
   border: 1px solid var(--td-line);
   background: var(--td-canvas);
   color: var(--td-ink);
   font-size: 13.5px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   transition: border-color 0.16s, background-color 0.16s;
 }
 
 .pa-search-input {
-  min-width: 190px;
-  flex: 0 1 240px;
+  flex: 1 1 180px;
+  max-width: 240px;
 }
 
 .pa-select:focus,
@@ -204,8 +211,10 @@
   border-radius: 20px;
   padding: 20px 22px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .pa-section-card-head {
@@ -507,6 +516,7 @@
 
 .pa-ethics-shield {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
@@ -514,12 +524,20 @@
   border-radius: 14px;
   background: var(--td-tint);
   border: 1px solid var(--td-tint-line);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .pa-ethics-shield-left {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.pa-ethics-shield-left > div {
+  min-width: 0;
 }
 
 .pa-ethics-shield-icon {
@@ -553,6 +571,7 @@
 .pa-crosstab-scroll {
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border: 1px solid var(--td-line);
@@ -694,16 +713,21 @@
 /* Section Grouping */
 .pa-section-block {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .pa-section-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px 12px;
   padding: 4px 2px 2px;
   border-bottom: 1px solid var(--td-line);
+  min-width: 0;
 }
 
 .pa-section-heading h2 {
@@ -711,6 +735,8 @@
   font-size: 15px;
   font-weight: 700;
   color: var(--td-ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pa-section-heading span {
@@ -722,7 +748,10 @@
 /* Question Analytics Card */
 .pa-q-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .pa-q-card {
@@ -731,8 +760,10 @@
   border-radius: 18px;
   padding: 20px 22px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .pa-q-head {
@@ -741,13 +772,14 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px 16px;
+  min-width: 0;
 }
 
 .pa-q-title-wrap {
   display: flex;
   align-items: flex-start;
   gap: 11px;
-  flex: 1 1 320px;
+  flex: 1 1 200px;
   min-width: 0;
 }
 
@@ -1112,21 +1144,54 @@
 
 @media (max-width: 760px) {
   .pa-rating-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .pa-num-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .pa-num-cell {
+    min-width: 0;
+  }
+
+  .pa-num-cell strong {
+    font-size: clamp(16px, 4.8vw, 20px);
+    overflow-wrap: anywhere;
+  }
+
+  .pa-scope-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pa-scope-btn {
+    min-height: 44px;
+    padding: 6px 8px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+    font-size: 12.5px;
+  }
+
   .pa-filter-controls {
+    flex: 1 1 100%;
     justify-content: stretch;
   }
 
   .pa-select,
   .pa-search-input {
     width: 100%;
+    max-width: none;
     flex: 1 1 100%;
+    font-size: 16px;
+  }
+
+  .pa-dim-btn,
+  .pa-more-btn,
+  .pa-print-btn {
+    min-height: 44px;
   }
 
   .pa-demo-section,
@@ -1138,7 +1203,7 @@
 
 @media (max-width: 520px) {
   .pa-demo-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .pa-report-actions {
@@ -1151,6 +1216,16 @@
 
   .pa-ethics-link {
     white-space: normal;
+  }
+
+  .pa-q-counts {
+    white-space: normal;
+  }
+
+  .pa-rating-row {
+    grid-template-columns: 38px minmax(0, 1fr) 74px;
+    gap: 8px;
+    font-size: 12px;
   }
 
   .pa-ct-sticky-col {

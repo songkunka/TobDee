@@ -181,7 +181,7 @@ export function GoogleFormImportModal({
           {!result ? (
             <form className="space-y-4" onSubmit={handleFetch}>
               <div className="gf-import-field">
-                <label htmlFor="gf-import-url">ลิงก์ Google Form (สาธารณะ)</label>
+                <label htmlFor="gf-import-url">ลิงก์ Google Form ที่เปิดสาธารณะ</label>
                 <input
                   ref={inputRef}
                   id="gf-import-url"
@@ -206,13 +206,13 @@ export function GoogleFormImportModal({
                 <strong>ข้อแนะนำก่อนนำเข้า</strong>
                 <ul>
                   <li>
-                    คัดลอกลิงก์จากปุ่ม <strong>ส่ง / เผยแพร่</strong> ใน Google Forms (รองรับทั้ง <code>docs.google.com/forms</code> และ <code>forms.gle</code>)
+                    คัดลอกลิงก์จากปุ่ม <strong>ส่ง / เผยแพร่</strong> ใน Google Forms รองรับทั้ง <code>docs.google.com/forms</code> และ <code>forms.gle</code>
                   </li>
                   <li>
-                    ฟอร์มต้องเปิดเป็นสาธารณะ (ไม่บังคับลงชื่อเข้าใช้ Google และไม่จำกัดเฉพาะองค์กร)
+                    ตั้งค่าฟอร์มเป็นสาธารณะ โดยไม่บังคับลงชื่อเข้าใช้ Google และไม่จำกัดเฉพาะองค์กร
                   </li>
                   <li>
-                    รองรับคำถามข้อความ, ปรนัย, ช่องทำเครื่องหมาย, สเกลคะแนน, วันที่, แบ่งส่วน และตารางตัวเลือก (แตกเป็นข้อย่อยให้อัตโนมัติ)
+                    รองรับคำถามข้อความ ปรนัย ช่องทำเครื่องหมาย สเกลคะแนน วันที่ แบ่งส่วน และตารางตัวเลือก
                   </li>
                 </ul>
               </div>
@@ -307,7 +307,7 @@ export function GoogleFormImportModal({
 
               {hasExistingContent && (
                 <p className="gf-import-replace-note">
-                  การกดนำเข้าจะแทนที่คำถามร่างที่กำลังแก้ไขอยู่ในหน้านี้ (ยังไม่บันทึกลงฐานข้อมูลจนกว่าคุณจะกดบันทึก)
+                  การนำเข้าจะแทนที่ร่างคำถามในหน้านี้ และจะบันทึกลงระบบเมื่อคุณกดบันทึกเท่านั้น
                 </p>
               )}
 

@@ -675,17 +675,11 @@
 
 .ob-btn-primary {
   background: var(--td-emerald);
-  color: white;
+  color: var(--td-on-accent, #ffffff);
 }
 
 .ob-btn-primary:hover:not(:disabled) {
   background: var(--td-emerald-hover);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ob-btn-primary:hover:not(:disabled) {
-    transform: translateY(-1px);
-  }
 }
 
 .ob-btn-primary:active:not(:disabled),
@@ -806,11 +800,7 @@
    ========================================================================== */
 
 .ob-shell:has(.wiz-wrap) {
-  background: radial-gradient(
-    ellipse 80% 55% at 50% 0%,
-    #eef8f3 0%,
-    var(--td-canvas) 68%
-  );
+  background: var(--td-canvas);
 }
 
 .wiz-wrap {
@@ -874,11 +864,10 @@
 .wiz-card {
   background: var(--td-surface);
   border: 1px solid var(--td-line);
-  border-radius: 1.4rem;
-  padding: 2.1rem 2.2rem 1.8rem;
-  box-shadow: 0 12px 32px rgba(23, 36, 58, 0.05);
+  border-radius: 16px;
+  padding: 28px 28px 24px;
   display: grid;
-  gap: 1.75rem;
+  gap: 24px;
   overflow: hidden;
 }
 
@@ -1052,7 +1041,7 @@
 
 .wiz-back-btn:hover:not(:disabled) {
   background: var(--td-canvas);
-  border-color: #c3cedb;
+  border-color: var(--td-field);
 }
 
 .wiz-next-btn {
@@ -1063,27 +1052,19 @@
   flex: 1;
   min-height: 48px;
   padding: 0 1.5rem;
-  border-radius: 0.85rem;
+  border-radius: 12px;
   font-size: 0.98rem;
-  font-weight: 700;
-  transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease, transform 160ms var(--ease-out);
+  font-weight: 600;
+  transition: background-color 160ms ease, color 160ms ease, transform 140ms var(--ease-out);
 }
 
 .wiz-next-btn-ready {
   background: var(--td-emerald);
-  color: white;
-  box-shadow: 0 6px 16px rgba(20, 122, 99, 0.22);
+  color: var(--td-on-accent, #ffffff);
 }
 
 .wiz-next-btn-ready:hover:not(:disabled) {
   background: var(--td-emerald-hover);
-  box-shadow: 0 8px 20px rgba(20, 122, 99, 0.28);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wiz-next-btn-ready:hover:not(:disabled) {
-    transform: translateY(-1px);
-  }
 }
 
 .wiz-next-btn-ready:active:not(:disabled) {
@@ -1146,7 +1127,7 @@
 .wiz-defer-link {
   font-size: 0.78rem;
   font-weight: 500;
-  color: #93a1b3;
+  color: var(--td-muted);
   transition: color 0.16s;
 }
 

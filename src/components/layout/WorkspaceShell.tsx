@@ -26,32 +26,32 @@ export function WorkspaceShell({
   children,
 }: WorkspaceShellProps) {
   return (
-    <div className="min-h-screen bg-[var(--td-canvas)]">
+    <div className="min-h-screen max-w-full overflow-x-clip bg-[var(--td-canvas)]">
       <a
         href="#workspace-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--td-surface)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[var(--td-ink)] focus:shadow-md focus:ring-2 focus:ring-[var(--td-emerald-ink)]"
       >
         ข้ามไปเนื้อหาหลัก
       </a>
-      <header className="flex h-[68px] items-center justify-between gap-4 border-b border-[var(--td-line)] bg-white px-4 sm:px-7">
+      <header className="sticky top-0 z-30 flex min-h-[60px] items-center justify-between gap-3 border-b border-[var(--td-line)] bg-[var(--td-surface)] px-3 sm:h-[68px] sm:gap-4 sm:px-7">
         <Link
           href={navItems[0]?.href ?? '/admin'}
-          className="inline-flex shrink-0 items-center"
+          className="inline-flex min-h-[44px] shrink-0 items-center"
         >
-          <BrandLogo variant="symbol" className="h-9 w-9 object-contain sm:hidden" />
-          <BrandLogo className="hidden h-11 w-auto sm:block" />
+          <BrandLogo variant="symbol" className="h-8 w-8 object-contain sm:hidden" />
+          <BrandLogo className="hidden h-10 w-auto sm:block" />
         </Link>
 
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex min-w-0 shrink-0 items-center gap-2.5 sm:gap-4">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--td-muted)] transition-colors hover:text-[var(--td-emerald)] sm:text-sm"
+            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[var(--td-muted)] transition-colors hover:text-[var(--td-emerald)] sm:text-sm"
           >
             หน้าหลักผู้ใช้
           </Link>
           <span
             title={displayName}
-            className="grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-[var(--td-tint-line)] bg-[var(--td-tint)]"
+            className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-[var(--td-tint-line)] bg-[var(--td-tint)]"
           >
             <UserAvatar
               seed={userId}
@@ -83,15 +83,15 @@ export function WorkspaceShell({
           </div>
         </aside>
 
-        <main id="workspace-main" tabIndex={-1} className="mx-auto w-full max-w-[1220px] min-w-0 px-4 py-6 sm:px-8 sm:py-7">
+        <main id="workspace-main" tabIndex={-1} className="mx-auto w-full max-w-[1220px] min-w-0 px-3 py-5 sm:px-7 sm:py-7">
           {children}
           <footer className="mt-10 border-t border-[var(--td-line)] pt-4 text-xs text-[var(--td-muted)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span>ตอบดี (TobDee) © 2026</span>
-              <div className="sm:hidden">
+              <div className="td-workspace-mobile-only">
                 <LogoutButton
                   showIcon={false}
-                  className="font-semibold text-[var(--td-emerald)] underline"
+                  className="inline-flex min-h-[44px] items-center font-semibold text-[var(--td-emerald)] underline"
                   dotsVariant="inline"
                 />
               </div>

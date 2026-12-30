@@ -251,12 +251,12 @@ const SurveyRow = memo(function SurveyRow({
             <li data-done={profileComplete}>
               <span aria-hidden="true">{profileComplete ? '✓' : '1'}</span>
               <span>
-                การตั้งค่าข้อมูลจับคู่แบบสอบถาม ({profileComplete ? 'เสร็จแล้ว' : 'ยังไม่ครบ'})
+                การตั้งค่าข้อมูลจับคู่แบบสอบถาม · {profileComplete ? 'เสร็จแล้ว' : 'ยังไม่ครบ'}
               </span>
             </li>
             <li data-done={false}>
               <span aria-hidden="true">2</span>
-              <span>ยืนยันตัวตนด้วยบัตรประชาชน (ยังไม่ยืนยัน)</span>
+              <span>ยืนยันตัวตนด้วยบัตรประชาชน · ยังไม่ยืนยัน</span>
             </li>
           </ul>
           <SurveyInfo item={item} compact />

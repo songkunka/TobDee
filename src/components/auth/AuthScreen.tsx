@@ -32,7 +32,7 @@ export async function AuthScreen({ params }: {
           <span className="sr-only">กลับหน้าแรก</span>
         </Link>
 
-        <section className="relative w-full rounded-[24px] border border-[var(--td-line)] bg-white p-7 sm:p-8">
+        <section className="relative w-full rounded-[20px] border border-[var(--td-line)] bg-[var(--td-surface)] p-6 sm:p-8">
           {!params.reason && <DeeDee pose="peek" placement="auth" />}
           {params.reason === 'callback_failed' && (
             <p role="alert" className="mb-4 rounded-xl border border-[#f5c2c0] bg-[var(--status-error-bg)] px-3.5 py-2.5 text-sm text-[var(--status-error-text)]">
