@@ -12,9 +12,10 @@
   min-height: 100vh;
   min-height: 100dvh;
   color: var(--tb-ci-ink);
-  background: white;
+  background: var(--td-surface);
   font-size: 1rem;
   overflow-wrap: anywhere;
+  overflow-x: clip;
 
   .tb-container {
     width: min(70rem, 90%);
@@ -42,7 +43,7 @@
     top: 1rem;
     left: 1rem;
     padding: .7rem 1rem;
-    background: white;
+    background: var(--td-surface);
     transform: translateY(-180%);
   }
 
@@ -72,7 +73,7 @@
   }
 
   .tb-secondary {
-    background: white;
+    background: var(--td-surface);
     color: var(--tb-ci-primary-hover);
     border-color: var(--tb-ci-primary);
   }
@@ -127,7 +128,7 @@
   }
 
   .tb-hero {
-    background: linear-gradient(160deg, white, var(--tb-ci-surface) 45%, var(--tb-ci-mint-light));
+    background: linear-gradient(160deg, var(--td-surface), var(--tb-ci-surface) 45%, var(--tb-ci-mint-light));
   }
 
   .tb-hero-layout {
@@ -346,7 +347,7 @@
 
   .tb-collect .tb-action {
     color: #106551;
-    background: white;
+    background: var(--td-on-accent);
     padding: .85rem 2rem;
     min-height: 52px;
     font-size: 1rem;
@@ -440,8 +441,9 @@
 
   .tb-footer-meta {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 1rem;
+    gap: .75rem 1rem;
   }
 
   .tb-footer-copy {
@@ -462,11 +464,11 @@
     display: inline-flex;
     align-items: center;
     gap: .45rem;
-    min-height: 40px;
+    min-height: 44px;
     padding: .45rem 1rem;
     border: 1px solid var(--tb-ci-border);
     border-radius: 999px;
-    background: white;
+    background: var(--td-surface);
     color: var(--tb-ci-ink);
     font-size: .875rem;
     font-weight: 600;
@@ -529,6 +531,8 @@
   @media (max-width: 30rem) {
     .tb-choices { flex-direction: column; margin-top: 1.5rem; }
     .tb-header .tb-action { padding-inline: .65rem; }
+    .tb-collect .tb-action { padding-inline: 1.25rem; }
+    .tb-footer-copy { padding-left: 0; border-left: 0; }
   }
 }
 

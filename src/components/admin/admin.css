@@ -39,7 +39,7 @@
   font-size: 12px;
   font-weight: 600;
   background: var(--td-surface);
-  color: var(--td-navy);
+  color: var(--td-ink);
   border: 1px solid var(--td-line);
 }
 
@@ -72,8 +72,8 @@
 }
 
 .adm-queue-tab:hover {
-  border-color: #b7c4d6;
-  background: #fcfdfe;
+  border-color: var(--td-tint-line);
+  background: var(--td-surface-alt);
 }
 
 .adm-queue-tab[aria-selected='true'] {
@@ -91,7 +91,7 @@
 }
 
 .adm-queue-tab[aria-selected='true'] .adm-queue-tab-label {
-  color: var(--td-navy);
+  color: var(--td-ink);
 }
 
 .adm-queue-tab-count {
@@ -161,21 +161,21 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: 12px;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  border: 1px solid #e6b8b8;
-  background: #fdeeee;
-  color: #9e2222;
+  border: 1px solid color-mix(in srgb, var(--status-error-text) 35%, transparent);
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
   transition: background-color 0.16s, border-color 0.16s;
 }
 
 .adm-danger-btn:hover:not(:disabled) {
-  background: #f9dede;
-  border-color: #d69696;
+  background: color-mix(in srgb, var(--status-error-bg) 82%, var(--status-error-text));
+  border-color: var(--status-error-text);
 }
 
 .adm-danger-btn:disabled {
@@ -215,7 +215,7 @@
 
 .adm-decision-choice {
   flex: 1 1 140px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 12px;
   border-radius: 11px;
   border: 1px solid var(--td-line);
@@ -228,6 +228,11 @@
   transition: border-color 0.15s, background-color 0.15s, color 0.15s;
 }
 
+.adm-decision-choice:hover:not(:disabled) {
+  background: var(--td-surface-alt);
+  border-color: var(--td-tint-line);
+}
+
 .adm-decision-choice[aria-pressed='true'] {
   border-color: var(--td-emerald);
   background: var(--td-tint);
@@ -235,21 +240,22 @@
 }
 
 .adm-decision-choice[data-tone='danger'][aria-pressed='true'] {
-  border-color: #c94646;
-  background: #fdeeee;
-  color: #9e2222;
+  border-color: var(--status-error-text);
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
 }
 
 .adm-decision-choice[data-tone='warning'][aria-pressed='true'] {
-  border-color: #c88719;
-  background: #fef6e0;
-  color: #8f5807;
+  border-color: var(--status-warning-text);
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
 }
 
 .adm-check-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
+  min-height: 44px;
   font-size: 13.5px;
   color: var(--td-ink);
   cursor: pointer;
@@ -279,5 +285,25 @@
 @media (max-width: 640px) {
   .adm-panel {
     padding: 16px;
+  }
+  .adm-queue-strip {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .adm-queue-strip {
+    grid-template-columns: 1fr;
+  }
+  .adm-decision-choice {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-queue-tab,
+  .adm-danger-btn,
+  .adm-decision-choice {
+    transition: none;
   }
 }

@@ -18,7 +18,7 @@
   }
 
   .ms-kpi {
-    background: white;
+    background: var(--td-surface);
     border: 1px solid var(--tb-border);
     border-radius: 18px;
     padding: 18px 22px;
@@ -65,8 +65,8 @@
   }
 
   .ms-kpi-icon-mint {
-    background: #e3f6ef;
-    color: #11664d;
+    background: var(--td-tint);
+    color: var(--td-emerald-ink);
   }
 
   .ms-kpi-accent .ms-kpi-icon {
@@ -93,7 +93,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 42px;
+    min-height: 44px;
     padding: 0 14px;
     border-radius: 11px;
     font-size: 13.5px;
@@ -136,7 +136,7 @@
     padding: 0 14px;
     border-radius: 12px;
     border: 1px solid var(--tb-border);
-    background: white;
+    background: var(--td-surface);
     color: var(--td-muted);
   }
 
@@ -191,7 +191,7 @@
 
   /* Project List Container */
   .ms-list {
-    background: white;
+    background: var(--td-surface);
     border: 1px solid var(--tb-border);
     border-radius: 20px;
     padding: 0 24px;
@@ -281,20 +281,20 @@
     font-size: 12.5px;
     font-weight: 600;
     border: 1px solid var(--td-line);
-    background: #f1f3f7;
-    color: #4c576c;
+    background: var(--td-surface-alt);
+    color: var(--td-muted);
   }
 
   .ms-status-success {
-    background: #e6f6ee;
-    color: #0f6b47;
-    border-color: #bde5d2;
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+    border-color: color-mix(in srgb, var(--status-success-text) 28%, transparent);
   }
 
   .ms-status-warning {
-    background: #fef6e0;
-    color: #945d07;
-    border-color: #f4d996;
+    background: var(--status-warning-bg);
+    color: var(--status-warning-text);
+    border-color: color-mix(in srgb, var(--status-warning-text) 28%, transparent);
   }
 
   .ms-status-info {
@@ -304,14 +304,14 @@
   }
 
   .ms-status-danger {
-    background: #fdeeee;
-    color: #a32424;
-    border-color: #f5c6c6;
+    background: var(--status-error-bg);
+    color: var(--status-error-text);
+    border-color: color-mix(in srgb, var(--status-error-text) 28%, transparent);
   }
 
   .ms-status-neutral {
-    background: #f1f3f7;
-    color: #4c576c;
+    background: var(--td-surface-alt);
+    color: var(--td-muted);
     border-color: var(--td-line);
   }
 
@@ -329,6 +329,7 @@
 
   .ms-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
@@ -340,7 +341,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 13px;
     border-radius: 10px;
     font-size: 13.5px;
@@ -350,7 +351,7 @@
   }
 
   .ms-act-edit {
-    background: white;
+    background: var(--td-surface);
     border: 1px solid var(--tb-border);
     color: var(--tb-text-primary);
   }
@@ -383,7 +384,7 @@
 
   /* Empty State */
   .ms-empty {
-    background: white;
+    background: var(--td-surface);
     border: 1px solid var(--tb-border);
     border-radius: 20px;
     padding: clamp(36px, 6vw, 64px) 20px;
@@ -449,6 +450,28 @@
     .ms-act-edit,
     .ms-act-manage {
       flex: 1;
+    }
+    .ms-controls {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ms-tab,
+    .ms-create-btn,
+    .ms-row,
+    .ms-title-link,
+    .ms-act-edit,
+    .ms-act-manage {
+      transition: none;
+    }
+    .ms-create-btn:hover,
+    .ms-create-btn:active,
+    .ms-act-edit:hover,
+    .ms-act-edit:active,
+    .ms-act-manage:hover {
+      transform: none;
     }
   }
 }

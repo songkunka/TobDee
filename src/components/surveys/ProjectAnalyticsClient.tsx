@@ -6,14 +6,23 @@ import { DeeDee } from '@/components/brand/DeeDee';
 import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import { InfoTip } from '@/components/ui/InfoTip';
 import {
+  aggregateDemographicSummary,
   aggregateQuestionAnalytics,
+  buildDemographicCrossTab,
+  DEMOGRAPHIC_DIMENSION_LABELS,
+  DEMOGRAPHIC_DIMENSIONS,
+  isCrossTabSupportedQuestionType,
+  SMALL_CELL_THRESHOLD,
   type AnalyticsQuestionInput,
   type AnalyticsResponseInput,
+  type DemographicDimension,
+  type DemographicDimensionSummary,
   type QuestionAnalyticsResult,
 } from '@/modules/surveys/analytics';
 import { types as questionTypeLabels } from '@/modules/surveys/builder';
 import {
   AUTOMATED_QUALITY_CRITERIA_COPY,
+  categoryLabel,
   formatDurationThai,
   qualityFlagLabel,
 } from './collector-meta';
@@ -30,6 +39,9 @@ export interface ProjectAnalyticsResponseItem extends AnalyticsResponseInput {
 
 type ScopeFilter = 'all' | 'approved';
 type TypeFilter = 'all' | 'choice' | 'rating' | 'number' | 'text';
+
+const ETHICS_SUPPRESSION_TIP_TEXT =
+  'ตามมาตรฐานจริยธรรมการวิจัย (/ethics) และกฎหมาย PDPA เซลล์หรือกลุ่มประชากรที่มีผู้ตอบน้อยกว่า 5 ราย (n < 5) จะถูกระงับการแสดงตัวเลข พร้อมระงับเซลล์เสริมในแถวหรือคอลัมน์เดียวกันหากมีเซลล์ถูกระงับเพียง 1 ช่อง เพื่อป้องกันการคำนวณย้อนกลับและระบุตัวตนผู้ตอบทางอ้อม';
 
 function computeMedian(sorted: readonly number[]): number {
   if (sorted.length === 0) return 0;
@@ -55,6 +67,491 @@ function matchesTypeFilter(qType: string, filter: TypeFilter): boolean {
 
 function formatNumberThai(value: number): string {
   return value.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+}
+
+function PrintIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z" />
+    </svg>
+  );
+}
+
+function ShieldIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM9 12l2 2 4-5" />
+    </svg>
+  );
+}
+
+function DemographicDimensionCard({
+  summary,
+}: {
+  summary: DemographicDimensionSummary;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const visibleBuckets = expanded
+    ? summary.buckets
+    : summary.buckets.slice(0, 5);
+  const hiddenCount = Math.max(0, summary.buckets.length - visibleBuckets.length);
+
+  return (
+    <div className="pa-demo-card">
+      <div className="pa-demo-card-head">
+        <h3>{summary.label}</h3>
+        {summary.ethicsProtectionApplied ? (
+          <span className="pa-ethics-pill" title="ระงับกลุ่มย่อยที่มีผู้ตอบน้อยกว่า 5 ราย">
+            <ShieldIcon size={13} />
+            <span>คุ้มครอง n &lt; {summary.threshold}</span>
+          </span>
+        ) : (
+          <span className="pa-demo-count">
+            {summary.buckets.length} กลุ่ม
+          </span>
+        )}
+      </div>
+
+      {summary.buckets.length === 0 ? (
+        <p className="pa-demo-empty">ยังไม่มีข้อมูลประชากร</p>
+      ) : (
+        <div className="pa-demo-list">
+          {visibleBuckets.map((bucket) => (
+            <div key={bucket.key} className="pa-demo-row">
+              <div className="pa-demo-row-top">
+                <span className="pa-demo-label">{bucket.label}</span>
+                {bucket.suppressed ? (
+                  <span className="pa-suppressed-inline">
+                    <span
+                      className="pa-suppressed-badge"
+                      data-reason={bucket.suppressionReason ?? 'primary'}
+                    >
+                      {bucket.displayCount}
+                    </span>
+                    <InfoTip
+                      label={`เหตุผลการคุ้มครองกลุ่ม ${bucket.label}`}
+                      title="มาตรการปกป้องข้อมูลกลุ่มย่อย (n < 5)"
+                      text={
+                        bucket.suppressionReason === 'complementary'
+                          ? 'ระงับการแสดงตัวเลขเพิ่มเติม (Complementary Suppression) เพื่อป้องกันการลบจากยอดรวมเพื่อคำนวณค่าของกลุ่มที่มีผู้ตอบน้อยกว่า 5 ราย ตามนโยบาย /ethics และ PDPA'
+                          : ETHICS_SUPPRESSION_TIP_TEXT
+                      }
+                      align="end"
+                    />
+                  </span>
+                ) : (
+                  <span className="pa-demo-stat">
+                    <strong>{bucket.displayCount}</strong> ({bucket.displayPercent})
+                  </span>
+                )}
+              </div>
+              <div className="pa-demo-track" role="presentation">
+                {bucket.suppressed ? (
+                  <div className="pa-demo-fill-masked" />
+                ) : (
+                  <div
+                    className="pa-demo-fill"
+                    style={{
+                      transform: `scaleX(${Math.min(1, Math.max(0, (bucket.percent ?? 0) / 100))})`,
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          className="pa-demo-toggle pa-print-hide"
+          onClick={() => setExpanded(true)}
+        >
+          ดูเพิ่มเติมอีก {hiddenCount} กลุ่ม
+        </button>
+      )}
+      {expanded && summary.buckets.length > 5 && (
+        <button
+          type="button"
+          className="pa-demo-toggle pa-print-hide"
+          onClick={() => setExpanded(false)}
+        >
+          ย่อรายการ
+        </button>
+      )}
+    </div>
+  );
+}
+
+function DemographicOverviewStrip({
+  responses,
+}: {
+  responses: readonly ProjectAnalyticsResponseItem[];
+}) {
+  const summaries = useMemo(
+    () => aggregateDemographicSummary(responses, SMALL_CELL_THRESHOLD),
+    [responses],
+  );
+
+  const totalSuppressedBuckets = useMemo(
+    () => summaries.reduce((sum, s) => sum + s.suppressedBucketCount, 0),
+    [summaries],
+  );
+
+  return (
+    <section
+      className="pa-demo-section"
+      aria-labelledby="pa-demo-overview-heading"
+    >
+      <div className="pa-section-card-head">
+        <div>
+          <h2 id="pa-demo-overview-heading" className="pa-card-title">
+            ภาพรวมข้อมูลประชากรศาสตร์ของผู้ตอบ
+            <InfoTip
+              label="มาตรฐานคุ้มครองข้อมูลกลุ่มย่อย"
+              title="การคุ้มครองข้อมูลกลุ่มย่อย (Small-Cell Suppression)"
+              text={ETHICS_SUPPRESSION_TIP_TEXT}
+              align="start"
+            />
+          </h2>
+          <p className="pa-card-subtitle">
+            สรุปลักษณะกลุ่มตัวอย่างจากข้อมูลโปรไฟล์แบบนามแฝง (ไม่มีข้อมูลระบุตัวตนส่วนบุคคล)
+          </p>
+        </div>
+
+        <Link href="/ethics" className="pa-ethics-link pa-print-hide">
+          <ShieldIcon size={15} />
+          <span>
+            {totalSuppressedBuckets > 0
+              ? `คุ้มครอง n < ${SMALL_CELL_THRESHOLD} (${totalSuppressedBuckets} กลุ่ม) · มาตรฐาน /ethics`
+              : `มาตรฐานจริยธรรม n < ${SMALL_CELL_THRESHOLD} (/ethics)`}
+          </span>
+        </Link>
+      </div>
+
+      <div className="pa-demo-grid">
+        {summaries.map((summary) => (
+          <DemographicDimensionCard key={summary.dimension} summary={summary} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function DemographicCrossTabSection({
+  questions,
+  responses,
+}: {
+  questions: readonly AnalyticsQuestionInput[];
+  responses: readonly ProjectAnalyticsResponseItem[];
+}) {
+  const supportedQuestions = useMemo(
+    () =>
+      questions
+        .map((q, idx) => ({ question: q, number: idx + 1 }))
+        .filter(({ question }) =>
+          isCrossTabSupportedQuestionType(question.questionType),
+        ),
+    [questions],
+  );
+
+  const [selectedQuestionId, setSelectedQuestionId] = useState<string>(
+    () => supportedQuestions[0]?.question.id ?? '',
+  );
+  const [dimension, setDimension] = useState<DemographicDimension>('gender');
+
+  const activeEntry = useMemo(() => {
+    return (
+      supportedQuestions.find((entry) => entry.question.id === selectedQuestionId) ??
+      supportedQuestions[0] ??
+      null
+    );
+  }, [supportedQuestions, selectedQuestionId]);
+
+  const crossTab = useMemo(() => {
+    if (!activeEntry) return null;
+    return buildDemographicCrossTab(
+      activeEntry.question,
+      responses,
+      dimension,
+      SMALL_CELL_THRESHOLD,
+    );
+  }, [activeEntry, responses, dimension]);
+
+  if (supportedQuestions.length === 0 || !activeEntry || !crossTab) {
+    return null;
+  }
+
+  return (
+    <section
+      className="pa-crosstab-card"
+      aria-labelledby="pa-crosstab-heading"
+    >
+      <div className="pa-section-card-head">
+        <div>
+          <h2 id="pa-crosstab-heading" className="pa-card-title">
+            วิเคราะห์ไขว้ตามกลุ่มประชากร (Cross-Tab)
+            <InfoTip
+              label="อธิบายตารางวิเคราะห์ไขว้และการคุ้มครอง n < 5"
+              title="ตารางวิเคราะห์ไขว้พร้อมการคุ้มครองกลุ่มย่อย"
+              text={ETHICS_SUPPRESSION_TIP_TEXT}
+              align="start"
+            />
+          </h2>
+          <p className="pa-card-subtitle">
+            เปรียบเทียบการแจกแจงคำตอบในแต่ละกลุ่มประชากร โดยแสดงสัดส่วนร้อยละเทียบกับจำนวนผู้ตอบในแต่ละคอลัมน์
+          </p>
+        </div>
+
+        <Link href="/ethics" className="pa-ethics-link pa-print-hide">
+          <ShieldIcon size={15} />
+          <span>นโยบายจริยธรรมการวิจัย (/ethics)</span>
+        </Link>
+      </div>
+
+      {/* Controls: Question Selector + Dimension Selector */}
+      <div className="pa-crosstab-controls pa-print-hide">
+        <div className="pa-crosstab-field">
+          <label htmlFor="pa-crosstab-question" className="pa-crosstab-label">
+            เลือกคำถาม
+          </label>
+          <select
+            id="pa-crosstab-question"
+            className="pa-select pa-crosstab-select"
+            value={activeEntry.question.id}
+            onChange={(e) => setSelectedQuestionId(e.target.value)}
+          >
+            {supportedQuestions.map(({ question, number }) => (
+              <option key={question.id} value={question.id}>
+                ข้อที่ {number}: {question.text}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="pa-crosstab-field">
+          <span className="pa-crosstab-label">มิติกลุ่มประชากร</span>
+          <div
+            className="pa-dim-group"
+            role="group"
+            aria-label="เลือกมิติกลุ่มประชากรสำหรับตารางไขว้"
+          >
+            {DEMOGRAPHIC_DIMENSIONS.map((dim) => (
+              <button
+                key={dim}
+                type="button"
+                className="pa-dim-btn"
+                aria-pressed={dimension === dim}
+                onClick={() => setDimension(dim)}
+              >
+                {DEMOGRAPHIC_DIMENSION_LABELS[dim]}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Active Cross-Tab Caption (helpful for both screen & A4 print) */}
+      <div className="pa-crosstab-caption">
+        <span>
+          <strong>ข้อที่ {activeEntry.number}:</strong> {crossTab.questionText}
+        </span>
+        <span className="pa-crosstab-caption-dim">
+          แยกตาม{crossTab.dimensionLabel} · ตอบแล้ว{' '}
+          {crossTab.totalAnswered > 0 && crossTab.totalAnswered < crossTab.threshold
+            ? `< ${crossTab.threshold}`
+            : crossTab.totalAnswered.toLocaleString('th-TH')}{' '}
+          คน
+        </span>
+      </div>
+
+      {/* Ethics Protection Shield Notice */}
+      {crossTab.ethicsProtectionApplied && (
+        <div className="pa-ethics-shield" role="status">
+          <div className="pa-ethics-shield-left">
+            <span className="pa-ethics-shield-icon" aria-hidden="true">
+              <ShieldIcon size={17} />
+            </span>
+            <div>
+              <strong>
+                เปิดใช้เกราะคุ้มครองจริยธรรมการวิจัย (Small-Cell Suppression n &lt;{' '}
+                {crossTab.threshold})
+              </strong>
+              <p>
+                ระบบระงับการแสดงผลจำนวน{' '}
+                {crossTab.totalSuppressedCells.toLocaleString('th-TH')} เซลล์
+                {crossTab.complementarySuppressedCells > 0
+                  ? ` (รวมเซลล์ระงับเสริม ${crossTab.complementarySuppressedCells} เซลล์เพื่อป้องกันการคำนวณย้อนกลับ)`
+                  : ''}{' '}
+                ตามมาตรฐาน PDPA และ{' '}
+                <Link href="/ethics" className="pa-inline-ethics-link">
+                  นโยบายจริยธรรมการวิจัย (/ethics)
+                </Link>
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Responsive Horizontal-Scroll-Safe Cross-Tab Matrix */}
+      {crossTab.columns.length === 0 ? (
+        <p className="pa-no-answer">
+          ยังไม่มีคำตอบสำหรับข้อนี้ในช่วงข้อมูลที่เลือก
+        </p>
+      ) : (
+        <div
+          className="pa-crosstab-scroll"
+          role="region"
+          aria-label={`ตารางวิเคราะห์ไขว้ข้อที่ ${activeEntry.number} แยกตาม${crossTab.dimensionLabel}`}
+          tabIndex={0}
+        >
+          <table className="pa-crosstab-table">
+            <thead>
+              <tr>
+                <th scope="col" className="pa-ct-sticky-col">
+                  ตัวเลือก / คะแนน
+                </th>
+                {crossTab.columns.map((col) => (
+                  <th key={col.key} scope="col" className="pa-ct-num-col">
+                    <span className="pa-ct-col-title">{col.label}</span>
+                    <span className="pa-ct-col-n">
+                      n = {col.displayTotal}
+                    </span>
+                  </th>
+                ))}
+                <th scope="col" className="pa-ct-total-col">
+                  <span className="pa-ct-col-title">รวม</span>
+                  <span className="pa-ct-col-n">
+                    n ={' '}
+                    {crossTab.totalAnswered > 0 &&
+                    crossTab.totalAnswered < crossTab.threshold
+                      ? `< ${crossTab.threshold}`
+                      : crossTab.totalAnswered.toLocaleString('th-TH')}
+                  </span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {crossTab.rows.map((row) => (
+                <tr key={row.key}>
+                  <th scope="row" className="pa-ct-sticky-col pa-ct-row-label">
+                    {row.label}
+                  </th>
+                  {row.cells.map((cell) => (
+                    <td key={cell.columnKey} className="pa-ct-cell">
+                      {cell.suppressed ? (
+                        <div className="pa-suppressed-cell">
+                          <span
+                            className="pa-suppressed-badge"
+                            data-reason={cell.suppressionReason ?? 'primary'}
+                          >
+                            {cell.displayCount}
+                          </span>
+                          <InfoTip
+                            label="เหตุผลการระงับเซลล์ข้อมูลกลุ่มย่อย"
+                            title={
+                              cell.suppressionReason === 'complementary'
+                                ? 'การระงับเซลล์เสริม (Complementary Suppression)'
+                                : `การระงับข้อมูลกลุ่มย่อย (n < ${crossTab.threshold})`
+                            }
+                            text={
+                              cell.suppressionReason === 'complementary'
+                                ? 'ระงับเซลล์นี้เพิ่มเติมเพราะมีเซลล์ถูกระงับเพียง 1 ช่องในแถวหรือคอลัมน์เดียวกัน เพื่อป้องกันการลบจากยอดรวมเพื่อคำนวณค่าจริง ตามมาตรฐาน PDPA และ /ethics'
+                                : ETHICS_SUPPRESSION_TIP_TEXT
+                            }
+                            align="center"
+                          />
+                        </div>
+                      ) : (
+                        <div className="pa-ct-metric">
+                          <div className="pa-ct-metric-top">
+                            <strong>{cell.displayCount}</strong>
+                            <span>({cell.displayPercent})</span>
+                          </div>
+                          <div className="pa-ct-bar-track" role="presentation">
+                            <div
+                              className="pa-ct-bar-fill"
+                              style={{
+                                transform: `scaleX(${Math.min(1, Math.max(0, (cell.percent ?? 0) / 100))})`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </td>
+                  ))}
+                  <td className="pa-ct-cell pa-ct-total-cell">
+                    {row.totalSuppressed ? (
+                      <span
+                        className="pa-suppressed-badge"
+                        data-reason="primary"
+                      >
+                        {row.displayTotal}
+                      </span>
+                    ) : (
+                      <div className="pa-ct-metric">
+                        <div className="pa-ct-metric-top">
+                          <strong>{row.displayTotal}</strong>
+                          <span>({row.displayTotalPercent})</span>
+                        </div>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" className="pa-ct-sticky-col">
+                  รวมผู้ตอบในกลุ่ม
+                </th>
+                {crossTab.columns.map((col) => (
+                  <td key={col.key} className="pa-ct-foot-cell">
+                    {col.suppressed ? (
+                      <span className="pa-suppressed-badge" data-reason="primary">
+                        {col.displayTotal}
+                      </span>
+                    ) : (
+                      <strong>{col.displayTotal}</strong>
+                    )}
+                  </td>
+                ))}
+                <td className="pa-ct-foot-cell pa-ct-total-cell">
+                  <strong>
+                    {crossTab.totalAnswered > 0 &&
+                    crossTab.totalAnswered < crossTab.threshold
+                      ? `< ${crossTab.threshold}`
+                      : crossTab.totalAnswered.toLocaleString('th-TH')}
+                  </strong>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+    </section>
+  );
 }
 
 function QuestionAnalyticsCard({
@@ -396,13 +893,59 @@ export function ProjectAnalyticsClient({
       ? Math.min(100, Math.round((quotaFilled / quotaTarget) * 100))
       : 0;
 
+  const handlePrintReport = () => {
+    if (typeof window !== 'undefined') {
+      window.print();
+    }
+  };
+
   return (
-    <div className="cp-view">
+    <div className="cp-view pa-report-root">
+      {/* Print-only Executive Research Report Masthead */}
+      <div className="pa-print-header" aria-hidden="true">
+        <div className="pa-print-brand">
+          รายงานสรุปผลวิเคราะห์การวิจัย · TobDee (ตอบดี)
+        </div>
+        <h1 className="pa-print-title">{project.title}</h1>
+        <p className="pa-print-meta">
+          {categoryLabel(project.category)}
+          {project.institution_name ? ` · ${project.institution_name}` : ''} · ขอบเขต:{' '}
+          {scope === 'approved' ? 'เฉพาะคำตอบที่อนุมัติแล้ว' : 'คำตอบที่ส่งทั้งหมด'} (n ={' '}
+          {scopedResponses.length.toLocaleString('th-TH')})
+        </p>
+        <p className="pa-print-ethics">
+          ข้อมูลแบบนามแฝงเฉพาะโครงการ · ปกป้องข้อมูลกลุ่มย่อย n &lt; {SMALL_CELL_THRESHOLD}{' '}
+          ตามมาตรฐานจริยธรรมการวิจัย (/ethics) และ PDPA
+        </p>
+      </div>
+
       <ProjectSectionHeader
         project={project}
         active="analytics"
         responseCount={responses.length}
       />
+
+      {/* Executive Report Action Bar */}
+      <div className="pa-report-actions pa-print-hide">
+        <div className="pa-report-actions-note">
+          <ShieldIcon size={15} />
+          <span>
+            วิเคราะห์บนข้อมูลนามแฝงพร้อมเกราะคุ้มครองกลุ่มย่อย n &lt;{' '}
+            {SMALL_CELL_THRESHOLD} ·{' '}
+            <Link href="/ethics" className="pa-inline-ethics-link">
+              มาตรฐาน /ethics
+            </Link>
+          </span>
+        </div>
+        <button
+          type="button"
+          className="cp-btn-secondary pa-print-btn"
+          onClick={handlePrintReport}
+        >
+          <PrintIcon size={15} />
+          <span>พิมพ์ / บันทึก PDF รายงานสรุป</span>
+        </button>
+      </div>
 
       {/* Top KPI Summary Strip */}
       <div className="cp-kpis">
@@ -536,7 +1079,7 @@ export function ProjectAnalyticsClient({
               </div>
               <Link
                 href={`/my-surveys/${project.id}/responses`}
-                className="cp-btn-secondary"
+                className="cp-btn-secondary pa-print-hide"
               >
                 ตรวจสอบรายรายการ
               </Link>
@@ -544,7 +1087,7 @@ export function ProjectAnalyticsClient({
           )}
 
           {/* Scope + Type + Search Toolbar */}
-          <div className="pa-toolbar">
+          <div className="pa-toolbar pa-print-hide">
             <div
               className="pa-scope-group"
               role="group"
@@ -592,6 +1135,19 @@ export function ProjectAnalyticsClient({
               />
             </div>
           </div>
+
+          {/* Demographic Overview Strip (respecting n < 5 suppression) */}
+          {scopedResponses.length > 0 && (
+            <DemographicOverviewStrip responses={scopedResponses} />
+          )}
+
+          {/* Interactive Demographic Cross-Tabulation */}
+          {scopedResponses.length > 0 && (
+            <DemographicCrossTabSection
+              questions={questions}
+              responses={scopedResponses}
+            />
+          )}
 
           {/* Per-Question Analytics Cards */}
           {filteredQuestions.length === 0 ? (

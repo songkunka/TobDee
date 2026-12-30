@@ -116,7 +116,7 @@ export default async function ProjectAnalyticsPage({
         adminClient
           .from('survey_responses')
           .select(
-            'id, status, duration_seconds, quality_score, quality_flags(reason_code), response_answers(question_id, answer_json)',
+            'id, pseudonym_id, status, duration_seconds, quality_score, quality_flags(reason_code), response_answers(question_id, answer_json)',
           )
           .eq('survey_id', survey.id)
           .not('submitted_at', 'is', null)
@@ -136,6 +136,47 @@ export default async function ProjectAnalyticsPage({
         quotaFilled += Number(q.completed_count ?? 0);
       }
 
+      // Batch-fetch ONLY non-PII demographic attributes by pseudonym_id.
+      // Never query email, name, phone, national ID, KYC docs, or bank details.
+      const pseudonyms = Array.from(
+        new Set(
+          (rows ?? [])
+            .map((r) => r.pseudonym_id)
+            .filter(
+              (pid): pid is string => typeof pid === 'string' && pid.length > 0,
+            ),
+        ),
+      );
+
+      const demoByPseudonym = new Map<
+        string,
+        {
+          gender: string | null;
+          region: string | null;
+          educationLevel: string | null;
+          incomeRange: string | null;
+        }
+      >();
+
+      if (pseudonyms.length > 0) {
+        const { data: demoRows } = await adminClient
+          .from('respondent_profiles')
+          .select('pseudonym_id, gender, region, education_level, income_range')
+          .in('pseudonym_id', pseudonyms);
+
+        for (const d of demoRows ?? []) {
+          if (typeof d.pseudonym_id !== 'string' || !d.pseudonym_id) continue;
+          demoByPseudonym.set(d.pseudonym_id, {
+            gender: typeof d.gender === 'string' ? d.gender : null,
+            region: typeof d.region === 'string' ? d.region : null,
+            educationLevel:
+              typeof d.education_level === 'string' ? d.education_level : null,
+            incomeRange:
+              typeof d.income_range === 'string' ? d.income_range : null,
+          });
+        }
+      }
+
       for (const row of rows ?? []) {
         const rawScore = row.quality_score;
         const parsedScore =
@@ -144,6 +185,11 @@ export default async function ProjectAnalyticsPage({
             : typeof rawScore === 'string' && rawScore.trim() !== ''
               ? Number(rawScore)
               : null;
+
+        const demographics =
+          typeof row.pseudonym_id === 'string'
+            ? demoByPseudonym.get(row.pseudonym_id)
+            : undefined;
 
         responses.push({
           id: String(row.id),
@@ -165,6 +211,7 @@ export default async function ProjectAnalyticsPage({
                 value: a.answer_json,
               }))
             : [],
+          demographics,
         });
       }
     }

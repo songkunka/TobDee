@@ -44,7 +44,7 @@ test.describe('Boundary Cases & Pre-Release Safety Gates', () => {
     }
   });
 
-  test('keeps identity/ThaID and withdrawal gates strictly closed (503) without live config', async ({
+  test('enforces fail-closed identity/eKYC, payment webhook, and withdrawal safety gates', async ({
     request,
     baseURL,
   }) => {
@@ -54,44 +54,118 @@ test.describe('Boundary Cases & Pre-Release Safety Gates', () => {
       origin: allowedOrigin,
     };
 
+    // 1. ThaID RP OIDC callback: always fail-closed (503) without authorized ThaID RP session
     const callbackRes = await request.get('/api/v1/identity/callback');
     expect(callbackRes.status()).toBe(503);
     const callbackJson = await callbackRes.json();
     expect(callbackJson.ok).toBe(false);
-    expect(callbackJson.error?.details?.reason).toBe('identity_verification_disabled');
+    expect([
+      'identity_verification_disabled',
+      'thaid_rp_not_authorized',
+      'thaid_rp_credentials_missing',
+      'didit_credentials_missing',
+      'iapp_credentials_missing',
+    ]).toContain(callbackJson.error?.details?.reason);
 
+    // 2. Identity session creation: 503 when disabled, or 401 unauthenticated when a live provider is active
     const sessionRes = await request.post('/api/v1/identity/sessions', {
       headers,
       data: {},
     });
-    expect(sessionRes.status()).toBe(503);
+    expect([401, 503]).toContain(sessionRes.status());
     const sessionJson = await sessionRes.json();
     expect(sessionJson.ok).toBe(false);
-    expect(sessionJson.error?.details?.reason).toBe('identity_verification_disabled');
+    if (sessionRes.status() === 503) {
+      expect([
+        'identity_verification_disabled',
+        'didit_credentials_missing',
+        'iapp_credentials_missing',
+        'thaid_rp_credentials_missing',
+      ]).toContain(sessionJson.error?.details?.reason);
+    } else {
+      expect(sessionJson.error?.code).toBe('ERR_UNAUTHENTICATED');
+    }
 
+    // 3. Didit webhook: 503 when disabled/inactive, or 401 missing signature when Didit is active
     const diditWebhookRes = await request.post('/api/v1/identity/webhooks/didit', {
       headers: { 'content-type': 'application/json' },
       data: {},
     });
-    expect(diditWebhookRes.status()).toBe(503);
+    expect([401, 503]).toContain(diditWebhookRes.status());
     const diditWebhookJson = await diditWebhookRes.json();
     expect(diditWebhookJson.ok).toBe(false);
-    expect(diditWebhookJson.error?.details?.reason).toBe('identity_verification_disabled');
+    if (diditWebhookRes.status() === 503) {
+      expect([
+        'identity_verification_disabled',
+        'didit_credentials_missing',
+      ]).toContain(diditWebhookJson.error?.details?.reason);
+    } else {
+      expect(diditWebhookJson.error?.code).toBe('ERR_UNAUTHENTICATED');
+      expect(diditWebhookJson.error?.details?.reason).toBe('missing_signature_headers');
+    }
 
+    // 4. iApp verify: 503 when disabled/inactive, or 401 unauthenticated when iApp is active
     const iappVerifyRes = await request.post('/api/v1/identity/iapp/verify', {
       headers,
       data: {},
     });
-    expect(iappVerifyRes.status()).toBe(503);
+    expect([401, 503]).toContain(iappVerifyRes.status());
     const iappVerifyJson = await iappVerifyRes.json();
     expect(iappVerifyJson.ok).toBe(false);
-    expect(iappVerifyJson.error?.details?.reason).toBe('identity_verification_disabled');
+    if (iappVerifyRes.status() === 503) {
+      expect([
+        'identity_verification_disabled',
+        'iapp_credentials_missing',
+        'iapp_not_configured',
+      ]).toContain(iappVerifyJson.error?.details?.reason);
+    } else {
+      expect(iappVerifyJson.error?.code).toBe('ERR_UNAUTHENTICATED');
+    }
 
+    // 5. Withdrawals: strictly closed (401 unauth or 503 disabled)
     const wdRes = await request.post('/api/v1/withdrawals', {
       headers,
       data: {},
     });
     expect([401, 503]).toContain(wdRes.status());
+
+    // 6. Payment webhooks (Stripe & Omise): 503 when disabled/inactive, or 401 unsigned/invalid when active
+    const stripeWebhookRes = await request.post('/api/v1/payment/webhooks/stripe', {
+      headers: { 'content-type': 'application/json' },
+      data: {},
+    });
+    expect([401, 503]).toContain(stripeWebhookRes.status());
+    const stripeWebhookJson = await stripeWebhookRes.json();
+    expect(stripeWebhookJson.ok).toBe(false);
+    if (stripeWebhookRes.status() === 503) {
+      expect([
+        'payment_gateway_disabled',
+        'stripe_credentials_missing',
+        'stripe_not_configured',
+        'omise_credentials_missing',
+      ]).toContain(stripeWebhookJson.error?.details?.reason);
+    } else {
+      expect(stripeWebhookJson.error?.code).toBe('ERR_UNAUTHENTICATED');
+      expect(stripeWebhookJson.error?.details?.reason).toBe('missing_signature_header');
+    }
+
+    const omiseWebhookRes = await request.post('/api/v1/payment/webhooks/omise', {
+      headers: { 'content-type': 'application/json' },
+      data: {},
+    });
+    expect([401, 503]).toContain(omiseWebhookRes.status());
+    const omiseWebhookJson = await omiseWebhookRes.json();
+    expect(omiseWebhookJson.ok).toBe(false);
+    if (omiseWebhookRes.status() === 503) {
+      expect([
+        'payment_gateway_disabled',
+        'omise_credentials_missing',
+        'omise_not_configured',
+        'stripe_credentials_missing',
+      ]).toContain(omiseWebhookJson.error?.details?.reason);
+    } else {
+      expect(omiseWebhookJson.error?.code).toBe('ERR_UNAUTHENTICATED');
+    }
   });
 
   test('blocks unauthenticated API reads with 401 and cross-origin/bad-content-type mutations with 403', async ({

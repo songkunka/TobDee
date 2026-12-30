@@ -12,7 +12,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    background: white;
+    background: var(--td-surface);
     color: var(--td-ink);
     font-size: 14px;
     border: 1px solid var(--td-line);
@@ -23,14 +23,15 @@
   }
   .survey-filters input, .survey-filters label select { width: 100%; min-width: 0; height: 100%; }
   .survey-filters input::placeholder { color: var(--td-muted); }
-  .survey-list { background: white; border: 1px solid var(--rule); border-radius: 19px; padding: 0 25px; }
+  .survey-list { background: var(--td-surface); border: 1px solid var(--rule); border-radius: 19px; padding: 0 25px; }
   .survey-list .survey-empty-inner { border: none; background: transparent; padding: 2.25rem 0.5rem 2.5rem; }
   article { border-top: 1px solid var(--rule); scroll-margin-top: 20px; }
   article:target { background: var(--td-tint); }
   .survey-line { display: grid; grid-template-columns: minmax(0, 1fr) 15% 15% 125px; align-items: center; gap: 12px; }
   .survey-head { height: 56px; font-size: 14px; color: var(--tb-text-secondary); }
   .survey-pick { width: 100%; min-height: 99px; text-align: left; padding-block: 14px; text-decoration: none; color: inherit; transition: background-color .16s; }
-  .survey-info { display: flex; align-items: center; gap: 16px; }
+  .survey-info { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .survey-info > div { min-width: 0; }
   .survey-info b { display: block; font-size: 17px; font-weight: 600; }
   .survey-info small { display: block; margin-top: 3px; color: var(--tb-text-secondary); font-size: 13px; }
   .survey-icon { display: grid; place-items: center; width: 50px; height: 50px; flex: none; border-radius: 14px; color: var(--td-emerald); background: var(--td-tint) center / cover; }
@@ -45,22 +46,23 @@
   }
   .survey-kyc {
     margin: auto;
-    border: none;
+    border: 1px solid var(--rule);
     border-radius: 22px;
     padding: clamp(18px, 4vw, 28px);
     width: min(450px, 92%);
+    background: var(--td-surface);
     color: inherit;
     box-shadow: 0 22px 70px #111a342e;
   }
   .survey-kyc::backdrop { background: #10193080; backdrop-filter: blur(3px); }
-  .survey-close { position: absolute; top: 22px; right: 22px; width: 44px; height: 44px; color: var(--td-muted); background: #f2f4f8; border-radius: 50%; font-size: 23px; }
+  .survey-close { position: absolute; top: 22px; right: 22px; width: 44px; height: 44px; color: var(--td-muted); background: var(--td-surface-alt); border-radius: 50%; font-size: 23px; }
   .survey-kyc h2 { margin: 16px 0 8px; font-size: 23px; }
   .survey-kyc p { color: var(--tb-text-secondary); }
   .survey-kyc .survey-info { background: var(--td-canvas); border-radius: 12px; padding: 12px; margin: 14px 0 20px; gap: 12px; }
   .survey-req-list { display: grid; gap: 8px; margin-top: 14px; }
-  .survey-req-list li { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; padding: 9px 12px; border-radius: 10px; background: #fef9eb; border: 1px solid #f2d58e; color: #945d07; }
-  .survey-req-list li[data-done="true"] { background: #edf9f3; border-color: #bde5d2; color: #0f6b47; }
-  .survey-req-list li span:first-child { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; font-size: 12px; background: white; flex: none; }
+  .survey-req-list li { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; padding: 9px 12px; border-radius: 10px; background: var(--status-warning-bg); border: 1px solid color-mix(in srgb, var(--status-warning-text) 28%, transparent); color: var(--status-warning-text); }
+  .survey-req-list li[data-done="true"] { background: var(--status-success-bg); border-color: color-mix(in srgb, var(--status-success-text) 28%, transparent); color: var(--status-success-text); }
+  .survey-req-list li span:first-child { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; font-size: 12px; background: var(--td-surface); flex: none; }
   .survey-kyc .survey-info b { font-size: 15px; }
   .survey-kyc .survey-action { width: 100%; padding: 12px; font-size: 16px; }
   .survey-kyc .survey-action:hover { background: var(--td-emerald-hover); }
@@ -94,6 +96,13 @@
       animation: tdSheetRise 220ms var(--ease-drawer);
     }
     .survey-kyc h2 { font-size: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .survey-action,
+    .survey-action svg,
+    .survey-pick { transition: none; }
+    .survey-pick:hover .survey-action svg { transform: none; }
+    .survey-kyc { animation: none; }
   }
 }
 .td-respondent:has(.survey-browser) .td-bar h1 { font-size: clamp(21px, 2vw, 29px); }

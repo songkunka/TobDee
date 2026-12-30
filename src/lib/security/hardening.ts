@@ -14,6 +14,8 @@ const MULTIPART_UPLOAD_ROUTES = new Set([
 ]);
 const SIGNED_WEBHOOK_ROUTES = new Set([
   "/api/v1/identity/webhooks/didit",
+  "/api/v1/payment/webhooks/stripe",
+  "/api/v1/payment/webhooks/omise",
 ]);
 
 const ETHICS_EXTENSIONS_BY_MIME: Record<string, readonly string[]> = {

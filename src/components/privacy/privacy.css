@@ -19,7 +19,7 @@
   }
 
   .pv-card {
-    background: white;
+    background: var(--td-surface);
     border: 1px solid var(--tb-border);
     border-radius: 20px;
     padding: 24px 26px;
@@ -77,8 +77,8 @@
   }
 
   .pv-layer-icon-mint {
-    background: #e3f6ef;
-    color: #11664d;
+    background: var(--td-tint);
+    color: var(--td-emerald-ink);
   }
 
   .pv-layer strong {
@@ -101,7 +101,7 @@
     margin-top: 2px;
     padding: 3px 10px;
     border-radius: 8px;
-    background: white;
+    background: var(--td-surface);
     border: 1px solid var(--tb-border);
     font-size: 12px;
     font-weight: 600;
@@ -124,9 +124,10 @@
 
   .pv-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 10px 14px;
     padding: 13px 0;
     border-bottom: 1px solid var(--tb-border);
   }
@@ -159,6 +160,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    min-height: 44px;
     font-size: 13px;
     font-weight: 600;
     color: var(--td-emerald);
@@ -200,21 +202,21 @@
     border-radius: 999px;
     font-size: 12.5px;
     font-weight: 600;
-    background: #fef6e0;
-    color: #945d07;
-    border: 1px solid #f4d996;
+    background: var(--status-warning-bg);
+    color: var(--status-warning-text);
+    border: 1px solid color-mix(in srgb, var(--status-warning-text) 28%, transparent);
   }
 
   .pv-req-badge-done {
-    background: #e6f6ee;
-    color: #0f6b47;
-    border-color: #bde5d2;
+    background: var(--status-success-bg);
+    color: var(--status-success-text);
+    border-color: color-mix(in srgb, var(--status-success-text) 28%, transparent);
   }
 
   .pv-req-badge-blocked {
-    background: #fdeeee;
-    color: #a32424;
-    border-color: #f5c6c6;
+    background: var(--status-error-bg);
+    color: var(--status-error-text);
+    border-color: color-mix(in srgb, var(--status-error-text) 28%, transparent);
   }
 
   .pv-blockers {
@@ -235,8 +237,8 @@
 
   /* Danger zone */
   .pv-danger-card {
-    background: white;
-    border: 1px solid #f0cfd0;
+    background: var(--td-surface);
+    border: 1px solid color-mix(in srgb, var(--status-error-text) 26%, transparent);
     border-radius: 20px;
     padding: 24px 26px;
     display: grid;
@@ -254,7 +256,7 @@
   .pv-danger-head h2 {
     font-size: 17px;
     font-weight: 700;
-    color: #912018;
+    color: var(--status-error-text);
   }
 
   .pv-danger-head p {
@@ -272,8 +274,8 @@
   }
 
   .pv-impact-item {
-    background: #fdfafa;
-    border: 1px solid #f2e1e1;
+    background: var(--status-error-bg);
+    border: 1px solid color-mix(in srgb, var(--status-error-text) 22%, transparent);
     border-radius: 13px;
     padding: 13px 15px;
   }
@@ -301,9 +303,9 @@
     min-height: 44px;
     padding: 0 18px;
     border-radius: 12px;
-    border: 1px solid #d97a76;
-    background: white;
-    color: #a32c24;
+    border: 1px solid color-mix(in srgb, var(--status-error-text) 45%, transparent);
+    background: var(--td-surface);
+    color: var(--status-error-text);
     font-size: 14px;
     font-weight: 600;
     flex: none;
@@ -311,8 +313,8 @@
   }
 
   .pv-danger-btn:hover {
-    background: #fef2f2;
-    border-color: #a32c24;
+    background: var(--status-error-bg);
+    border-color: var(--status-error-text);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -348,9 +350,9 @@
     width: min(520px, 94%);
     max-height: 92dvh;
     padding: 26px 28px;
-    border: 0;
+    border: 1px solid var(--tb-border);
     border-radius: 22px;
-    background: white;
+    background: var(--td-surface);
     color: var(--tb-text-primary);
     box-shadow: 0 24px 80px rgba(17, 25, 43, .28);
   }
@@ -386,11 +388,11 @@
   }
 
   .pv-close {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     flex: none;
-    background: #f1f3f8;
+    background: var(--td-surface-alt);
     color: var(--td-muted);
     font-size: 22px;
     display: grid;
@@ -438,11 +440,11 @@
   .pv-textarea,
   .pv-input {
     width: 100%;
-    border: 1px solid #c6cddf;
+    border: 1px solid var(--tb-border);
     border-radius: 12px;
     padding: 10px 13px;
     font-size: 14px;
-    background: white;
+    background: var(--td-surface);
     color: var(--tb-text-primary);
   }
 
@@ -469,8 +471,8 @@
   }
 
   .pv-confirm-box {
-    background: #fdf6f6;
-    border: 1px solid #f2d4d3;
+    background: var(--status-error-bg);
+    border: 1px solid color-mix(in srgb, var(--status-error-text) 26%, transparent);
     border-radius: 14px;
     padding: 14px 16px;
     display: grid;
@@ -522,8 +524,8 @@
   }
 
   .pv-success-box {
-    background: #f3fbf8;
-    border: 1px solid #c6e6da;
+    background: var(--status-success-bg);
+    border: 1px solid color-mix(in srgb, var(--status-success-text) 26%, transparent);
     border-radius: 14px;
     padding: 16px;
     display: grid;
@@ -531,12 +533,12 @@
   }
 
   .pv-success-box strong {
-    color: #11664d;
+    color: var(--status-success-text);
     font-size: 15px;
   }
 
   .pv-error {
-    color: #a32c24;
+    color: var(--status-error-text);
     font-size: 13.5px;
     font-weight: 500;
   }
@@ -561,6 +563,27 @@
     .pv-dialog-actions {
       flex-direction: column-reverse;
       align-items: stretch;
+    }
+    .pv-dialog {
+      width: calc(100% - 1.5rem);
+      overflow-y: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pv-row-link,
+    .pv-danger-btn,
+    .pv-next-btn,
+    .pv-close,
+    .pv-reason,
+    .pv-ghost-btn {
+      transition: none;
+    }
+    .pv-row-link:hover,
+    .pv-danger-btn:hover,
+    .pv-danger-btn:active,
+    .pv-next-btn:hover {
+      transform: none;
     }
   }
 }

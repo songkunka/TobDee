@@ -13,7 +13,7 @@
 }
 
 .sb button {
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .sb button:disabled {
@@ -94,7 +94,7 @@
 }
 
 .sb-status-text[data-dirty='true'] {
-  color: #945d07;
+  color: var(--status-warning-text);
   font-weight: 600;
 }
 
@@ -105,7 +105,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: 11px;
   font-size: 13.5px;
@@ -138,7 +138,7 @@
 }
 
 .sb .sb-btn-outline {
-  background: #ffffff;
+  background: var(--td-surface);
   color: var(--td-ink);
   border-color: var(--td-line);
 }
@@ -163,9 +163,9 @@
   margin-top: 8px;
   padding: 10px 14px;
   border-radius: 12px;
-  background: #fdf2f2;
-  border: 1px solid #f2cccf;
-  color: #a3252c;
+  background: var(--status-error-bg);
+  border: 1px solid color-mix(in srgb, var(--status-error-text) 28%, transparent);
+  color: var(--status-error-text);
   font-size: 13.5px;
   display: flex;
   flex-wrap: wrap;
@@ -197,20 +197,20 @@
   flex-direction: column;
   gap: 6px;
   padding: 7px 6px;
-  background: #ffffff;
+  background: var(--td-surface);
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: 0 4px 16px rgba(25, 35, 56, 0.06);
 }
 
 .gf-rail button {
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
   border-radius: 11px;
   border: none;
   background: transparent;
-  color: #3f4a63;
+  color: var(--td-muted);
   display: grid;
   place-items: center;
   transition: background-color 0.16s, color 0.16s, transform 0.16s;
@@ -263,7 +263,7 @@
   display: block;
   width: 100%;
   border: none;
-  border-bottom: 1px solid #eaedf6;
+  border-bottom: 1px solid var(--td-line);
   padding: 6px 0 8px;
   font-size: 0.95rem !important;
   line-height: 1.6;
@@ -287,7 +287,7 @@
   justify-content: space-between;
   gap: 10px;
   padding-top: 8px;
-  border-top: 1px solid #f0f2f8;
+  border-top: 1px solid var(--td-line);
   font-size: 13px;
   color: var(--td-muted);
 }
@@ -330,7 +330,7 @@
 .gf-settings-body {
   padding-top: 14px;
   margin-top: 10px;
-  border-top: 1px solid #edf0f7;
+  border-top: 1px solid var(--td-line);
   display: grid;
   gap: 14px;
 }
@@ -376,9 +376,9 @@
 }
 
 .gf-section-bar button:hover {
-  background: #fdeeee;
-  border-color: #ebb0b6;
-  color: #a32424;
+  background: var(--status-error-bg);
+  border-color: color-mix(in srgb, var(--status-error-text) 40%, transparent);
+  color: var(--status-error-text);
 }
 
 .gf-section-fields {
@@ -411,7 +411,7 @@
   display: block;
   width: 100%;
   border: none;
-  border-bottom: 1px solid #eef0f6;
+  border-bottom: 1px solid var(--td-line);
   padding: 4px 0 6px;
   font-size: 0.9rem !important;
   line-height: 1.55;
@@ -655,14 +655,14 @@
 }
 
 .sb-order .sb-remove {
-  color: #a32c24;
+  color: var(--status-error-text);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .sb-order .sb-remove:enabled:hover {
-  background: #fdf0f0;
-  color: #8f1d1d;
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
 }
 
 .sb-add-option {
@@ -749,7 +749,7 @@
 .sb-screening-warn {
   font-size: 12px;
   font-weight: 600;
-  color: #b45309;
+  color: var(--status-warning-text);
 }
 
 [data-theme='dark'] .sb-screening-warn {
@@ -787,8 +787,8 @@
 }
 
 .sb-foot-btn-danger:enabled:hover {
-  background: #fdf0f0;
-  color: #a32c24;
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
 }
 
 .sb-foot-divider {
@@ -832,7 +832,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--td-on-accent);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   transition: transform 180ms var(--ease-out);
 }
@@ -988,7 +988,7 @@
   flex-direction: column;
   border-radius: 22px;
   border: 1px solid var(--td-line);
-  background: #ffffff;
+  background: var(--td-surface);
   color: var(--td-ink);
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
   overflow: hidden;
@@ -1034,9 +1034,9 @@
 }
 
 .gf-import-close {
-  width: 34px;
-  height: 34px;
-  min-height: 34px !important;
+  width: 44px;
+  height: 44px;
+  min-height: 44px !important;
   border-radius: 10px;
   border: 1px solid var(--td-line);
   background: transparent;
@@ -1074,7 +1074,7 @@
   padding: 10px 14px;
   border-radius: 12px;
   border: 1.5px solid var(--td-line);
-  background: #ffffff;
+  background: var(--td-surface);
   color: var(--td-ink);
   font-size: 14px !important;
   transition: border-color 0.16s, box-shadow 0.16s;
@@ -1135,21 +1135,21 @@
 }
 
 .gf-import-alert-error {
-  background: #fdf2f2;
-  border: 1px solid #f2cccf;
-  color: #a3252c;
+  background: var(--status-error-bg);
+  border: 1px solid color-mix(in srgb, var(--status-error-text) 28%, transparent);
+  color: var(--status-error-text);
 }
 
 .gf-import-alert-info {
-  background: #edf9f4;
-  border: 1px solid #c5eadc;
-  color: #0f614b;
+  background: var(--status-success-bg);
+  border: 1px solid color-mix(in srgb, var(--status-success-text) 28%, transparent);
+  color: var(--status-success-text);
 }
 
 .gf-import-alert-warn {
-  background: #fffbeb;
-  border: 1px solid #f5d896;
-  color: #925204;
+  background: var(--status-warning-bg);
+  border: 1px solid color-mix(in srgb, var(--status-warning-text) 28%, transparent);
+  color: var(--status-warning-text);
 }
 
 .gf-import-summary {
@@ -1272,4 +1272,46 @@
   gap: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--td-line);
+}
+
+@media (max-width: 44rem) {
+  .gf-import-modal {
+    max-height: 90dvh;
+    border-radius: 18px;
+  }
+  .gf-import-head,
+  .gf-import-body {
+    padding: 16px;
+  }
+  .gf-import-preview-sec li {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb .sb-btn-primary,
+  .sb .sb-btn-outline,
+  .sb .sb-btn-soft,
+  .sb-back-link,
+  .gf-rail button,
+  .sb-toggle input,
+  .sb-toggle input::after,
+  .sb .sb-add,
+  .sb .sb-add-sec {
+    transition: none;
+  }
+  .sb .sb-btn-primary:hover,
+  .sb .sb-btn-primary:active,
+  .sb .sb-btn-outline:hover,
+  .sb .sb-btn-outline:active,
+  .sb .sb-btn-soft:hover,
+  .sb .sb-btn-soft:active,
+  .sb-back-link:hover,
+  .gf-rail button:hover,
+  .sb .sb-add:hover,
+  .sb .sb-add:active,
+  .sb .sb-add-sec:hover,
+  .sb .sb-add-sec:active {
+    transform: none;
+  }
 }

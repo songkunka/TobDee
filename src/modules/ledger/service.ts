@@ -59,12 +59,13 @@ export function assertBalancedEntries(entries: readonly LedgerEntrySpec[]): void
 export function buildTopupEntries(
   projectId: string,
   amountSatang: number,
+  clearingOwnerId = "sandbox_gateway",
 ): LedgerEntrySpec[] {
   const entries: LedgerEntrySpec[] = [
     {
       account_type: "external_clearing",
       owner_type: "external",
-      owner_id: "sandbox_gateway",
+      owner_id: clearingOwnerId,
       direction: "DEBIT",
       amount_satang: amountSatang,
     },
@@ -72,6 +73,31 @@ export function buildTopupEntries(
       account_type: "project_available",
       owner_type: "project",
       owner_id: projectId,
+      direction: "CREDIT",
+      amount_satang: amountSatang,
+    },
+  ];
+  assertBalancedEntries(entries);
+  return entries;
+}
+
+export function buildProjectRefundEntries(
+  projectId: string,
+  amountSatang: number,
+  clearingOwnerId = "sandbox_gateway",
+): LedgerEntrySpec[] {
+  const entries: LedgerEntrySpec[] = [
+    {
+      account_type: "project_available",
+      owner_type: "project",
+      owner_id: projectId,
+      direction: "DEBIT",
+      amount_satang: amountSatang,
+    },
+    {
+      account_type: "external_clearing",
+      owner_type: "external",
+      owner_id: clearingOwnerId,
       direction: "CREDIT",
       amount_satang: amountSatang,
     },

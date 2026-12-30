@@ -15,7 +15,13 @@ import {
 import '@/components/surveys/collector-pages.css';
 import './admin.css';
 
-type QueueTab = 'projects' | 'ethicsDocs' | 'responses' | 'withdrawals' | 'erasureRequests';
+type QueueTab =
+  | 'projects'
+  | 'ethicsDocs'
+  | 'responses'
+  | 'withdrawals'
+  | 'refunds'
+  | 'erasureRequests';
 
 interface AdminProjectItem {
   id: string;
@@ -100,6 +106,24 @@ interface AdminWithdrawalItem {
   updatedAt: string;
 }
 
+interface AdminRefundItem {
+  id: string;
+  projectId: string;
+  projectTitle: string;
+  projectStatus: string;
+  requesterUserId: string;
+  requesterName: string;
+  isOwnRequest: boolean;
+  amountSatang: number;
+  status: string;
+  reason: string;
+  destinationNote: string | null;
+  transferRef: string | null;
+  rejectionReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface AdminErasureItem {
   id: string;
   userId: string;
@@ -119,14 +143,23 @@ interface AdminQueuesPayload {
     ethicsDocs: boolean;
     responses: boolean;
     withdrawals: boolean;
+    refunds: boolean;
     erasureRequests: boolean;
     lifecycleTrigger: boolean;
   };
-  counts: Record<QueueTab, number>;
+  counts: {
+    projects: number;
+    ethicsDocs: number;
+    responses: number;
+    withdrawals: number;
+    refundRequests: number;
+    erasureRequests: number;
+  };
   projects: AdminProjectItem[];
   ethicsDocs: AdminEthicsDocItem[];
   responses: AdminResponseItem[];
   withdrawals: AdminWithdrawalItem[];
+  refundRequests: AdminRefundItem[];
   erasureRequests: AdminErasureItem[];
 }
 
@@ -150,6 +183,15 @@ const WITHDRAWAL_STATUS_META: Record<string, { label: string; tone: string }> = 
   PROCESSING: { label: 'กำลังดำเนินการโอน', tone: 'info' },
   COMPLETED: { label: 'โอนสำเร็จแล้ว', tone: 'success' },
   FAILED: { label: 'โอนไม่สำเร็จ', tone: 'danger' },
+};
+
+const REFUND_STATUS_META: Record<string, { label: string; tone: string }> = {
+  REQUESTED: { label: 'รอตรวจสอบ', tone: 'warning' },
+  APPROVED: { label: 'อนุมัติแล้ว', tone: 'info' },
+  PROCESSING: { label: 'กำลังโอนคืน', tone: 'info' },
+  COMPLETED: { label: 'คืนเงินสำเร็จ', tone: 'success' },
+  REJECTED: { label: 'ไม่อนุมัติ', tone: 'danger' },
+  CANCELLED: { label: 'ยกเลิกแล้ว', tone: 'neutral' },
 };
 
 const ERASURE_STATUS_META: Record<string, { label: string; tone: string }> = {
@@ -205,6 +247,11 @@ export function AdminConsoleClient({ initialRoles }: { initialRoles: string[] })
   const [transferRef, setTransferRef] = useState('');
   const [failureReason, setFailureReason] = useState('');
 
+  const [refundTarget, setRefundTarget] = useState<AdminRefundItem | null>(null);
+  const [refundAction, setRefundAction] = useState<'approve' | 'complete' | 'reject'>('approve');
+  const [refundTransferRef, setRefundTransferRef] = useState('');
+  const [refundRejectionReason, setRefundRejectionReason] = useState('');
+
   const [erasureTarget, setErasureTarget] = useState<AdminErasureItem | null>(null);
   const [erasureNote, setErasureNote] = useState('');
   const [erasureConfirmed, setErasureConfirmed] = useState(false);
@@ -223,7 +270,14 @@ export function AdminConsoleClient({ initialRoles }: { initialRoles: string[] })
       setActiveTab((prev) => {
         if (caps[prev]) return prev;
         const firstAllowed = (
-          ['projects', 'ethicsDocs', 'responses', 'withdrawals', 'erasureRequests'] as QueueTab[]
+          [
+            'projects',
+            'ethicsDocs',
+            'responses',
+            'withdrawals',
+            'refunds',
+            'erasureRequests',
+          ] as QueueTab[]
         ).find((k) => caps[k]);
         return firstAllowed ?? 'projects';
       });
@@ -238,7 +292,12 @@ export function AdminConsoleClient({ initialRoles }: { initialRoles: string[] })
   }, [loadQueues]);
 
   const anyDialogOpen = Boolean(
-    projectTarget || ethicsTarget || responseTarget || withdrawalTarget || erasureTarget,
+    projectTarget ||
+      ethicsTarget ||
+      responseTarget ||
+      withdrawalTarget ||
+      refundTarget ||
+      erasureTarget,
   );
 
   useEffect(() => {
@@ -253,6 +312,7 @@ export function AdminConsoleClient({ initialRoles }: { initialRoles: string[] })
     setEthicsTarget(null);
     setResponseTarget(null);
     setWithdrawalTarget(null);
+    setRefundTarget(null);
     setErasureTarget(null);
     setModalError(null);
   }
@@ -264,6 +324,7 @@ export function AdminConsoleClient({ initialRoles }: { initialRoles: string[] })
       { key: 'ethicsDocs', label: 'เอกสารจริยธรรม', allowed: Boolean(caps?.ethicsDocs) },
       { key: 'responses', label: 'คำตอบและอุทธรณ์', allowed: Boolean(caps?.responses) },
       { key: 'withdrawals', label: 'คิวถอนเงิน', allowed: Boolean(caps?.withdrawals) },
+      { key: 'refunds', label: 'คืนงบโครงการ', allowed: Boolean(caps?.refunds) },
       { key: 'erasureRequests', label: 'คำขอลบข้อมูล PDPA', allowed: Boolean(caps?.erasureRequests) },
     ];
     return all.filter((t) => t.allowed);
@@ -273,6 +334,19 @@ export function AdminConsoleClient({ initialRoles }: { initialRoles: string[] })
     () => (data?.withdrawals ?? []).reduce((sum, w) => sum + w.amountSatang, 0),
     [data],
   );
+
+  const totalPendingRefundsSatang = useMemo(
+    () => (data?.refundRequests ?? []).reduce((sum, rf) => sum + rf.amountSatang, 0),
+    [data],
+  );
+
+  function getTabCount(tabKey: QueueTab): number | string {
+    if (!data) return '–';
+    if (tabKey === 'refunds') {
+      return data.counts.refundRequests ?? data.refundRequests?.length ?? 0;
+    }
+    return data.counts[tabKey];
+  }
 
   async function runLifecycleJobs() {
     setLifecycleBusy(true);
@@ -450,6 +524,92 @@ export function AdminConsoleClient({ initialRoles }: { initialRoles: string[] })
     await loadQueues();
   }
 
+  async function approveRefundQuick(rf: AdminRefundItem) {
+    setActionBusy(true);
+    setBanner(null);
+    const res = await apiRequest(`/api/v1/admin/refunds/${rf.id}/decision`, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'approve' }),
+    });
+    setActionBusy(false);
+    if (!res.ok) {
+      const reason =
+        typeof (res.error.details as { reason?: string } | undefined)?.reason === 'string'
+          ? (res.error.details as { reason: string }).reason
+          : '';
+      if (reason === 'cannot_decide_own_refund') {
+        setBanner({
+          tone: 'error',
+          text: 'ไม่สามารถอนุมัติคำขอคืนงบประมาณของบัญชีตนเองได้ ตามมาตรการป้องกันผลประโยชน์ทับซ้อน',
+        });
+      } else {
+        setBanner({
+          tone: 'error',
+          text: 'ไม่สามารถอนุมัติคำขอคืนงบประมาณได้ กรุณาตรวจสอบสถานะล่าสุด',
+        });
+      }
+      return;
+    }
+    setBanner({
+      tone: 'success',
+      text: `อนุมัติคำขอคืนงบประมาณโครงการ "${rf.projectTitle}" (${formatBaht(rf.amountSatang)}) เรียบร้อยแล้ว`,
+    });
+    await loadQueues();
+  }
+
+  async function submitRefundDecision(e: React.FormEvent) {
+    e.preventDefault();
+    if (!refundTarget) return;
+    if (refundAction === 'complete' && refundTransferRef.trim().length < 3) {
+      setModalError('กรุณาระบุหมายเลขอ้างอิงการโอนคืนอย่างน้อย 3 ตัวอักษร');
+      return;
+    }
+    if (refundAction === 'reject' && refundRejectionReason.trim().length < 3) {
+      setModalError('กรุณาระบุเหตุผลการปฏิเสธคำขอคืนเงินอย่างน้อย 3 ตัวอักษร');
+      return;
+    }
+    setActionBusy(true);
+    setModalError(null);
+    const payload: Record<string, string> = { action: refundAction };
+    if (refundAction === 'complete') {
+      payload.transfer_ref = refundTransferRef.trim();
+    } else if (refundAction === 'reject') {
+      payload.rejection_reason = refundRejectionReason.trim();
+    }
+    const res = await apiRequest(`/api/v1/admin/refunds/${refundTarget.id}/decision`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    setActionBusy(false);
+    if (!res.ok) {
+      const reason =
+        typeof (res.error.details as { reason?: string } | undefined)?.reason === 'string'
+          ? (res.error.details as { reason: string }).reason
+          : '';
+      if (reason === 'cannot_decide_own_refund') {
+        setModalError(
+          'ไม่สามารถพิจารณาคำขอคืนงบประมาณของบัญชีตนเองได้ ตามมาตรการป้องกันผลประโยชน์ทับซ้อน',
+        );
+      } else if (reason === 'invalid_refund_status_transition') {
+        setModalError('สถานะของคำขอคืนเงินมีการเปลี่ยนแปลงแล้ว กรุณารีเฟรชคิวงาน');
+      } else if (reason === 'insufficient_project_available_balance') {
+        setModalError('ยอดงบประมาณพร้อมใช้ของโครงการไม่เพียงพอสำหรับการโอนคืนรายการนี้');
+      } else {
+        setModalError('ไม่สามารถบันทึกผลการพิจารณาคำขอคืนงบประมาณได้ กรุณาลองใหม่อีกครั้ง');
+      }
+      return;
+    }
+    const actionSummary =
+      refundAction === 'approve'
+        ? `อนุมัติคำขอคืนงบประมาณโครงการ "${refundTarget.projectTitle}" เรียบร้อยแล้ว`
+        : refundAction === 'complete'
+          ? `ยืนยันโอนคืนงบประมาณ ${formatBaht(refundTarget.amountSatang)} สำหรับโครงการ "${refundTarget.projectTitle}" เสร็จสิ้นแล้ว`
+          : `บันทึกการปฏิเสธคำขอคืนงบประมาณโครงการ "${refundTarget.projectTitle}" เรียบร้อยแล้ว`;
+    closeDialogs();
+    setBanner({ tone: 'success', text: actionSummary });
+    await loadQueues();
+  }
+
   async function submitErasureExecution(e: React.FormEvent) {
     e.preventDefault();
     if (!erasureTarget || !erasureConfirmed) return;
@@ -554,7 +714,7 @@ export function AdminConsoleClient({ initialRoles }: { initialRoles: string[] })
             >
               <span className="adm-queue-tab-label">{tab.label}</span>
               <span className="adm-queue-tab-count">
-                {data ? data.counts[tab.key] : '–'}
+                {getTabCount(tab.key)}
               </span>
             </button>
           ))}
@@ -932,6 +1092,120 @@ export function AdminConsoleClient({ initialRoles }: { initialRoles: string[] })
               </div>
             )}
           </>
+        ) : activeTab === 'refunds' && data?.capabilities.refunds ? (
+          <>
+            <div className="adm-panel-head">
+              <div>
+                <h2>คิวคืนงบประมาณโครงการ</h2>
+                <div className="adm-summary-inline">
+                  <span>
+                    รายการรอดำเนินการ: <strong>{(data.refundRequests ?? []).length}</strong> รายการ
+                  </span>
+                  <span>
+                    ยอดขอคืนรวม: <strong>{formatBaht(totalPendingRefundsSatang)}</strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+            {(data.refundRequests ?? []).length === 0 ? (
+              <div className="cp-empty">
+                <h3>ไม่มีคำขอคืนงบประมาณโครงการค้างดำเนินการ</h3>
+                <p>คำขอคืนงบประมาณทั้งหมดได้รับการตรวจสอบและดำเนินการเรียบร้อยแล้ว</p>
+              </div>
+            ) : (
+              <div className="cp-table-wrap">
+                <table className="cp-table">
+                  <thead>
+                    <tr>
+                      <th>โครงการ / ผู้ขอคืน</th>
+                      <th>ยอดขอคืน</th>
+                      <th>เหตุผล / ช่องทางรับเงิน</th>
+                      <th>สถานะ</th>
+                      <th>วันที่ยื่นคำขอ</th>
+                      <th style={{ textAlign: 'right' }}>ดำเนินการ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(data.refundRequests ?? []).map((rf) => {
+                      const st = REFUND_STATUS_META[rf.status] ?? {
+                        label: rf.status,
+                        tone: 'neutral',
+                      };
+                      return (
+                        <tr key={rf.id}>
+                          <td>
+                            <div className="adm-meta-stack">
+                              <span className="adm-meta-title">{rf.projectTitle}</span>
+                              <span className="adm-meta-sub">
+                                โดย {rf.requesterName} · {rf.id.slice(0, 8)}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="adm-num">
+                            <strong>{formatBaht(rf.amountSatang)}</strong>
+                          </td>
+                          <td>
+                            <div className="adm-meta-stack">
+                              <span>{rf.reason}</span>
+                              {rf.destinationNote && (
+                                <span className="adm-meta-sub">
+                                  ช่องทาง: {rf.destinationNote}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td>
+                            <span className={`cp-pill cp-pill-${st.tone}`}>{st.label}</span>
+                          </td>
+                          <td className="adm-num">{formatDateTimeThai(rf.createdAt)}</td>
+                          <td style={{ textAlign: 'right' }}>
+                            <div className="cp-table-actions">
+                              {rf.status === 'REQUESTED' && (
+                                <button
+                                  type="button"
+                                  className="cp-btn-secondary"
+                                  disabled={actionBusy || rf.isOwnRequest}
+                                  title={
+                                    rf.isOwnRequest
+                                      ? 'ไม่สามารถอนุมัติคำขอคืนงบประมาณของบัญชีตนเองได้'
+                                      : undefined
+                                  }
+                                  onClick={() => void approveRefundQuick(rf)}
+                                >
+                                  อนุมัติ
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="cp-btn-ghost"
+                                disabled={rf.isOwnRequest}
+                                title={
+                                  rf.isOwnRequest
+                                    ? 'ไม่สามารถพิจารณาคำขอคืนงบประมาณของบัญชีตนเองได้'
+                                    : undefined
+                                }
+                                onClick={() => {
+                                  setRefundTarget(rf);
+                                  setRefundAction(
+                                    rf.status === 'REQUESTED' ? 'approve' : 'complete',
+                                  );
+                                  setRefundTransferRef(rf.transferRef ?? '');
+                                  setRefundRejectionReason(rf.rejectionReason ?? '');
+                                  setModalError(null);
+                                }}
+                              >
+                                พิจารณา / โอนคืน
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         ) : activeTab === 'erasureRequests' && data?.capabilities.erasureRequests ? (
           <>
             <div className="adm-panel-head">
@@ -1019,6 +1293,11 @@ export function AdminConsoleClient({ initialRoles }: { initialRoles: string[] })
         onCancel={(e) => {
           e.preventDefault();
           closeDialogs();
+        }}
+        onClick={(e) => {
+          if (e.target === dialogRef.current) {
+            closeDialogs();
+          }
         }}
       >
         {projectTarget && (
@@ -1468,6 +1747,151 @@ export function AdminConsoleClient({ initialRoles }: { initialRoles: string[] })
                 <button type="button" className="cp-btn-secondary" onClick={closeDialogs}>
                   ยกเลิก
                 </button>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {refundTarget && (
+          <form onSubmit={submitRefundDecision} className="cp-dialog-inner">
+            <div className="cp-dialog-head">
+              <div>
+                <h2 style={{ margin: 0, fontSize: '1.05rem' }}>
+                  พิจารณาคำขอคืนงบประมาณโครงการ
+                </h2>
+                <p className="cp-hint" style={{ margin: '3px 0 0' }}>
+                  {refundTarget.projectTitle} · ยอดขอคืน{' '}
+                  {formatBaht(refundTarget.amountSatang)}
+                </p>
+              </div>
+              <button type="button" className="cp-btn-secondary" onClick={closeDialogs}>
+                ปิด
+              </button>
+            </div>
+            <div className="cp-dialog-body">
+              <dl className="cp-dl">
+                <div>
+                  <dt>ผู้ยื่นคำขอ</dt>
+                  <dd>{refundTarget.requesterName}</dd>
+                </div>
+                <div>
+                  <dt>จำนวนเงินขอคืน</dt>
+                  <dd className="adm-num">{formatBaht(refundTarget.amountSatang)}</dd>
+                </div>
+                <div>
+                  <dt>สถานะปัจจุบัน</dt>
+                  <dd>
+                    <span
+                      className={`cp-pill cp-pill-${(REFUND_STATUS_META[refundTarget.status] ?? { tone: 'neutral' }).tone}`}
+                    >
+                      {(REFUND_STATUS_META[refundTarget.status] ?? { label: refundTarget.status }).label}
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>วันที่ยื่นคำขอ</dt>
+                  <dd>{formatDateTimeThai(refundTarget.createdAt)}</dd>
+                </div>
+              </dl>
+
+              <div className="adm-review-section">
+                <h3>เหตุผลและช่องทางรับเงินคืน</h3>
+                <div className="adm-quote-block">
+                  {refundTarget.reason}
+                  {refundTarget.destinationNote
+                    ? `\n\nช่องทางรับเงินคืน: ${refundTarget.destinationNote}`
+                    : ''}
+                </div>
+              </div>
+
+              <div className="adm-review-section">
+                <h3>การดำเนินการ</h3>
+                <div className="adm-decision-row">
+                  {refundTarget.status === 'REQUESTED' && (
+                    <button
+                      type="button"
+                      className="adm-decision-choice"
+                      aria-pressed={refundAction === 'approve'}
+                      onClick={() => setRefundAction('approve')}
+                    >
+                      อนุมัติ
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="adm-decision-choice"
+                    aria-pressed={refundAction === 'complete'}
+                    onClick={() => setRefundAction('complete')}
+                  >
+                    โอนคืนเสร็จสิ้น
+                  </button>
+                  <button
+                    type="button"
+                    className="adm-decision-choice"
+                    data-tone="danger"
+                    aria-pressed={refundAction === 'reject'}
+                    onClick={() => setRefundAction('reject')}
+                  >
+                    ปฏิเสธ
+                  </button>
+                </div>
+
+                {refundAction === 'complete' && (
+                  <div className="cp-field">
+                    <label htmlFor="adm-refund-ref">หมายเลขอ้างอิงการโอนคืน / สลิปธนาคาร</label>
+                    <input
+                      id="adm-refund-ref"
+                      type="text"
+                      value={refundTransferRef}
+                      disabled={actionBusy}
+                      placeholder="ระบุเลขอ้างอิงการโอนคืนงบประมาณ"
+                      onChange={(e) => setRefundTransferRef(e.target.value)}
+                    />
+                  </div>
+                )}
+
+                {refundAction === 'reject' && (
+                  <div className="cp-field">
+                    <label htmlFor="adm-refund-reject">เหตุผลการปฏิเสธคำขอคืนเงิน</label>
+                    <textarea
+                      id="adm-refund-reject"
+                      rows={3}
+                      value={refundRejectionReason}
+                      disabled={actionBusy}
+                      placeholder="ระบุเหตุผลที่ไม่อนุมัติคำขอคืนงบประมาณให้ผู้วิจัยทราบ"
+                      onChange={(e) => setRefundRejectionReason(e.target.value)}
+                    />
+                  </div>
+                )}
+
+                {modalError && (
+                  <div className="cp-notice cp-notice-error" role="alert">
+                    {modalError}
+                  </div>
+                )}
+
+                <div className="cp-flag-actions">
+                  <button
+                    type="submit"
+                    className={refundAction === 'reject' ? 'adm-danger-btn' : 'cp-btn-primary'}
+                    disabled={
+                      actionBusy ||
+                      (refundAction === 'complete' && refundTransferRef.trim().length < 3) ||
+                      (refundAction === 'reject' && refundRejectionReason.trim().length < 3)
+                    }
+                  >
+                    {actionBusy
+                      ? 'กำลังบันทึก…'
+                      : refundAction === 'approve'
+                        ? 'ยืนยันอนุมัติคำขอ'
+                        : refundAction === 'complete'
+                          ? 'ยืนยันโอนคืนเสร็จสิ้น'
+                          : 'ยืนยันปฏิเสธคำขอ'}
+                  </button>
+                  <button type="button" className="cp-btn-secondary" onClick={closeDialogs}>
+                    ยกเลิก
+                  </button>
+                </div>
               </div>
             </div>
           </form>

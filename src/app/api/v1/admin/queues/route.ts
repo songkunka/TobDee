@@ -5,6 +5,7 @@ import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
 } from "@/lib/supabase/v1";
+import { isMissingRelationError } from "@/modules/payment/refunds";
 
 export async function GET() {
   const supabase = await createSupabaseServerClient();
@@ -36,11 +37,12 @@ export async function GET() {
     ethicsDocs: roles.includes("admin") || roles.includes("ethics_reviewer"),
     responses: roles.includes("admin"),
     withdrawals: roles.includes("admin") || roles.includes("finance_operator"),
+    refunds: roles.includes("admin") || roles.includes("finance_operator"),
     erasureRequests: roles.includes("admin"),
     lifecycleTrigger: roles.includes("admin"),
   };
 
-  const [projectsRes, ethicsRes, responsesRes, withdrawalsRes, erasureRes] =
+  const [projectsRes, ethicsRes, responsesRes, withdrawalsRes, erasureRes, refundsRes] =
     await Promise.all([
       capabilities.projects
         ? adminClient
@@ -92,6 +94,22 @@ export async function GET() {
             .order("created_at", { ascending: true })
             .limit(100)
         : Promise.resolve({ data: [], error: null }),
+      capabilities.refunds
+        ? adminClient
+            .from("project_refund_requests")
+            .select(
+              "id, project_id, requester_user_id, amount_satang, status, reason, destination_note, transfer_ref, rejection_reason, created_at, updated_at, research_projects(id, title, status, owner_id)",
+            )
+            .in("status", ["REQUESTED", "APPROVED", "PROCESSING"])
+            .order("created_at", { ascending: true })
+            .limit(100)
+            .then((res) => {
+              if (res.error && isMissingRelationError(res.error)) {
+                return { data: [], error: null };
+              }
+              return res;
+            })
+        : Promise.resolve({ data: [], error: null }),
     ]);
 
   // Batch resolve display names from public.users
@@ -107,6 +125,11 @@ export async function GET() {
   }
   for (const e of erasureRes.data ?? []) {
     if (typeof e.user_id === "string") userIds.add(e.user_id);
+  }
+  for (const rf of refundsRes.data ?? []) {
+    if (typeof rf.requester_user_id === "string") {
+      userIds.add(rf.requester_user_id);
+    }
   }
 
   const userNameMap = new Map<string, string>();
@@ -321,6 +344,31 @@ export async function GET() {
     updatedAt: String(e.updated_at),
   }));
 
+  const refundRequests = (refundsRes.data ?? []).map((rf) => {
+    const proj = Array.isArray(rf.research_projects)
+      ? rf.research_projects[0]
+      : rf.research_projects;
+    const requesterUserId = String(rf.requester_user_id);
+    return {
+      id: String(rf.id),
+      projectId: String(rf.project_id),
+      projectTitle: String(proj?.title ?? "โครงการวิจัย"),
+      projectStatus: String(proj?.status ?? ""),
+      requesterUserId,
+      requesterName: userNameMap.get(requesterUserId) ?? "ผู้ใช้งาน",
+      isOwnRequest:
+        requesterUserId === user.id || String(proj?.owner_id ?? "") === user.id,
+      amountSatang: Number(rf.amount_satang ?? 0),
+      status: String(rf.status),
+      reason: String(rf.reason ?? ""),
+      destinationNote: rf.destination_note ? String(rf.destination_note) : null,
+      transferRef: rf.transfer_ref ? String(rf.transfer_ref) : null,
+      rejectionReason: rf.rejection_reason ? String(rf.rejection_reason) : null,
+      createdAt: String(rf.created_at),
+      updatedAt: String(rf.updated_at),
+    };
+  });
+
   return apiSuccess({
     viewerRoles: roles,
     capabilities,
@@ -329,12 +377,14 @@ export async function GET() {
       ethicsDocs: ethicsDocs.length,
       responses: responses.length,
       withdrawals: withdrawals.length,
+      refundRequests: refundRequests.length,
       erasureRequests: erasureRequests.length,
     },
     projects,
     ethicsDocs,
     responses,
     withdrawals,
+    refundRequests,
     erasureRequests,
   });
 }

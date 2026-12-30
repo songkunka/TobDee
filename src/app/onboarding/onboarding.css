@@ -70,7 +70,7 @@
 
 /* 4-Step Progress Bar */
 .ob-stepper {
-  background: white;
+  background: var(--td-surface);
   border: 1px solid var(--td-line);
   border-radius: 1rem;
   padding: 0.9rem 1rem 1rem;
@@ -88,6 +88,8 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
+  min-width: 0;
+  min-height: 44px;
   padding: 0.55rem 0.65rem;
   border-radius: 0.7rem;
   border: 1px solid transparent;
@@ -134,9 +136,9 @@
 }
 
 .ob-step-btn-done .ob-step-num {
-  background: #dff3eb;
-  border-color: #9dd4be;
-  color: var(--td-emerald-hover);
+  background: var(--td-tint);
+  border-color: var(--td-tint-line);
+  color: var(--td-emerald-ink);
 }
 
 .ob-step-text {
@@ -165,7 +167,7 @@
 .ob-progress-track {
   height: 4px;
   border-radius: 999px;
-  background: #e9eef4;
+  background: var(--td-surface-alt);
   overflow: hidden;
 }
 
@@ -180,7 +182,7 @@
 
 /* Main Step Card */
 .ob-card {
-  background: white;
+  background: var(--td-surface);
   border: 1px solid var(--td-line);
   border-radius: 1.25rem;
   padding: 1.85rem 2rem;
@@ -221,7 +223,7 @@
 
 .ob-question + .ob-question {
   padding-top: 1.6rem;
-  border-top: 1px solid #edf2f6;
+  border-top: 1px solid var(--td-line);
 }
 
 .ob-q-head {
@@ -248,9 +250,9 @@
   font-weight: 600;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: #fef2f2;
-  color: #a32c24;
-  border: 1px solid #f7cccc;
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
+  border: 1px solid color-mix(in srgb, var(--status-error-text) 28%, transparent);
 }
 
 .ob-q-badge {
@@ -265,10 +267,11 @@
 
 .ob-clear-btn {
   margin-left: auto;
+  min-height: 44px;
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--td-muted);
-  padding: 0.2rem 0.55rem;
+  padding: 0.2rem 0.65rem;
   border-radius: 0.5rem;
   transition: color 0.15s, background-color 0.15s;
 }
@@ -303,8 +306,8 @@
   min-height: 48px;
   padding: 0.6rem 0.9rem;
   border-radius: 0.75rem;
-  border: 1.5px solid #c3cedb;
-  background: white;
+  border: 1.5px solid var(--td-line);
+  background: var(--td-surface);
   font-size: 0.98rem;
   font-weight: 500;
   color: var(--td-ink);
@@ -329,14 +332,14 @@
 
 .ob-date-cal-btn {
   position: absolute;
-  right: 0.4rem;
+  right: 0.2rem;
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 0;
   border-radius: 0.55rem;
   background: transparent;
@@ -395,15 +398,15 @@
 }
 
 .ob-date-status-warn {
-  background: #fef8eb;
-  border: 1px solid #f0d79a;
-  color: #82520c;
+  background: var(--status-warning-bg);
+  border: 1px solid color-mix(in srgb, var(--status-warning-text) 28%, transparent);
+  color: var(--status-warning-text);
 }
 
 .ob-date-status-error {
-  background: #fef2f2;
-  border: 1px solid #f5c2c0;
-  color: #a32c24;
+  background: var(--status-error-bg);
+  border: 1px solid color-mix(in srgb, var(--status-error-text) 28%, transparent);
+  color: var(--status-error-text);
 }
 
 .ob-date-status-locked {
@@ -431,7 +434,7 @@
   padding: 0.7rem 0.9rem;
   border-radius: 0.8rem;
   border: 1.5px solid var(--td-line);
-  background: white;
+  background: var(--td-surface);
   color: var(--td-ink);
   font-size: 0.92rem;
   font-weight: 500;
@@ -442,7 +445,7 @@
 
 .ob-card-opt:hover:not(:disabled) {
   border-color: var(--td-tint-line);
-  background: #f8fcfa;
+  background: var(--td-tint);
 }
 
 .ob-card-opt:active:not(:disabled) {
@@ -476,8 +479,8 @@
   height: 18px;
   border-radius: 999px;
   flex: none;
-  border: 1.8px solid #a8b7c9;
-  background: white;
+  border: 1.8px solid var(--td-field);
+  background: var(--td-surface);
   position: relative;
   transition: border-color 0.15s;
 }
@@ -495,8 +498,8 @@
   height: 18px;
   border-radius: 5px;
   flex: none;
-  border: 1.8px solid #a8b7c9;
-  background: white;
+  border: 1.8px solid var(--td-field);
+  background: var(--td-surface);
   color: white;
   transition: background-color 0.15s, border-color 0.15s;
 }
@@ -523,7 +526,7 @@
 }
 
 .ob-card-opt-active .ob-opt-icon {
-  background: white;
+  background: var(--td-surface);
   color: var(--td-emerald);
 }
 
@@ -544,8 +547,8 @@
   min-height: 48px;
   padding: 0.6rem 2.6rem 0.6rem 0.95rem;
   border-radius: 0.75rem;
-  border: 1.5px solid #c3cedb;
-  background: white;
+  border: 1.5px solid var(--td-line);
+  background: var(--td-surface);
   font-size: 0.96rem;
   font-weight: 500;
   color: var(--td-ink);
@@ -598,7 +601,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.4rem 0.85rem;
   border-radius: 0.7rem;
   border: 1px solid var(--td-line);
@@ -630,9 +633,9 @@
 .ob-error-banner {
   padding: 0.85rem 1rem;
   border-radius: 0.85rem;
-  background: #fef2f2;
-  border: 1px solid #f5c2c0;
-  color: #a32c24;
+  background: var(--status-error-bg);
+  border: 1px solid color-mix(in srgb, var(--status-error-text) 28%, transparent);
+  color: var(--status-error-text);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -691,12 +694,13 @@
 }
 
 .ob-btn-primary:disabled {
-  background: #94a3b8;
+  background: var(--td-field);
+  opacity: 0.72;
   cursor: not-allowed;
 }
 
 .ob-btn-secondary {
-  background: white;
+  background: var(--td-surface);
   border: 1.5px solid var(--td-line);
   color: var(--td-ink);
 }
@@ -724,7 +728,7 @@
   gap: 0.65rem;
   padding: 0.9rem 1.1rem;
   border-radius: 0.9rem;
-  background: white;
+  background: var(--td-surface);
   border: 1px solid var(--td-line);
   font-size: 0.84rem;
   line-height: 1.55;
@@ -833,7 +837,7 @@
   align-items: center;
   padding: 0.24rem 0.72rem;
   border-radius: 999px;
-  background: white;
+  background: var(--td-surface);
   border: 1px solid var(--td-tint-line);
   color: var(--td-emerald-hover);
   font-size: 0.8rem;
@@ -854,7 +858,7 @@
 .wiz-track {
   height: 6px;
   border-radius: 999px;
-  background: #dfe7ef;
+  background: var(--td-surface-alt);
   overflow: hidden;
 }
 
@@ -868,7 +872,7 @@
 }
 
 .wiz-card {
-  background: white;
+  background: var(--td-surface);
   border: 1px solid var(--td-line);
   border-radius: 1.4rem;
   padding: 2.1rem 2.2rem 1.8rem;
@@ -1021,7 +1025,7 @@
   display: grid;
   gap: 0.85rem;
   padding-top: 1.25rem;
-  border-top: 1px solid #edf2f6;
+  border-top: 1px solid var(--td-line);
 }
 
 .wiz-action-row {
@@ -1038,7 +1042,7 @@
   padding: 0 1.2rem;
   border-radius: 0.85rem;
   border: 1.5px solid var(--td-line);
-  background: white;
+  background: var(--td-surface);
   color: var(--td-ink);
   font-size: 0.94rem;
   font-weight: 600;
@@ -1087,8 +1091,8 @@
 }
 
 .wiz-next-btn-locked {
-  background: #dce3ec;
-  color: #6f7f95;
+  background: var(--td-surface-alt);
+  color: var(--td-muted);
   cursor: not-allowed;
 }
 
@@ -1099,10 +1103,13 @@
 }
 
 .wiz-quiet-skip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #8c9aad;
-  padding: 0.2rem 0.6rem;
+  color: var(--td-muted);
+  padding: 0.2rem 0.75rem;
   border-radius: 0.5rem;
   transition: color 0.16s;
 }
@@ -1197,6 +1204,15 @@
   .ob-progress-fill {
     transition: none;
   }
+
+  .ob-card-opt:active,
+  .ob-btn-primary:hover,
+  .ob-btn-primary:active,
+  .ob-btn-secondary:active,
+  .wiz-next-btn-ready:hover,
+  .wiz-next-btn-ready:active {
+    transform: none;
+  }
 }
 
 
@@ -1204,7 +1220,7 @@
 .ob-cooldown-card {
   width: min(36rem, 100%);
   margin: 2rem auto 0;
-  background: white;
+  background: var(--td-surface);
   border: 1px solid var(--td-line);
   border-radius: 1.35rem;
   padding: 2.25rem 2rem;
@@ -1243,12 +1259,18 @@
   gap: 0.5rem;
   padding: 0.55rem 1rem;
   border-radius: 999px;
-  background: #fef8eb;
-  border: 1px solid #f0d79a;
-  color: #82520c;
+  background: var(--status-warning-bg);
+  border: 1px solid color-mix(in srgb, var(--status-warning-text) 28%, transparent);
+  color: var(--status-warning-text);
   font-size: 0.88rem;
 }
 
 .ob-cooldown-actions {
   margin-top: 0.5rem;
+}
+
+@media (max-width: 36rem) {
+  .ob-cooldown-card {
+    padding: 1.5rem 1.25rem;
+  }
 }
