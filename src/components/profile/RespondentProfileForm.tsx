@@ -182,7 +182,7 @@ export function RespondentProfileForm({ initialValues }: RespondentProfileFormPr
           className="mt-1 h-4 w-4 accent-[var(--ci-orange-accessible)]"
         />
         <span>
-          ฉันยืนยันว่ามีอายุ 18 ปีบริบูรณ์ขึ้นไป และข้อมูลข้างต้นเป็นข้อมูลที่ระบุด้วยตนเอง (Self-reported)
+          ฉันยืนยันว่ามีอายุ 20 ปีบริบูรณ์ขึ้นไป (บรรลุนิติภาวะ) และข้อมูลข้างต้นเป็นข้อมูลที่ระบุด้วยตนเอง (Self-reported)
         </span>
       </label>
 

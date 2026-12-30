@@ -1,5 +1,5 @@
-export const noticeVersion = 'v1.2';
-export const noticeUpdatedDateTh = '27 ธันวาคม 2569';
+export const noticeVersion = 'v2.0';
+export const noticeUpdatedDateTh = '30 ธันวาคม 2569';
 
 export interface LegalOperatorInfo {
   serviceName: string;

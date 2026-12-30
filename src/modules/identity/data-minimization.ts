@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { DEFAULT_SYSTEM_CONFIGS } from "@/modules/config/pricing";
 
 export interface PkceChallenge {
   codeVerifier: string;
@@ -35,14 +36,14 @@ export interface RawVerifiedIdentityClaims {
   providerSubject: string;
   /** Raw 13-digit national ID or canonical person identifier. Used ONLY in memory to compute salted HMAC hash, then discarded. */
   nationalId?: string;
-  /** ISO date string (YYYY-MM-DD) used ONLY in memory to evaluate 18+ eligibility and extract birthYear. */
+  /** ISO date string (YYYY-MM-DD) used ONLY in memory to evaluate age 20 and older eligibility and extract birthYear. */
   birthdate?: string;
 }
 
 export interface MinimizedIdentityRecord {
   providerReferenceHash: string;
   duplicateSignalHash: string;
-  isAge18Plus: boolean;
+  isAge20Plus: boolean;
   birthYear: number | null;
 }
 
@@ -50,19 +51,19 @@ function hmacSha256Hex(pepper: string, value: string): string {
   return crypto.createHmac("sha256", pepper).update(value, "utf8").digest("hex");
 }
 
-function evaluateAge18Plus(
+function evaluateAge20Plus(
   birthdate: string | undefined,
   now: Date = new Date(),
-): { isAge18Plus: boolean; birthYear: number | null } {
+): { isAge20Plus: boolean; birthYear: number | null } {
   if (!birthdate || !/^\d{4}-\d{2}-\d{2}$/.test(birthdate)) {
-    return { isAge18Plus: false, birthYear: null };
+    return { isAge20Plus: false, birthYear: null };
   }
   const [yStr, mStr, dStr] = birthdate.split("-");
   const year = Number(yStr);
   const month = Number(mStr);
   const day = Number(dStr);
   if (!Number.isInteger(year) || month < 1 || month > 12 || day < 1 || day > 31) {
-    return { isAge18Plus: false, birthYear: null };
+    return { isAge20Plus: false, birthYear: null };
   }
 
   const currentYear = now.getUTCFullYear();
@@ -74,7 +75,7 @@ function evaluateAge18Plus(
     (currentMonth < month || (currentMonth === month && currentDay < day) ? 1 : 0);
 
   return {
-    isAge18Plus: age >= 18,
+    isAge20Plus: age >= DEFAULT_SYSTEM_CONFIGS.minimum_respondent_age,
     birthYear: year,
   };
 }
@@ -82,7 +83,7 @@ function evaluateAge18Plus(
 /**
  * PDPA Data Minimization transform:
  * Converts raw verified identity claims into ONLY the non-reversible salted hashes
- * and 18+ eligibility flag required by `identity_vault.user_identities`.
+ * and age 20 and older eligibility flag (Thai legal age of majority) required by `identity_vault.user_identities`.
  * Never returns raw national ID, full birthdate, address, laser code, or ID card images.
  */
 export function minimizeVerifiedIdentityClaims(
@@ -101,12 +102,12 @@ export function minimizeVerifiedIdentityClaims(
 
   const normalizedPid = (claims.nationalId ?? "").replace(/\D/g, "");
   const dedupInput = normalizedPid.length === 13 ? `pid:${normalizedPid}` : `sub:${cleanSub}`;
-  const { isAge18Plus, birthYear } = evaluateAge18Plus(claims.birthdate, now);
+  const { isAge20Plus, birthYear } = evaluateAge20Plus(claims.birthdate, now);
 
   return {
     providerReferenceHash: hmacSha256Hex(cleanPepper, `ref:${cleanSub}`),
     duplicateSignalHash: hmacSha256Hex(cleanPepper, dedupInput),
-    isAge18Plus,
+    isAge20Plus,
     birthYear,
   };
 }

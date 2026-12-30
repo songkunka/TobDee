@@ -37,9 +37,13 @@ describe('Auth & Routing Schemas', () => {
     expect(valid.success).toBe(true);
   });
 
-  it('validates minimum age 18+ via birth date in onboarding', () => {
-    expect(evaluateBirthDateEligibility('2012-05-15').eligible).toBe(false);
-    expect(evaluateBirthDateEligibility('2000-05-15').eligible).toBe(true);
+  it('validates minimum age 20 via birth date in onboarding (19 rejected, 20 accepted)', () => {
+    const now = new Date('2026-12-27T00:00:00Z');
+    expect(evaluateBirthDateEligibility('2012-05-15', undefined, now).eligible).toBe(false);
+    expect(evaluateBirthDateEligibility('2007-05-15', undefined, now).eligible).toBe(false);
+    expect(evaluateBirthDateEligibility('2006-12-28', undefined, now).eligible).toBe(false);
+    expect(evaluateBirthDateEligibility('2006-12-27', undefined, now).eligible).toBe(true);
+    expect(evaluateBirthDateEligibility('2000-05-15', undefined, now).eligible).toBe(true);
   });
 
   it('sanitizes open redirect nextPath values to /dashboard', () => {
@@ -50,7 +54,7 @@ describe('Auth & Routing Schemas', () => {
 });
 
 describe('Respondent Profile Schema', () => {
-  it('requires 18+ declaration and valid age band', () => {
+  it('requires age 20 and older declaration and valid adult age band', () => {
     const underage = respondentProfileSchema.safeParse({
       displayName: 'ผู้ทดสอบ',
       ageBand: '25-34',
@@ -61,9 +65,19 @@ describe('Respondent Profile Schema', () => {
     });
     expect(underage.success).toBe(false);
 
+    const legacyAgeBand = respondentProfileSchema.safeParse({
+      displayName: 'ผู้ทดสอบ',
+      ageBand: '18-24',
+      gender: 'ไม่ระบุ',
+      province: 'ขอนแก่น',
+      occupation: 'นักศึกษา',
+      is18PlusDeclared: true,
+    });
+    expect(legacyAgeBand.success).toBe(false);
+
     const valid = respondentProfileSchema.safeParse({
       displayName: 'ผู้ทดสอบ',
-      ageBand: '25-34',
+      ageBand: '20-24',
       gender: 'ไม่ระบุ',
       province: 'ขอนแก่น',
       occupation: 'นักศึกษา',

@@ -78,6 +78,7 @@ export default async function UnifiedProfilePage({
     rp?.display_alias?.trim() ||
     'ผู้ใช้งาน TobDee';
 
+  const appMeta = (ctx.user.app_metadata ?? {}) as Record<string, unknown>;
   const meta = (ctx.user.user_metadata ?? {}) as Record<string, unknown>;
   const rawAvatarPath = meta.avatar_path;
   const rawAvatarTs = meta.avatar_updated_at;
@@ -86,7 +87,12 @@ export default async function UnifiedProfilePage({
       ? `/api/v1/profile/avatar?v=${typeof rawAvatarTs === 'number' ? rawAvatarTs : 1}`
       : null;
 
-  const rawBirthDate = typeof meta.birth_date === 'string' ? meta.birth_date : null;
+  const rawBirthDate =
+    typeof appMeta.birth_date === 'string'
+      ? appMeta.birth_date
+      : typeof meta.birth_date === 'string'
+        ? meta.birth_date
+        : null;
   const birthDateDisplay = formatThaiBirthDate(rawBirthDate);
   const birthDateAge = rawBirthDate
     ? evaluateBirthDateEligibility(rawBirthDate).age
@@ -122,7 +128,7 @@ export default async function UnifiedProfilePage({
       detail: profileSetupDone
         ? 'ตั้งค่าข้อมูลจับคู่แบบสอบถามครบถ้วนแล้ว'
         : completion.percent === 100 && !ageRecord.satisfied
-          ? 'กรอกข้อมูลจับคู่ครบแล้ว เหลือยืนยันเกณฑ์อายุ 18 ปีขึ้นไป'
+          ? 'กรอกข้อมูลจับคู่ครบแล้ว เหลือยืนยันเกณฑ์อายุ 20 ปีขึ้นไป'
           : completion.percent > 0
             ? `กรอกข้อมูลแล้ว ${completion.percent}% · เติมข้อมูลให้ครบเพื่อรับแบบสอบถามที่ตรงกลุ่ม`
             : 'ยังไม่ได้ตั้งค่าข้อมูลจับคู่แบบสอบถาม',
@@ -299,8 +305,8 @@ export default async function UnifiedProfilePage({
               <dd className={ageRecord.satisfied ? 'pf-field-ok' : 'pf-field-empty'}>
                 {ageRecord.satisfied
                   ? ageRecord.source === 'birth_year'
-                    ? 'ยืนยันอายุ 18 ปีขึ้นไปจากปีเกิดแล้ว (ไม่ต้องกรอกวันเดือนเพิ่ม)'
-                    : 'ยืนยันอายุ 18 ปีขึ้นไปเรียบร้อย'
+                    ? 'ยืนยันอายุ 20 ปีขึ้นไปจากปีเกิดแล้ว (ไม่ต้องกรอกวันเดือนเพิ่ม)'
+                    : 'ยืนยันอายุ 20 ปีขึ้นไปเรียบร้อย'
                   : 'ยังไม่ได้ระบุข้อมูลอายุ'}
               </dd>
             </div>

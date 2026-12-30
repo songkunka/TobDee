@@ -63,8 +63,12 @@ describe("Phase 2 Collector Value — Multi-Attribute Targeting Engine", () => {
       criteriaSchema.safeParse({ age_min: 40, age_max: 25 }).success,
     ).toBe(false);
 
-    // Rejects age below 18
+    // Rejects age below 20 (boundary: 19 rejected, 20 accepted)
     expect(criteriaSchema.safeParse({ age_min: 17 }).success).toBe(false);
+    expect(criteriaSchema.safeParse({ age_min: 18 }).success).toBe(false);
+    expect(criteriaSchema.safeParse({ age_min: 19 }).success).toBe(false);
+    expect(criteriaSchema.safeParse({ age_max: 19 }).success).toBe(false);
+    expect(criteriaSchema.safeParse({ age_min: 20 }).success).toBe(true);
 
     // Rejects unknown attribute values and unknown keys
     expect(

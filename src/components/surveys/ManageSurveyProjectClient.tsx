@@ -203,7 +203,7 @@ export function ManageSurveyProjectClient({
               <span className="cp-kpi-sub">
                 {targetGroups.length > 0
                   ? `กำหนดคุณสมบัติ ${targetGroups.length} หมวด`
-                  : 'เปิดรับทุกกลุ่ม (18+)'}
+                  : 'เปิดรับทุกกลุ่ม (อายุ 20 ปีขึ้นไป)'}
               </span>
             </div>
             <span className="cp-kpi-icon cp-kpi-icon-mint" aria-hidden="true">
@@ -348,7 +348,7 @@ export function ManageSurveyProjectClient({
             <dd>
               {targetGroups.length === 0 ? (
                 <div className="cp-target-summary-empty">
-                  เปิดรับผู้ตอบทุกกลุ่มที่มีอายุ 18 ปีขึ้นไป
+                  เปิดรับผู้ตอบทุกกลุ่มที่มีอายุ 20 ปีขึ้นไป
                 </div>
               ) : (
                 <div className="cp-overview-target-box">

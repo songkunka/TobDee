@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateAgeRecordStatus } from '@/modules/profiles/completion';
 
 describe('Prompt 3/9 — Surveys Empty States, Profile Birth-Year Rule & Route Skeletons', () => {
-  it('treats legacy birth_year + 18+ confirmation as satisfied without forcing full birth_date', () => {
+  it('treats legacy birth_year + age 20 and older confirmation as satisfied without forcing full birth_date', () => {
     const now = new Date('2026-12-27T00:00:00.000Z');
 
     const fullDob = evaluateAgeRecordStatus({
@@ -17,15 +17,43 @@ describe('Prompt 3/9 — Surveys Empty States, Profile Birth-Year Rule & Route S
     expect(fullDob.source).toBe('birth_date');
     expect(fullDob.age).toBe(26);
 
+    const boundary20 = evaluateAgeRecordStatus({
+      birthDate: '2006-12-27',
+      birthYear: 2006,
+      ageConfirmed18Plus: true,
+      now,
+    });
+    expect(boundary20.satisfied).toBe(true);
+    expect(boundary20.age).toBe(20);
+
+    const boundary19Dob = evaluateAgeRecordStatus({
+      birthDate: '2006-12-28',
+      birthYear: 2006,
+      ageConfirmed18Plus: true,
+      now,
+    });
+    expect(boundary19Dob.satisfied).toBe(false);
+    expect(boundary19Dob.source).toBe('none');
+    expect(boundary19Dob.age).toBe(19);
+
     const legacyYear = evaluateAgeRecordStatus({
       birthDate: null,
-      birthYear: 1998,
+      birthYear: 2006,
       ageConfirmed18Plus: true,
       now,
     });
     expect(legacyYear.satisfied).toBe(true);
     expect(legacyYear.source).toBe('birth_year');
-    expect(legacyYear.birthYear).toBe(1998);
+    expect(legacyYear.birthYear).toBe(2006);
+
+    const legacyAge19 = evaluateAgeRecordStatus({
+      birthDate: null,
+      birthYear: 2007,
+      ageConfirmed18Plus: true,
+      now,
+    });
+    expect(legacyAge19.satisfied).toBe(false);
+    expect(legacyAge19.source).toBe('none');
 
     const underage = evaluateAgeRecordStatus({
       birthDate: null,

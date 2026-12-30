@@ -12,7 +12,7 @@ export const DEFAULT_SYSTEM_CONFIGS = {
   quality_review_window_hours: 48,
   appeal_window_hours: 72,
   ai_max_reviews_per_project: 5,
-  minimum_respondent_age: 18,
+  minimum_respondent_age: 20,
 } as const;
 
 export const systemConfigsSchema = z.object({
@@ -29,7 +29,7 @@ export const systemConfigsSchema = z.object({
   quality_review_window_hours: z.number().int().min(1).max(336),
   appeal_window_hours: z.number().int().min(1).max(720),
   ai_max_reviews_per_project: z.number().int().min(1).max(50),
-  minimum_respondent_age: z.number().int().min(18).max(100),
+  minimum_respondent_age: z.number().int().min(20).max(100),
 });
 
 export type SystemConfigs = z.infer<typeof systemConfigsSchema>;

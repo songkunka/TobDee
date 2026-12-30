@@ -74,7 +74,7 @@ const docStatus: Record<string, string> = {
 
 const AGE_PRESETS: ReadonlyArray<{ label: string; min: string; max: string }> = [
   { label: 'ทุกช่วงอายุ', min: '', max: '' },
-  { label: '18–24 ปี', min: '18', max: '24' },
+  { label: '20–24 ปี', min: '20', max: '24' },
   { label: '25–34 ปี', min: '25', max: '34' },
   { label: '35–49 ปี', min: '35', max: '49' },
   { label: '50 ปีขึ้นไป', min: '50', max: '' },
@@ -103,7 +103,7 @@ function parseOptionalAge(raw: string): number | null | 'invalid' {
   if (!trimmed) return null;
   if (!/^\d{1,2}$/.test(trimmed)) return 'invalid';
   const num = Number(trimmed);
-  if (num < 18 || num > 99) return 'invalid';
+  if (num < 20 || num > 99) return 'invalid';
   return num;
 }
 
@@ -612,7 +612,7 @@ function SettingsSteps({
   const parsedAgeMax = parseOptionalAge(ageMax);
   const ageError =
     parsedAgeMin === 'invalid' || parsedAgeMax === 'invalid'
-      ? 'ช่วงอายุต้องเป็นตัวเลขระหว่าง 18 ถึง 99 ปี'
+      ? 'ช่วงอายุต้องเป็นตัวเลขระหว่าง 20 ถึง 99 ปี'
       : parsedAgeMin !== null &&
           parsedAgeMax !== null &&
           parsedAgeMin > parsedAgeMax
@@ -1014,7 +1014,7 @@ function SettingsSteps({
             <InfoTip
               label="หลักการจับคู่กลุ่มเป้าหมาย"
               title="วิธีจับคู่คุณสมบัติผู้ตอบ"
-              text="หากไม่เลือกเงื่อนไขใด ระบบจะเปิดรับผู้ตอบอายุ 18 ปีขึ้นไปทุกคน หากเลือกหลายตัวเลือกในหัวข้อเดียวกัน ผู้ตอบตรงอย่างน้อย 1 ข้อก็ผ่าน แต่หากเลือกข้ามหัวข้อ ต้องตรงครบทุกหัวข้อ"
+              text="หากไม่เลือกเงื่อนไขใด ระบบจะเปิดรับผู้ตอบอายุ 20 ปีขึ้นไปทุกคน หากเลือกหลายตัวเลือกในหัวข้อเดียวกัน ผู้ตอบตรงอย่างน้อย 1 ข้อก็ผ่าน แต่หากเลือกข้ามหัวข้อ ต้องตรงครบทุกหัวข้อ"
               align="start"
             />
           </div>
@@ -1028,7 +1028,7 @@ function SettingsSteps({
             >
               {totalSelectedGroups > 0
                 ? `กำหนดแล้ว ${totalSelectedGroups} หมวด`
-                : 'เปิดรับทุกกลุ่ม (18+)'}
+                : 'เปิดรับทุกกลุ่ม (อายุ 20 ปีขึ้นไป)'}
             </span>
             {!isFieldsetDisabled && totalSelectedGroups > 0 && (
               <button
@@ -1063,7 +1063,7 @@ function SettingsSteps({
                     <InfoTip
                       label="คำอธิบายช่วงอายุ"
                       title="ช่วงอายุผู้ตอบ"
-                      text="ระบุอายุตั้งแต่ 18–99 ปี หรือเว้นว่างไว้หากไม่จำกัดช่วงอายุ"
+                      text="ระบุอายุตั้งแต่ 20–99 ปี หรือเว้นว่างไว้หากไม่จำกัดช่วงอายุ"
                       align="start"
                     />
                   </span>
@@ -1076,7 +1076,7 @@ function SettingsSteps({
                       id="ps-age-min"
                       inputMode="numeric"
                       maxLength={2}
-                      placeholder="18"
+                      placeholder="20"
                       value={ageMin}
                       onChange={(e) => setAgeMin(e.target.value)}
                     />
@@ -1966,7 +1966,7 @@ function SettingsSteps({
             </p>
           ) : savedSummaryGroups.length === 0 ? (
             <div className="cp-target-summary-empty">
-              เปิดรับผู้ตอบทุกกลุ่มที่มีอายุ 18 ปีขึ้นไป
+              เปิดรับผู้ตอบทุกกลุ่มที่มีอายุ 20 ปีขึ้นไป
             </div>
           ) : (
             <dl className="cp-target-summary-list">

@@ -167,8 +167,10 @@ export interface AgeEligibilityResult {
 }
 
 /**
- * Computes minimum-age (18 years and older) eligibility from self-declared birth year.
+ * Computes minimum-age (20 years and older — Thai legal age of majority) eligibility from self-declared birth year.
  * Strictly marks source as 'self_declared' and NEVER claims e-KYC verification.
+ * Note: `ageConfirmed18Plus` retains the legacy DB column name (`age_confirmed_18_plus`) for backwards compatibility,
+ * while application logic enforces `minimumAge` (20 years and older).
  */
 export function evaluateSelfDeclaredAgeEligibility(
   birthYear: number | null | undefined,
@@ -207,7 +209,7 @@ export interface AgeRecordStatus {
 
 /**
  * Unified age eligibility check across full `birth_date` and legacy `birth_year`.
- * Legacy `birth_year` with confirmed 18+ eligibility is sufficient for matching and
+ * Legacy `birth_year` with confirmed age 20 and older eligibility is sufficient for matching and
  * does not require collecting day/month unnecessarily.
  */
 export function evaluateAgeRecordStatus({
@@ -227,10 +229,18 @@ export function evaluateAgeRecordStatus({
       DEFAULT_SYSTEM_CONFIGS.minimum_respondent_age,
       now,
     );
-    if (check.valid && check.eligible) {
+    if (check.valid) {
+      if (check.eligible) {
+        return {
+          satisfied: true,
+          source: "birth_date",
+          age: check.age,
+          birthYear: check.birthYear,
+        };
+      }
       return {
-        satisfied: true,
-        source: "birth_date",
+        satisfied: false,
+        source: "none",
         age: check.age,
         birthYear: check.birthYear,
       };

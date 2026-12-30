@@ -8,10 +8,23 @@ import { evaluateLogicalSurveyDedup } from '@/modules/surveys/dedup';
 import { evaluateSelfDeclaredAgeEligibility } from '@/modules/profiles/completion';
 import { invalidAnswer, type Question } from '@/modules/surveys/response-flow';
 
-const { rpc, getUser } = vi.hoisted(() => ({ rpc: vi.fn(), getUser: vi.fn() }));
+const { rpc, getUser, profileLookup } = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  getUser: vi.fn(),
+  profileLookup: vi.fn(),
+}));
 vi.mock('@/lib/supabase/v1', () => ({
   createSupabaseServerClient: () => ({ auth: { getUser } }),
-  createSupabaseAdminClient: () => ({ rpc }),
+  createSupabaseAdminClient: () => ({
+    rpc,
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: profileLookup,
+        }),
+      }),
+    }),
+  }),
 }));
 const id = 'ec93fcaf-8fc1-427c-b237-b6c02db1a08a';
 const version = 'c5560403-a9a7-4409-b6c2-f59cb0933ac4';
@@ -23,6 +36,7 @@ describe('respondent sandbox', () => {
   beforeEach(() => {
     useTrialEnv();
     getUser.mockResolvedValue({ data: { user: { id: 'actor' } } });
+    profileLookup.mockResolvedValue({ data: { birth_year: 1995, age_confirmed_18_plus: true } });
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.clearAllMocks(); });
   it('keeps owner and preview cards read-only even when trial metadata exists', () => {
@@ -65,10 +79,30 @@ describe('respondent sandbox', () => {
       responseCooldownHours: null }, [{ surveyId: id, surveyVersionId: 'older',
       attemptNumber: 1, submittedAt: null, status }]).allowed).toBe(false);
   });
-  it('preserves the declared age threshold including older adults', () => {
-    for (const age of [17, 18, 35, 75]) {
-      const check = evaluateSelfDeclaredAgeEligibility(2026-age, true, 18, 2026);
-      expect(check.eligible).toBe(age >= 18);
+  it('blocks under-20 respondents (age 19) before invoking sandbox_response and allows age 20', async () => {
+    const currentYear = new Date().getUTCFullYear();
+    profileLookup.mockResolvedValueOnce({
+      data: { birth_year: currentYear - 19, age_confirmed_18_plus: true },
+    });
+    const blockedRes = await call(start);
+    expect(blockedRes.status).toBe(200);
+    expect((await blockedRes.json()).data).toEqual({ state: 'age' });
+    expect(rpc).not.toHaveBeenCalled();
+
+    profileLookup.mockResolvedValueOnce({
+      data: { birth_year: currentYear - 20, age_confirmed_18_plus: true },
+    });
+    rpc.mockResolvedValueOnce({ data: { state: 'draft' } });
+    const allowedRes = await call(start);
+    expect(allowedRes.status).toBe(200);
+    expect((await allowedRes.json()).data).toEqual({ state: 'draft' });
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+  it('preserves the declared age 20 and older threshold including boundary 19/20 and older adults', () => {
+    for (const age of [17, 18, 19, 20, 35, 75]) {
+      const check = evaluateSelfDeclaredAgeEligibility(2026 - age, true, undefined, 2026);
+      expect(check.eligible).toBe(age >= 20);
+      expect(check.minimumAge).toBe(20);
       expect(check.isAgeVerifiedByKyc).toBe(false);
     }
   });

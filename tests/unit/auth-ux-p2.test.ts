@@ -96,7 +96,8 @@ describe('Prompt 2/9 — Landing, Auth Email Validation, Edge Reveal & Logout Fe
     expect(globalsCss).toContain('input.td-no-native-reveal::-ms-reveal');
     expect(loginFormSrc).toContain('td-no-native-reveal');
     expect(loginFormSrc).toContain("aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}");
-    expect(loginFormSrc).toContain('อายุอย่างน้อย 18 ปี');
+    expect(loginFormSrc).toContain('อายุอย่างน้อย 20 ปี');
+    expect(loginFormSrc).toContain('/ethics');
   });
 
   it('sanitizes next redirect paths to prevent open redirects while keeping valid routes', () => {

@@ -3,7 +3,10 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getVerifiedViewer } from '@/features/auth/service';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
-import { calculateRespondentCompletion } from '@/modules/profiles/completion';
+import {
+  calculateRespondentCompletion,
+  evaluateAgeRecordStatus,
+} from '@/modules/profiles/completion';
 import { RESEARCH_CATEGORY_OPTIONS } from '@/modules/profiles/options';
 import { responseSandboxEnabled } from '@/modules/surveys/sandbox';
 import type { Attempt } from '@/modules/surveys/response-flow';
@@ -176,6 +179,26 @@ export default async function FullScreenSurveyPage({
   const profileComplete =
     calculateRespondentCompletion(profile ?? {}).percent === 100;
 
+  const appMeta =
+    ctx.user.app_metadata && typeof ctx.user.app_metadata === 'object'
+      ? (ctx.user.app_metadata as Record<string, unknown>)
+      : {};
+  const userMeta =
+    ctx.user.user_metadata && typeof ctx.user.user_metadata === 'object'
+      ? (ctx.user.user_metadata as Record<string, unknown>)
+      : {};
+  const rawBirthDate =
+    typeof appMeta.birth_date === 'string'
+      ? appMeta.birth_date
+      : typeof userMeta.birth_date === 'string'
+        ? userMeta.birth_date
+        : null;
+  const ageRecord = evaluateAgeRecordStatus({
+    birthDate: rawBirthDate,
+    birthYear: profile?.birth_year,
+    ageConfirmed18Plus: profile?.age_confirmed_18_plus,
+  });
+
   let initialAttempt: Attempt = { state: 'blocked' };
 
   if (responseSandboxEnabled()) {
@@ -193,7 +216,11 @@ export default async function FullScreenSurveyPage({
     );
 
     if (!rpcError && rpcAttempt && typeof rpcAttempt === 'object') {
-      initialAttempt = rpcAttempt as Attempt;
+      const parsedAttempt = rpcAttempt as Attempt;
+      initialAttempt =
+        parsedAttempt.state === 'ready' && !ageRecord.satisfied
+          ? { state: 'age' }
+          : parsedAttempt;
     } else {
       initialAttempt = { state: 'error' };
     }

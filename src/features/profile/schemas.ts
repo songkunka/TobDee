@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const AGE_BANDS = ['18-24', '25-34', '35-44', '45-54', '55+'] as const;
+export const AGE_BANDS = ['20-24', '25-34', '35-44', '45-54', '55+'] as const;
 
 export const PROVINCES = [
   'กรุงเทพมหานคร',
@@ -54,7 +54,7 @@ export const respondentProfileSchema = z.object({
   education: z.string().trim().max(100).optional().default('ไม่ระบุ'),
   incomeBand: z.string().trim().max(100).optional().default('ไม่ระบุ'),
   is18PlusDeclared: z.literal(true, {
-    errorMap: () => ({ message: 'ผู้ใช้งานต้องยืนยันว่ามีอายุ 18 ปีบริบูรณ์ขึ้นไป' }),
+    errorMap: () => ({ message: 'ผู้ใช้งานต้องยืนยันว่ามีอายุ 20 ปีบริบูรณ์ขึ้นไป (บรรลุนิติภาวะ)' }),
   }),
 });
 

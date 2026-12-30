@@ -3,12 +3,12 @@ import { test, expect } from '@playwright/test';
 test('policy pages are public and linked without tracking', async ({ page, context }) => {
   const hosts = new Set<string>();
   page.on('request', request => hosts.add(new URL(request.url()).hostname));
-  for (const path of ['/terms', '/privacy', '/cookies', '/refund']) {
+  for (const path of ['/terms', '/privacy', '/ethics', '/cookies', '/refund']) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('article')).toBeVisible();
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('footer nav a')).toHaveCount(4);
+    await expect(page.locator('footer nav a')).toHaveCount(5);
     await expect(page.locator('img:not([alt]), iframe, embed, object')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }

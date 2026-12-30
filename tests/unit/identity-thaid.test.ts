@@ -75,7 +75,7 @@ describe('Identity Verification & ThaID (RP) — Readiness, Data Minimization, P
     expect(vendorReady.isThaiDConnected).toBe(false);
   });
 
-  it('minimizes verified claims to salted hashes and 18+ boolean without retaining raw national ID', () => {
+  it('minimizes verified claims to salted hashes and age 20 and older boolean without retaining raw national ID', () => {
     const rawPid = '1101700203451';
     const pepper = 'super-secret-pepper-for-tests-1234';
     const now = new Date('2026-12-27T00:00:00Z');
@@ -91,18 +91,34 @@ describe('Identity Verification & ThaID (RP) — Readiness, Data Minimization, P
       now,
     );
 
-    expect(adult.isAge18Plus).toBe(true);
+    expect(adult.isAge20Plus).toBe(true);
     expect(adult.birthYear).toBe(2000);
     expect(adult.duplicateSignalHash).toBe(adultAgain.duplicateSignalHash);
     expect(JSON.stringify(adult)).not.toContain(rawPid);
     expect(JSON.stringify(adult)).not.toContain('2000-05-15');
+
+    // Exact boundary: turns 20 on 2026-12-27 -> accepted
+    const exact20 = minimizeVerifiedIdentityClaims(
+      { providerSubject: 'sub-20', nationalId: '1101700203453', birthdate: '2006-12-27' },
+      pepper,
+      now,
+    );
+    expect(exact20.isAge20Plus).toBe(true);
+
+    // Exact boundary: still 19 on 2026-12-27 (turns 20 tomorrow) -> rejected
+    const age19 = minimizeVerifiedIdentityClaims(
+      { providerSubject: 'sub-19', nationalId: '1101700203454', birthdate: '2006-12-28' },
+      pepper,
+      now,
+    );
+    expect(age19.isAge20Plus).toBe(false);
 
     const minor = minimizeVerifiedIdentityClaims(
       { providerSubject: 'sub-minor', nationalId: '1101700203452', birthdate: '2010-01-01' },
       pepper,
       now,
     );
-    expect(minor.isAge18Plus).toBe(false);
+    expect(minor.isAge20Plus).toBe(false);
   });
 
   it('creates PKCE S256 authorization URL when ThaID RP is authorized and blocks callback on state mismatch', async () => {
@@ -163,6 +179,7 @@ describe('Identity Verification & ThaID (RP) — Readiness, Data Minimization, P
 
     expect(html).toContain('disabled=""');
     expect(html).toContain('การยืนยันตัวตนด้วยบัตรประชาชนถูกปิดไว้ชั่วคราว');
+    expect(html).toContain('เกณฑ์อายุ 20 ปีขึ้นไป');
     expect(html).toContain('ไม่จัดเก็บเลขบัตรประชาชนหรือภาพบัตร');
     expect(html).not.toContain('ส่งคำขอยืนยันตัวตนแล้ว');
 

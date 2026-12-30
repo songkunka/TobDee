@@ -234,10 +234,14 @@ export function LoginForm({
           การเข้าสู่ระบบถือว่าคุณรับทราบ{' '}
           <Link href="/terms" className="font-semibold text-[var(--td-ink)] underline underline-offset-2">
             ข้อกำหนดการใช้บริการ
-          </Link>{' '}
-          และ{' '}
+          </Link>
+          ,{' '}
           <Link href="/privacy" className="font-semibold text-[var(--td-ink)] underline underline-offset-2">
             นโยบายความเป็นส่วนตัว
+          </Link>{' '}
+          และ{' '}
+          <Link href="/ethics" className="font-semibold text-[var(--td-ink)] underline underline-offset-2">
+            จริยธรรมการวิจัย
           </Link>{' '}
           ของตอบดี
         </p>
@@ -595,17 +599,18 @@ function AccountChecks({
   const items = [
     {
       name: 'acceptTerms',
-      label: 'ฉันยอมรับข้อกำหนดการใช้บริการ',
-      href: '/terms',
-      action: 'อ่านข้อกำหนด',
+      label: 'ฉันยืนยันว่ามีอายุ 20 ปีบริบูรณ์ขึ้นไป และยอมรับข้อกำหนดการใช้บริการและหลักจริยธรรมการวิจัย',
+      links: [
+        { href: '/terms', action: 'อ่านข้อกำหนด' },
+        { href: '/ethics', action: 'อ่านจริยธรรมการวิจัย' },
+      ],
       checked: acceptTerms,
       onChange: onAcceptTermsChange,
     },
     {
       name: 'acknowledgePrivacy',
       label: 'ฉันรับทราบประกาศความเป็นส่วนตัว',
-      href: '/privacy',
-      action: 'อ่านประกาศ',
+      links: [{ href: '/privacy', action: 'อ่านประกาศ' }],
       checked: acknowledgePrivacy,
       onChange: onAcknowledgePrivacyChange,
     },
@@ -614,9 +619,9 @@ function AccountChecks({
     <fieldset className="space-y-2 text-sm text-[var(--td-ink)]">
       <legend className="font-semibold">โปรดอ่านและเลือกทั้งสองข้อเพื่อดำเนินการต่อ</legend>
       <p className="text-xs leading-relaxed text-[var(--td-muted)]">
-        ผู้ใช้งานต้องมีอายุอย่างน้อย 18 ปีบริบูรณ์ตามข้อกำหนดการใช้บริการ
+        ผู้ใช้งานต้องมีอายุอย่างน้อย 20 ปีบริบูรณ์ (บรรลุนิติภาวะตามกฎหมาย) ตามข้อกำหนดการใช้บริการ
       </p>
-      {items.map(({ name, label, href, action, checked, onChange }) => (
+      {items.map(({ name, label, links, checked, onChange }) => (
         <div key={name}>
           <label className="flex min-h-11 cursor-pointer items-center gap-3">
             <input
@@ -629,10 +634,19 @@ function AccountChecks({
             />
             {label}
           </label>
-          <Link href={href} target="_blank" rel="noopener noreferrer"
-            className="ml-8 inline-flex min-h-11 items-center font-medium text-[var(--td-emerald-ink)] underline">
-            {action} (เปิดแท็บใหม่)
-          </Link>
+          <div className="ml-8 flex flex-wrap gap-x-4">
+            {links.map(({ href, action }) => (
+              <Link
+                key={href}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center font-medium text-[var(--td-emerald-ink)] underline"
+              >
+                {action} (เปิดแท็บใหม่)
+              </Link>
+            ))}
+          </div>
         </div>
       ))}
     </fieldset>
