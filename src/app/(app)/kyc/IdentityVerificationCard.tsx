@@ -221,6 +221,7 @@ export function IdentityVerificationCard({
     summary.status === 'rejected' || summary.status === 'expired';
   const shouldShowPendingSync =
     !isVerified &&
+    !showRetryWizard &&
     (isPending || (isReturnFlow && !isRejectedOrExpired && !pollExhausted));
 
   const cleanReturnQueryParams = useCallback(() => {
@@ -506,7 +507,40 @@ export function IdentityVerificationCard({
             <Icon name="refresh" size={16} />
             <span>{syncing ? 'กำลังตรวจสอบสถานะ…' : 'ตรวจสอบสถานะอีกครั้ง'}</span>
           </button>
+
+          {!isManualReview && readiness.enabled && (
+            <button
+              type="button"
+              className="kyc-btn-primary"
+              disabled={actionState === 'loading'}
+              aria-busy={actionState === 'loading' || undefined}
+              onClick={() => {
+                if (readiness.mode === 'iapp') {
+                  setShowRetryWizard(true);
+                } else {
+                  openPreCheckDialog();
+                }
+              }}
+            >
+              <span>เริ่มยืนยันตัวตนอีกครั้ง</span>
+              <Icon name="arrow" size={17} />
+            </button>
+          )}
         </div>
+
+        {!isManualReview && readiness.enabled && readiness.flowType === 'hosted' && (
+          <PreCheckDialog
+            dialogRef={dialogRef}
+            mode={readiness.mode}
+            providerLabel={providerLabelOf(readiness.mode, readiness.providerLabel)}
+            consentChecked={dialogConsent}
+            onConsentChange={setDialogConsent}
+            loading={actionState === 'loading'}
+            errorMessage={errorMessage}
+            onClose={() => setDialogOpen(false)}
+            onConfirm={() => void handleLaunchHostedSession()}
+          />
+        )}
       </div>
     );
   }
