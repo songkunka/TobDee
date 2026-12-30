@@ -6,6 +6,8 @@ export function getIdentityProviderStatus() {
   const readiness = evaluateIdentityVerificationReadiness();
   return {
     provider: readiness.enabled ? readiness.mode : policy.providers.identity,
+    providerLabel: readiness.providerLabel,
+    flowType: readiness.flowType,
     canStartMock: false,
     canVerifyRealMoneyTasks: readiness.enabled,
     readiness,

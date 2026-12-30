@@ -69,6 +69,24 @@ test.describe('Boundary Cases & Pre-Release Safety Gates', () => {
     expect(sessionJson.ok).toBe(false);
     expect(sessionJson.error?.details?.reason).toBe('identity_verification_disabled');
 
+    const diditWebhookRes = await request.post('/api/v1/identity/webhooks/didit', {
+      headers: { 'content-type': 'application/json' },
+      data: {},
+    });
+    expect(diditWebhookRes.status()).toBe(503);
+    const diditWebhookJson = await diditWebhookRes.json();
+    expect(diditWebhookJson.ok).toBe(false);
+    expect(diditWebhookJson.error?.details?.reason).toBe('identity_verification_disabled');
+
+    const iappVerifyRes = await request.post('/api/v1/identity/iapp/verify', {
+      headers,
+      data: {},
+    });
+    expect(iappVerifyRes.status()).toBe(503);
+    const iappVerifyJson = await iappVerifyRes.json();
+    expect(iappVerifyJson.ok).toBe(false);
+    expect(iappVerifyJson.error?.details?.reason).toBe('identity_verification_disabled');
+
     const wdRes = await request.post('/api/v1/withdrawals', {
       headers,
       data: {},

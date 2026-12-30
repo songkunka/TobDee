@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { apiError, apiSuccess } from '@/lib/api/response';
 import { ERROR_CODES } from '@/lib/i18n/errors';
 import { createSupabaseAdminClient, createSupabaseServerClient } from '@/lib/supabase/v1';
+import { evaluateSurveyKycGate } from '@/modules/identity/gate';
 import { evaluateAgeRecordStatus } from '@/modules/profiles/completion';
 import { responseSandboxEnabled } from '@/modules/surveys/sandbox';
 
@@ -28,7 +29,25 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!parsed.success || !uuid.safeParse(id).success) return apiError(ERROR_CODES.VALIDATION_FAILED, 400);
   const op = parsed.data;
 
-  // Enforce 20+ minimum age (Thai legal age of majority) in application code
+  // Enforce strict KYC gate before starting a survey when live KYC or REQUIRE_KYC_FOR_SURVEYS is enabled.
+  if (op.action === 'start') {
+    const kycGate = await evaluateSurveyKycGate({
+      userId: user.id,
+      supabase,
+      adminClient: admin,
+    });
+    if (!kycGate.allowed) {
+      const blocked = apiError(ERROR_CODES.FORBIDDEN, 403, {
+        reason: 'kyc_verification_required',
+        kycStatus: kycGate.kycStatus,
+        redirectTo: kycGate.redirectTo,
+      });
+      blocked.headers.set('Cache-Control', 'private, no-store');
+      return blocked;
+    }
+  }
+
+  // Enforce minimum age 20 (Thai legal age of majority) in application code
   // in addition to the legacy >= 18 check inside the `sandbox_response` SQL RPC.
   let ageSatisfied: boolean | null = null;
   if ((op.action === 'start' || op.action === 'read') && typeof admin.from === 'function') {

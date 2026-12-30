@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getVerifiedViewer } from '@/features/auth/service';
 import { createSupabaseAdminClient } from '@/lib/supabase/v1';
+import { evaluateSurveyKycGate } from '@/modules/identity/gate';
 import {
   calculateRespondentCompletion,
   evaluateAgeRecordStatus,
@@ -168,13 +169,20 @@ export default async function FullScreenSurveyPage({
     );
   }
 
-  const { data: profile } = await adminClient
-    .from('respondent_profiles')
-    .select(
-      'birth_year, age_confirmed_18_plus, pseudonym_id, display_alias, gender, region, province, education_level, occupations, income_range, interests',
-    )
-    .eq('user_id', ctx.userId)
-    .maybeSingle();
+  const [{ data: profile }, kycGate] = await Promise.all([
+    adminClient
+      .from('respondent_profiles')
+      .select(
+        'birth_year, age_confirmed_18_plus, pseudonym_id, display_alias, gender, region, province, education_level, occupations, income_range, interests',
+      )
+      .eq('user_id', ctx.userId)
+      .maybeSingle(),
+    evaluateSurveyKycGate({
+      userId: ctx.userId,
+      supabase: ctx.supabase,
+      adminClient,
+    }),
+  ]);
 
   const profileComplete =
     calculateRespondentCompletion(profile ?? {}).percent === 100;
@@ -217,10 +225,13 @@ export default async function FullScreenSurveyPage({
 
     if (!rpcError && rpcAttempt && typeof rpcAttempt === 'object') {
       const parsedAttempt = rpcAttempt as Attempt;
-      initialAttempt =
-        parsedAttempt.state === 'ready' && !ageRecord.satisfied
-          ? { state: 'age' }
-          : parsedAttempt;
+      if (parsedAttempt.state === 'ready' && !ageRecord.satisfied) {
+        initialAttempt = { state: 'age' };
+      } else if (parsedAttempt.state === 'ready' && !kycGate.allowed) {
+        initialAttempt = { state: 'identity' };
+      } else {
+        initialAttempt = parsedAttempt;
+      }
     } else {
       initialAttempt = { state: 'error' };
     }
@@ -251,6 +262,8 @@ export default async function FullScreenSurveyPage({
         startsAt: surveyRel.start_at ? String(surveyRel.start_at) : null,
         endsAt: surveyRel.end_at ? String(surveyRel.end_at) : null,
         profileComplete,
+        kycStatus: kycGate.kycStatus,
+        kycGateEnforced: kycGate.enforced,
       }}
       initialAttempt={initialAttempt}
       initialNow={Date.now()}

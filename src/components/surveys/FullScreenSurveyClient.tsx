@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { DeeDee } from '@/components/brand/DeeDee';
+import { Icon } from '@/components/profile-ui/WorkspaceUI';
 import { useConfirmation } from '@/components/surveys/ConfirmDialog';
 import { apiRequest } from '@/lib/api/client';
+import type { NormalizedIdentityStatus } from '@/modules/identity/service';
 import {
   answerLabel,
   choices,
@@ -34,6 +36,8 @@ export interface FullScreenSurveyMeta {
   startsAt: string | null;
   endsAt: string | null;
   profileComplete: boolean;
+  kycStatus?: NormalizedIdentityStatus;
+  kycGateEnforced?: boolean;
 }
 
 const TERMINAL_MESSAGES: Record<
@@ -260,6 +264,9 @@ export function FullScreenSurveyClient({
     null,
   );
   const [nowMs, setNowMs] = useState(initialNow);
+  const [kycStatus, setKycStatus] = useState<NormalizedIdentityStatus>(
+    meta.kycStatus ?? 'unverified',
+  );
   const { ask, dialog } = useConfirmation();
 
   useEffect(() => {
@@ -320,6 +327,25 @@ export function FullScreenSurveyClient({
     setBusy(false);
 
     if (!result.ok) {
+      if (
+        result.error.code === 'ERR_FORBIDDEN' &&
+        result.error.details?.reason === 'kyc_verification_required'
+      ) {
+        const serverStatus = result.error.details.kycStatus;
+        if (
+          serverStatus === 'unverified' ||
+          serverStatus === 'pending' ||
+          serverStatus === 'manual_review' ||
+          serverStatus === 'verified' ||
+          serverStatus === 'rejected' ||
+          serverStatus === 'expired'
+        ) {
+          setKycStatus(serverStatus);
+        }
+        setAttempt({ state: 'identity' });
+        return;
+      }
+
       setNotice({
         tone: 'error',
         text:
@@ -726,23 +752,50 @@ export function FullScreenSurveyClient({
         {/* Stage 5: Identity or Age Gate */}
         {(attempt.state === 'identity' || attempt.state === 'age') && (
           <section className="sr-card sr-status-card">
+            {attempt.state === 'identity' && (
+              <span
+                aria-hidden="true"
+                style={{
+                  display: 'grid',
+                  placeItems: 'center',
+                  width: 56,
+                  height: 56,
+                  borderRadius: 16,
+                  background: 'var(--td-tint)',
+                  border: '1px solid var(--td-tint-line)',
+                  color: 'var(--td-emerald-ink)',
+                }}
+              >
+                <Icon name="privacy" size={26} />
+              </span>
+            )}
             <h1>
               {attempt.state === 'age'
                 ? 'ยังไม่ผ่านเกณฑ์อายุ 20 ปีขึ้นไป'
-                : 'กรุณายืนยันตัวตนก่อนเริ่มทำแบบสอบถาม'}
+                : kycStatus === 'pending' || kycStatus === 'manual_review'
+                  ? 'การยืนยันตัวตนอยู่ระหว่างการตรวจสอบ'
+                  : kycStatus === 'rejected' || kycStatus === 'expired'
+                    ? 'กรุณายืนยันตัวตนอีกครั้งก่อนเริ่มทำแบบสอบถาม'
+                    : 'กรุณายืนยันตัวตนก่อนเริ่มทำแบบสอบถาม'}
             </h1>
             <p>
               {attempt.state === 'age'
                 ? 'แพลตฟอร์มตอบดีเปิดให้บริการเฉพาะผู้ที่มีอายุ 20 ปีขึ้นไป (บรรลุนิติภาวะ) กรุณาตรวจสอบวันเดือนปีเกิดในข้อมูลจับคู่แบบสอบถามของคุณ'
-                : 'เพื่อป้องกันบัญชีซ้ำและรักษาความน่าเชื่อถือของงานวิจัย กรุณาตั้งค่าข้อมูลจับคู่แบบสอบถามและยืนยันตัวตนด้วยบัตรประชาชนให้ครบก่อนเริ่มตอบ'}
+                : kycStatus === 'pending' || kycStatus === 'manual_review'
+                  ? 'ระบบกำลังตรวจสอบผลการยืนยันตัวตนของคุณ สามารถเปิดหน้ายืนยันตัวตนเพื่ออัปเดตสถานะล่าสุด แล้วกลับมาทำแบบสอบถามนี้ได้ทันทีเมื่อยืนยันสำเร็จ'
+                  : kycStatus === 'rejected' || kycStatus === 'expired'
+                    ? 'รายการยืนยันตัวตนก่อนหน้ายังไม่สมบูรณ์หรือหมดอายุ เพื่อป้องกันบัญชีซ้ำและคุ้มครองสิทธิ์การถอนเงินรางวัล กรุณายืนยันตัวตนด้วยบัตรประชาชนให้เรียบร้อยก่อนเริ่มตอบ'
+                    : 'เพื่อป้องกันบัญชีซ้ำ ตรวจสอบเกณฑ์อายุ 20 ปีขึ้นไป และคุ้มครองสิทธิ์การถอนเงินรางวัล กรุณายืนยันตัวตนด้วยบัตรประชาชนให้เรียบร้อยก่อนเริ่มตอบ (ไม่จัดเก็บภาพหรือเลขบัตร 13 หลัก)'}
             </p>
             <div className="sr-status-actions">
               {attempt.state === 'identity' ? (
                 <Link
-                  href={`/kyc?from=/surveys/${meta.projectId}`}
+                  href={`/kyc?from=${encodeURIComponent(`/surveys/${meta.projectId}`)}`}
                   className="cp-btn-primary"
                 >
-                  ไปหน้ายืนยันตัวตน
+                  {kycStatus === 'pending' || kycStatus === 'manual_review'
+                    ? 'ตรวจสอบสถานะการยืนยันตัวตน'
+                    : 'ไปหน้ายืนยันตัวตน'}
                 </Link>
               ) : (
                 <Link href="/onboarding" className="cp-btn-primary">

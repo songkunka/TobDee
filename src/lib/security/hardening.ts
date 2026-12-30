@@ -8,7 +8,13 @@ const SPREADSHEET_FORMULA_PREFIX = /^[\s\u0000-\u001F]*[=+\-@]|^[\t\r]/;
 const IDEMPOTENCY_KEY_ALLOWED = /^[A-Za-z0-9._:-]{1,100}$/;
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-const MULTIPART_UPLOAD_ROUTES = new Set(["/api/v1/profile/avatar"]);
+const MULTIPART_UPLOAD_ROUTES = new Set([
+  "/api/v1/profile/avatar",
+  "/api/v1/identity/iapp/verify",
+]);
+const SIGNED_WEBHOOK_ROUTES = new Set([
+  "/api/v1/identity/webhooks/didit",
+]);
 
 const ETHICS_EXTENSIONS_BY_MIME: Record<string, readonly string[]> = {
   "application/pdf": ["pdf"],
@@ -172,6 +178,16 @@ export function validateApiMutationCsrf(input: {
 
   // Non-ambient Bearer token requests (e.g. mobile clients) are not vulnerable to cookie CSRF.
   if (input.authorization && /^Bearer\s+\S+/i.test(input.authorization.trim())) {
+    return { ok: true };
+  }
+
+  // Server-to-server HMAC-signed webhook endpoints authenticate via cryptographic signatures,
+  // not browser cookies. Exempt Origin/Sec-Fetch-Site while still requiring JSON when Content-Type is sent.
+  if (method === "POST" && SIGNED_WEBHOOK_ROUTES.has(input.pathname)) {
+    const rawCt = input.contentType?.trim().toLowerCase() ?? "";
+    if (rawCt.length > 0 && !rawCt.startsWith("application/json")) {
+      return { ok: false, reason: "csrf_unsupported_content_type" };
+    }
     return { ok: true };
   }
 
